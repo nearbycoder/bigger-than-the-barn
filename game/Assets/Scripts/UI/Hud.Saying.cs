@@ -21,7 +21,7 @@ namespace Bttb
             toastBox = Ui.Box().Col(Align.Center); high.Add(toastBox);
             // the first time you hold something
             itemName = Ui.Big("", 21, Art.Ink, keep: true); itemLine = Ui.Say("", 16, Art.Soft, keep: true); itemPic = new Pic((p, w, h) => { var k = item; if (k == null) return; Art.Seal(p, new Vector2(w / 2, h / 2), w * .47f, k.Kind switch { Flavour.Gleam => Art.C(0x9C6A14), Flavour.Cosy => Art.C(0x9A3B34), _ => Art.C(0x5C6E2C) }, 5); Art.Icon(p, k.Kind switch { Flavour.Gleam => "gleam", Flavour.Cosy => "cosy", _ => "tasty" }, new Vector2(w / 2, h / 2), w * .50f, Art.Cream, new Color(1, .96f, .87f, .25f)); }, 54, 54);
-            itemBox = Ui.Box().Row().Pad(16, 12).Paper(31, .8f); itemBox.style.maxWidth = 320; itemBox.With(itemPic.Gap(r: 12), Ui.Box().Col().Grow().With(itemName, itemLine)); itemBox.Turn(1.2f); itemBox.style.flexShrink = 0; itemBox.See(false); right.Add(itemBox.Gap(t: 12, r: -34));
+            itemBox = Ui.Box().Row().Pad(16, 12).Paper(31, .8f); itemBox.With(itemPic.Gap(r: 12), Ui.Box().Col().Wide(222).With(itemName, itemLine)); itemBox.Turn(1.2f); itemBox.style.flexShrink = 0; itemBox.See(false); right.Add(itemBox.Gap(t: 12, r: -34));
             // act titles: a strip torn right across, and a seal with the number of the act
             cardT = Ui.Big("", 58, Art.Ink, TextAnchor.MiddleCenter); cardS = Ui.Say("", 24, Art.Soft, false, TextAnchor.MiddleCenter); cardN = Ui.Big("", 30, Art.Cream, TextAnchor.MiddleCenter); cardSeal = new Pic((p, w, h) => Art.Seal(p, new Vector2(w / 2, h / 2), w * .46f, Art.Wax, 9), 92, 92); cardBand = Ui.Box().Col(Align.Center, Justify.Center).Pad(60, 30).Paper(47, 1, 5); cardBand.With(cardT, new Pic((p, w, h) => Art.Flourish(p, w, h, Art.Soft), 300, 24), cardS); var seal = Ui.Box(); seal.With(cardSeal, cardN.Fill()); seal.Turn(-9); seal.name = "seal"; card = Ui.Box().Fill().Col(Align.Center, Justify.Center); var hold = Ui.Box().Col(Align.Center); hold.With(cardBand, seal); seal.style.marginTop = -46; card.Add(hold); card.See(false); over.Add(card);
         }
@@ -74,7 +74,7 @@ namespace Bttb
         public void Toast(string text, string icon)
         {
             if (string.IsNullOrEmpty(text) || toastBox == null) return; if (text == lastToast && now - lastToastAt < 2) return; lastToast = text; lastToastAt = now; if (toasts.Count >= 3) { toasts[0].e.RemoveFromHierarchy(); toasts.RemoveAt(0); }
-            var l = Ui.Say(text, 17, Art.Ink, true, TextAnchor.MiddleCenter); var b = Ui.Box().Row().Pad(18, 7).Gap(t: 6); b.Paper(60 + toasts.Count * 3 + text.Length, .3f, 2); if (icon != null) b.Add(Ui.Icon(icon, 22, Art.Ink, Art.Wax).Gap(r: 8)); b.Add(l); b.style.maxWidth = Mathf.Min(460, W - iL - iR); toastBox.Add(b); b.style.opacity = 0; toasts.Add((b, l, 2.6f + text.Length * .04f));
+            var l = Ui.Say(text, 17, Art.Ink, true, TextAnchor.MiddleCenter).InRow(17, Mathf.Min(460, W - iL - iR) - 70); var b = Ui.Box().Row().Pad(18, 7).Gap(t: 6); b.Paper(60 + toasts.Count * 3 + text.Length, .3f, 2); if (icon != null) b.Add(Ui.Icon(icon, 22, Art.Ink, Art.Wax).Gap(r: 8)); b.Add(l); b.style.maxWidth = Mathf.Min(460, W - iL - iR); toastBox.Add(b); b.style.opacity = 0; toasts.Add((b, l, 2.6f + text.Length * .04f));
         }
         void Toasts()
         {
@@ -119,7 +119,7 @@ namespace Bttb
         void Prompts()
         {
             if (tributeT > 0 && (tributeT -= dt) <= 0) { tributeT = -1; Toast(tributeN == 1 && tributeName != null ? tributeName + ", brought to you  +" + Num(tribute) : tributeN + " things brought to you  +" + Num(tribute), "flag"); tribute = 0; tributeN = 0; }
-            bool on = promptText != null && !photo && (Top == null || Top.Id == "title"); promptK = Mathf.MoveTowards(promptK, on ? 1 : 0, dt * 6); if (on && (promptShown != promptText || promptShownKey != promptKey || promptBy != G.In.By)) { promptShown = promptText; promptShownKey = promptKey; promptBy = G.In.By; promptKeys.Clear(); promptL.text = promptText; foreach (var k in KeysOf(promptKey, Hands)) promptKeys.Add(new KeyPic(k, 34).Gap(r: 6)); promptL.style.marginLeft = promptKeys.childCount > 0 ? 5 : 0; }
+            bool on = promptText != null && !photo && (Top == null || Top.Id == "title"); promptK = Mathf.MoveTowards(promptK, on ? 1 : 0, dt * 6); if (on && (promptShown != promptText || promptShownKey != promptKey || promptBy != G.In.By)) { promptShown = promptText; promptShownKey = promptKey; promptBy = G.In.By; promptKeys.Clear(); promptL.text = promptText; promptL.InRow(19, Mathf.Min(560, W - iL - iR - 150)); foreach (var k in KeysOf(promptKey, Hands)) promptKeys.Add(new KeyPic(k, 34).Gap(r: 6)); promptL.style.marginLeft = promptKeys.childCount > 0 ? 5 : 0; }
             if (promptK <= 0 && !promptBox.Seen()) return; promptBox.Show(promptK, G.Set.ReducedMotion ? 0 : 10); bool low1 = lineK > .01f && sayBox.parent != high; promptBox.style.position = Position.Absolute; float w = promptBox.resolvedStyle.width; if (!(w > 1)) w = 200; promptBox.style.left = (W - w) / 2; float up = iB + (touch ? tall ? 214 : 44 : 46); if (low1 && sayBox.parent == over) up = Mathf.Max(iB + 18, H * .095f) + sayBox.resolvedStyle.height + 14; else if (low1) up = Mathf.Max(up, H - sayBox.worldBound.yMin + 8); promptBox.style.bottom = float.IsNaN(up) ? iB + 46 : up;
         }
 

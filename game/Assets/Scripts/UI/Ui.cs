@@ -68,6 +68,8 @@ namespace Bttb
         public static Label Big(string s, float size, Color c, TextAnchor at = TextAnchor.UpperLeft, bool keep = false) => Say(s, size, c, false, at, true, true, keep);
         /// <summary>Letters that can be read over grass, snow and the sun: a dark soft edge and a shadow.</summary>
         public static Label Over(this Label l) { l.style.unityTextOutlineColor = new Color(.10f, .05f, .03f, .85f); l.style.unityTextOutlineWidth = .8f; l.style.textShadow = new TextShadow { offset = new Vector2(0, 1.5f), blurRadius = 5, color = new Color(.06f, .03f, .02f, .85f) }; return l; }
+        /// <summary>For words that lie in a row beside something else. There Unity 7 measures a label that may wrap as if it had no width, so it breaks after every letter: short words get one line, long ones a width of their own.</summary>
+        public static Label InRow(this Label l, float size, float most) { float w = (l.text ?? "").Length * size * K * .54f; bool one = w < most; l.style.whiteSpace = one ? WhiteSpace.NoWrap : WhiteSpace.Normal; if (one) l.style.width = StyleKeyword.Auto; else l.style.width = most; return l; }
         public static Label OneLine(this Label l) { l.style.whiteSpace = WhiteSpace.NoWrap; return l; }
         public static void Resize(float k) { K = k; for (int i = live.Count - 1; i >= 0; i--) live[i].l.style.fontSize = live[i].size * k; }
         public static void Forget() => live.Clear();

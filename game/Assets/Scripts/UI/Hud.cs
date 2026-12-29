@@ -54,6 +54,7 @@ namespace Bttb
         float lastDpr;
         static float Dpr()
         {
+            if (Application.isBatchMode) return G.Phone ? 2 : 1;
 #if BTTB_KIT
             try { return Mathf.Clamp(global::Kit.Host.Dpr, .5f, 5); } catch { return 1; }
 #else

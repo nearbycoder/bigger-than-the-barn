@@ -157,6 +157,8 @@ def den_banks(h):
         elif k == 'den1':
             w = ss(27.5, 20, np.abs(r)) * ss(-23, -17.5, f) * ss(44, 24, f); wall = 36 * np.exp(-((f + 36) / 25) ** 2 - (r / 62) ** 2) + 30 * np.exp(-((np.abs(r) - 40) / 15) ** 2 - ((f + 9) / 19) ** 2); h = np.maximum(h, wall + 4); h = lerp(h, fl - low, w); h = lerp(h, np.minimum(h, fl + .15 * np.maximum(0, np.abs(r) - 20)), ss(12, 22, f) * ss(90, 40, np.abs(r)) * ss(120, 60, f))
         else:
+            # The cave is 286 m high: the hill comes up around its sides and its back, so that it is a hole in a mountain and not a box on a plain.
+            side = 225 * np.exp(-((np.abs(r) - 305) / 105) ** 2 - ((f + 70) / 185) ** 2); back = 250 * np.exp(-((f + 285) / 120) ** 2 - (r / 330) ** 2); rough = 1 + .22 * fbm(X, Z, 130, 5, 96) + .10 * ridged(X, Z, 70, 4, 97); wall = np.maximum(side, back); h = lerp(h, smax(h, fl + wall * rough - 14, 24), ss(12, 60, wall))
             w = ss(212, 174, np.abs(r)) * ss(-190, -152, f) * ss(300, 165, f + 60 * ragged); h = lerp(h, fl - low, w); apron = fl - .085 * np.maximum(0, f - 150) + 5 * ragged; h = lerp(h, np.minimum(h, apron + .3 * np.maximum(0, np.abs(r) - 170)), ss(120, 190, f) * ss(270, 120, np.abs(r) + 90 * ragged) * ss(430, 280, f + 90 * ragged))
     return h
 
