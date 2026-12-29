@@ -1,0 +1,28 @@
+/// Small files and honest lighter copies. One file, shared by the world's families (the others link to this one).
+namespace bloodshot.FAMILY
+
+priv fn leanbox(m: bloodshot.Mesh3D) -> (bloodshot.V3, bloodshot.V3) { let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9); for p in m.positions { lo = v(mn(lo.x, p.x), mn(lo.y, p.y), mn(lo.z, p.z)); hi = v(mx(hi.x, p.x), mx(hi.y, p.y), mx(hi.z, p.z)) }; (lo, hi) }
+priv fn grain(a: f32, lo: f32, s: f32) -> u32 { if s > 0.0 { ((a - lo) / s * 65535.0 + 0.5).to_u32() } else { 0u32 } }
+priv fn nib(a: f32) -> u32 { (mx(0.0, mn(254.0, a * 127.0 + 127.5))).to_u32() }
+/// The same model, to the eye exactly: corners that are alike in place, facing and paint become one, so the file is a third to two thirds as big. Triangles without area go.
+pub fn Model.tight(m: Model, name: str) -> Model {
+    let o = Model { name: name.clone() }; let none = 0xFFFFFFFFu32
+    for q in m.parts {
+        let n = q.mesh.positions.len(); if n == 0 || q.mesh.indices.len() == 0 { continue }; let dyed = q.dye.len() == n; let (lo, hi) = leanbox(q.mesh); let s = hi.sub(lo); let size = 16u64; while size < n * 2 { size *= 2 }
+        let slot = Vec.filled<u32>(size, none); let ka = Vec.filled<u32>(n, 0u32); let kb = Vec.filled<u32>(n, 0u32); let kc = Vec.filled<u32>(n, 0u32); let ids = Vec.filled<u32>(n, none)
+        for i in 0..n {
+            let p = q.mesh.positions[i]; let w = q.mesh.normals[i]; let a = grain(p.x, lo.x, s.x) | (grain(p.y, lo.y, s.y) << 16u32); let b = grain(p.z, lo.z, s.z) | (nib(w.x) << 16u32) | (nib(w.y) << 24u32); let c = (if dyed { q.dye[i] } else { 0u32 }) ^ (nib(w.z).wrapping_mul(0x01010101u32)); ka[i] = a; kb[i] = b; kc[i] = c
+            let h = a.wrapping_mul(0x9E3779B1u32) ^ b.wrapping_mul(0x85EBCA6Bu32) ^ c.wrapping_mul(0xC2B2AE35u32); h = h ^ (h >> 15u32); let k = h.to_u64() & (size - 1)
+            while slot[k] != none { let j = slot[k].to_u64(); if ka[j] == a && kb[j] == b && kc[j] == c { break }; k = (k + 1) & (size - 1) }
+            if slot[k] == none { slot[k] = i.to_u32() }; ids[i] = slot[k]
+        }
+        let g = mesh(); let d: Vec<u32> = []; let now = Vec.filled<u32>(n, none); let i = 0u64
+        while i + 2 < q.mesh.indices.len() {
+            let t = [ids[q.mesh.indices[i].to_u64()], ids[q.mesh.indices[i + 1].to_u64()], ids[q.mesh.indices[i + 2].to_u64()]]; i += 3; if t[0] == t[1] || t[1] == t[2] || t[2] == t[0] { continue }
+            let a = q.mesh.positions[t[0].to_u64()]; if q.mesh.positions[t[1].to_u64()].sub(a).cross(q.mesh.positions[t[2].to_u64()].sub(a)).length() < 1.0e-12 { continue }
+            for k in t { let j = k.to_u64(); if now[j] == none { now[j] = g.positions.len().to_u32(); g.positions.push(q.mesh.positions[j]); g.normals.push(q.mesh.normals[j]); g.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); if dyed { d.push(q.dye[j]) } }; g.indices.push(now[j]) }
+        }
+        o.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move g, dye: move d })
+    }
+    o
+}
