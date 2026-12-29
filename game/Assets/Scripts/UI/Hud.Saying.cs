@@ -21,7 +21,7 @@ namespace Bttb
             toastBox = Ui.Box().Col(Align.Center); high.Add(toastBox);
             // the first time you hold something
             itemName = Ui.Big("", 21, Art.Ink, keep: true); itemLine = Ui.Say("", 16, Art.Soft, keep: true); itemPic = new Pic((p, w, h) => { var k = item; if (k == null) return; Art.Seal(p, new Vector2(w / 2, h / 2), w * .47f, k.Kind switch { Flavour.Gleam => Art.C(0x9C6A14), Flavour.Cosy => Art.C(0x9A3B34), _ => Art.C(0x5C6E2C) }, 5); Art.Icon(p, k.Kind switch { Flavour.Gleam => "gleam", Flavour.Cosy => "cosy", _ => "tasty" }, new Vector2(w / 2, h / 2), w * .50f, Art.Cream, new Color(1, .96f, .87f, .25f)); }, 54, 54);
-            itemBox = Ui.Box().Row().Pad(16, 12).Paper(31, .8f); itemBox.With(itemPic.Gap(r: 12), Ui.Box().Col().Wide(222).With(itemName, itemLine)); itemBox.Turn(1.2f); itemBox.style.flexShrink = 0; itemBox.See(false); right.Add(itemBox.Gap(t: 12, r: -34));
+            itemBox = Ui.Box().Row().Pad(16, 12).Paper(31, .8f); itemBox.With(itemPic.Gap(r: 12), (itemWords = Ui.Box().Col()).Wide(222).With(itemName, itemLine)); itemBox.Turn(1.2f); itemBox.style.flexShrink = 0; itemBox.See(false); itemBox.style.paddingRight = 52; right.Add(itemBox.Gap(t: 12, r: -34));
             // act titles: a strip torn right across, and a seal with the number of the act
             cardT = Ui.Big("", 58, Art.Ink, TextAnchor.MiddleCenter); cardS = Ui.Say("", 24, Art.Soft, false, TextAnchor.MiddleCenter); cardN = Ui.Big("", 30, Art.Cream, TextAnchor.MiddleCenter); cardSeal = new Pic((p, w, h) => Art.Seal(p, new Vector2(w / 2, h / 2), w * .46f, Art.Wax, 9), 92, 92); cardBand = Ui.Box().Col(Align.Center, Justify.Center).Pad(60, 30).Paper(47, 1, 5); cardBand.With(cardT, new Pic((p, w, h) => Art.Flourish(p, w, h, Art.Soft), 300, 24), cardS); var seal = Ui.Box(); seal.With(cardSeal, cardN.Fill()); seal.Turn(-9); seal.name = "seal"; card = Ui.Box().Fill().Col(Align.Center, Justify.Center); var hold = Ui.Box().Col(Align.Center); hold.With(cardBand, seal); seal.style.marginTop = -46; card.Add(hold); card.See(false); over.Add(card);
         }
@@ -60,10 +60,11 @@ namespace Bttb
         void OnGrab(Carried c) { var k = c?.Kind; if (k == null || G.Sim == null) return; if (!G.Sim.D.Taken.ContainsKey(k.Id)) ItemCard(k); }
         /// <summary>Name and line of something, the first time you hold it. Shown once per game run.</summary>
         public void ItemCard(ItemKind k) { if (k == null || !met.Add(k.Id)) return; if (itemQ.Count > 2) itemQ.Dequeue(); itemQ.Enqueue(k); }
+        VisualElement itemWords;
         void Items(bool hide)
         {
             if (itemT >= 0) { itemT -= paused ? 0 : dt; if (itemQ.Count > 0) itemT = Mathf.Min(itemT, 1.6f); if (itemT < 0) itemT = -1; } bool on = itemT > 0; itemK = Mathf.MoveTowards(itemK, on && !hide ? 1 : 0, dt * 4.5f);
-            if (!on && itemQ.Count > 0 && itemK <= 0) { item = itemQ.Dequeue(); itemName.text = item.Name; itemLine.text = !string.IsNullOrEmpty(item.Line) ? item.Line : item.Alive ? "It has opinions about this." : item.Kind switch { Flavour.Gleam => "It shines. You like that.", Flavour.Cosy => "Soft. Goes underneath.", _ => "Smells like somebody's supper." }; itemPic.Again(); itemT = 3.4f + itemLine.text.Length * .035f; itemBox.style.maxWidth = Mathf.Min(320, W * (tall ? .62f : .34f)); }
+            if (!on && itemQ.Count > 0 && itemK <= 0) { item = itemQ.Dequeue(); itemName.text = item.Name; itemLine.text = !string.IsNullOrEmpty(item.Line) ? item.Line : item.Alive ? "It has opinions about this." : item.Kind switch { Flavour.Gleam => "It shines. You like that.", Flavour.Cosy => "Soft. Goes underneath.", _ => "Smells like somebody's supper." }; itemPic.Again(); itemT = 3.4f + itemLine.text.Length * .035f; itemBox.style.maxWidth = StyleKeyword.None; itemWords.Wide(Mathf.Clamp(W * (tall ? .62f : .36f) - 100, 130, 222)); /* 34 of the card lie past the edge of the screen, no word may */ }
             if (itemK > 0 || itemBox.Seen()) { itemBox.Show(itemK); float e = 1 - Mathf.Pow(1 - itemK, 3); itemBox.style.translate = new Translate(G.Set.ReducedMotion ? 0 : (1 - e) * 120, 0); }
         }
 

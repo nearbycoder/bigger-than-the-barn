@@ -65,7 +65,7 @@ namespace Bttb
         void Rob(ref Inp i)
         {
             var P = G.Sim.P; int slots = Mathf.Max(1, P.Slots); bool full = !D.Room, loaded = D.Load.Count > 0; lookT -= Dt; tryT -= Dt; awayT -= Dt; roarT -= Dt;
-            if (G.Sim.CanWake && !loaded) { WakeMum(ref i); return; } bool errand = G.Sim.ShedReady || Affordable() != null; if (full || loaded && (noPrizeT > 5 || Time.time - lastHome > 100 + 25 * D.Slowness && D.SinceGrab > 6) || homing && (loaded || homeT > 0) || !loaded && errand && Time.time - lastHome > 25) { if (!homing) { homing = true; homeT = 90 * D.Slowness; homeTry = 0; } Home(ref i, errand || G.Sim.ShedReady); return; }
+            if (G.Sim.CanWake && !loaded) { WakeMum(ref i); return; } bool errand = G.Sim.ShedReady || Affordable() != null; if (full || loaded && (noPrizeT > 5 || Time.time - lastHome > 100 + 25 * D.Slowness && D.SinceGrab > 6) || homing && (loaded || errand && homeT > 0) || !loaded && errand && Time.time - lastHome > 25) { if (!homing) { homing = true; homeT = 90 * D.Slowness; homeTry = 0; } Home(ref i, errand || G.Sim.ShedReady); return; }
             homing = false; if (D.State == Dragon.Mode.Swoop) { doing = "swooping"; i.Swoop = true; swooping = true; return; }
             if (swooping) { swooping = false; if (D.SinceGrab > 1 && prize >= 0) { if (++misses > 1) { Shun(prize, 45); misses = 0; } } else misses = 0; prize = -1; }
             if (D.SinceGrab < .5f * D.Slowness && D.SinceGrab >= 0) { doing = "climbing away"; Steer(ref i, D.Pos + Flat(D.Vel).normalized * S * 10 + Vector3.up * S * 5); return; }
