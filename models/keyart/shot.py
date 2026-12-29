@@ -43,7 +43,7 @@ def seg(p, a, b): a, b = np.array(a), np.array(b); d = b - a; t = np.clip(((p - 
 def weights(q):
     p, node = q['p'], q['node']; names = list(J); W = np.zeros((len(p), len(names))); at = names.index
     if node in ('jaw',): W[:, at('jaw')] = 1; return W
-    if node in ('horns', 'eye_l', 'eye_r', 'lid_l', 'lid_r'): W[:, at('head')] = 1; return W
+    if node in ('eye_l', 'eye_r', 'lid_l', 'lid_r'): W[:, at('head')] = 1; return W
     side = np.where(p[:, 0] >= 0, 'a', 'b')
     if node.startswith('wing'):
         for e, s in (('a', 1), ('b', -1)):
@@ -56,6 +56,7 @@ def weights(q):
     for k, n in enumerate(names):
         if n[:3] in ('sho', 'elb', 'wri') or n == 'jaw': continue
         d = seg(p, J[n][1], ENDS[n]); leg = n[:3] in ('hip', 'kne', 'ank', 'fsh', 'fel'); r = .018 if leg else RAD.get(n, .03); w = np.exp(-(np.maximum(d - r * .6, 0) / (.014 if leg else .024)) ** 2 * .7) * (1 if not leg else np.clip((-.02 - p[:, 1]) / .03, 0, 1) * (np.sign(p[:, 0]) == (1 if n[-1] == 'a' else -1))); W[:, k] = w
+    if node == 'horns': up = (p[:, 2] > .06) & (p[:, 1] > .10) & (np.abs(p[:, 0]) > .013) | (p[:, 2] > .26) & (p[:, 1] > .1); W[up] = 0; W[up, at('head')] = 1
     z = W.sum(1) < 1e-6
     if z.any(): D = np.stack([seg(p[z], J[n][1], ENDS.get(n, J[n][1])) if n[:3] not in ('sho', 'elb', 'wri') and n != 'jaw' else np.full(z.sum(), 9.) for n in names], 1); W[np.where(z)[0], D.argmin(1)] = 1
     return W / W.sum(1, keepdims=True)
@@ -91,7 +92,7 @@ class Pic:
             M = dict(MATS.get(q['mat'], MATS['plain'])); f = dict(rough=max(.04, 1 - .9 * M['smooth']), metal=M['metal'], through=0, deep=0, glow=(0, 0, 0), coat=0, bump=.35, mottle=.45, scale=14 / max(1e-6, P[0][1]), sheen=0)
             if q['mat'] in THIN: f['through'] = min(.7, M['trans'] * .62)
             elif M['trans'] > .25: f['deep'] = .0012 * M['trans']
-            if M['glow'] > 0: f['glow'] = tuple(M['rgb'] * M['glow'] * 9)
+            if M['glow'] > 0: f['glow'] = tuple(M['rgb'] ** 1.7 * M['glow'] * 5)
             if M['metal'] > .5: f.update(mottle=.18, bump=.05)
             if q['mat'] in ('glass', 'eye', 'pupil', 'porcelain', 'glaze', 'fruit'): f.update(coat=.7, mottle=.05, bump=0)
             if finish: f.update(finish(q) or {})
@@ -103,7 +104,7 @@ class Pic:
         for k, p, a, w, hh, c in L: o.write(struct.pack('<I11f', k, *p, *a, w, hh, *c))
         o.write(struct.pack('<I', len(s.th)))
         for f, q, T, tint in s.th:
-            g = (4, 4, 4) if mask else f['glow']; o.write(struct.pack('<12f', f['rough'], 0 if mask else f['metal'], 0 if mask else f['through'], 0 if mask else f['deep'], *g, 0 if mask else f['coat'], 0 if mask else f['bump'], 0 if mask else f['mottle'], f['scale'], 0)); c = q['c'] * (tint if tint is not None else 1); c = np.clip(c * (0 if mask else 1), 0, 1)
+            g = (4, 4, 4) if mask else f['glow']; o.write(struct.pack('<12f', f['rough'], 0 if mask else f['metal'], 0 if mask else f['through'], 0 if mask else f['deep'], *g, 0 if mask else f['coat'], 0 if mask else f['bump'], 0 if mask else f['mottle'], f['scale'], f['sheen'])); c = q['c'] * (tint if tint is not None else 1); c = np.clip(c * (0 if mask else 1), 0, 1)
             nn = q['n'] / np.maximum(1e-6, np.linalg.norm(q['n'], axis=1, keepdims=True)); nn[np.linalg.norm(q['n'], axis=1) < 1e-6] = (0, 1, 0); a = np.concatenate([q['p'], nn, c], 1).astype('<f4'); o.write(struct.pack('<I', len(a))); o.write(a.tobytes()); o.write(struct.pack('<I', len(q['i']))); o.write(q['i'].astype('<u4').tobytes()); o.write(struct.pack('<I', len(T))); o.write(np.array(T, '<f4').tobytes())
         o.close(); print(f'{path}: {sum(len(q["i"]) // 3 * len(T) for _, q, T, _ in s.th)} triangles', file=sys.stderr)
 
@@ -117,7 +118,7 @@ def noise(x, z, k, seed=0):
     for o in range(5): a, b, c, d = r.uniform(0, 6.28, 4); f = k * 1.9 ** o; v = v + np.sin(x * f * math.cos(a) + z * f * math.sin(a) + b + 1.3 * np.sin(z * f * .7 * math.cos(c) - x * f * .6 + d)) * .55 ** o
     return v / 1.8
 
-DRAGON_FINISH = lambda q: dict(bump=.5, mottle=.35, scale=70 / DS[0]) if q['mat'] in ('scales', 'belly') else dict(through=.72, rough=.42, bump=.25, scale=26 / DS[0]) if q['mat'] == 'membrane' else dict(mottle=.2)
+DRAGON_FINISH = lambda q: dict(bump=.7, mottle=.35, scale=58 / DS[0], sheen=1) if q['mat'] in ('scales', 'belly') else dict(through=.72, rough=.42, bump=.25, scale=26 / DS[0]) if q['mat'] == 'membrane' else dict(mottle=.2)
 DS = [1.]
 def dragon(pose): return bend(load('dragon'), pose)[0]
 def have(n): return os.path.exists(f'{MODELS}/{n}.bsm')
@@ -126,4 +127,5 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pictures.py'
 if __name__ == '__main__':
     what, out = sys.argv[1:3]; name, *a = what.split(':'); p, size = PICTURES[name](*a); p.write(out)
     if len(sys.argv) > 3: p.write(sys.argv[3], True)
+    if hasattr(p, 'info'): json.dump(p.info, open(out.replace('.shot', '.json'), 'w'))
     print(f'{size[0]}x{size[1]}')

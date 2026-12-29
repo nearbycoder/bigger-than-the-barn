@@ -1,0 +1,27 @@
+# name | size | script after "until ready"      The standard set: beauty first, checks after. tools/shots.sh [names] [--editor]
+title        | 1920x1080 | wait 4
+sill         | 1920x1080 | new skip; hour 6.9; look @1.1,.35,1.5,215,-6,44; wait .5
+a1_farm      | 1920x1080 | new skip; play 6
+a1_swoop     | 1920x1080 | new skip; playto grabs>=1 5; wait .2
+a1_den       | 1920x1080 | act 1; hoard 25; den; wait 4
+a2_yard      | 1920x1080 | act 2; goto farmyard 40; play 3
+a2_barn      | 1920x1080 | act 2; goto barn 20; wait 1; look @-1.1,.5,-2.6,16,-4,52; wait .5
+a3_town      | 1920x1080 | act 3; goto town 30; play 3
+a3_river     | 1920x1080 | act 3; goto town 200 1; wait .8; look @.9,-.1,-3.2,-8,2,50; wait .5
+a3_market    | 1920x1080 | act 3; goto town 0; ui 0; look 430,22,-170,18,-9,50; wait .6
+a3_den       | 1920x1080 | act 3; den; wait 4
+a4_castle    | 1920x1080 | act 4; goto castle 330; play 3
+a4_barn      | 1920x1080 | act 4; goto barn 20; playto grabs>=1 5; wait .25
+a4_dusk      | 1920x1080 | act 4; hour 19.4; goto castle 60; look @1.3,.25,1.9,205,-3,42; wait .6
+a5_mountain  | 1920x1080 | act 5; goto mother 340; play 3
+a5_den       | 1920x1080 | act 5; den; wait 4
+a6_giving    | 1920x1080 | act 6; wait 3; play 4
+a7_summer    | 1920x1080 | act 7; size 60; goto lake 330; play 3
+night        | 1920x1080 | act 3; hour 22; goto town 30; play 2
+storm        | 1920x1080 | act 4; mood storm; wait 1; goto castle 300; play 2
+wide         | 2560x1080 | act 3; goto town 330; play 3
+phone        | 844x390   | act 2; goto farmyard 40; play 3
+phone_den    | 844x390   | act 2; den; wait 4
+portrait     | 390x844   | act 2; goto farmyard 40; play 3
+portrait_den | 390x844   | act 2; den; wait 4
+portrait_title | 360x800 | wait 4

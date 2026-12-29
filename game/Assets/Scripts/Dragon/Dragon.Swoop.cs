@@ -38,14 +38,14 @@ namespace Bttb
             var pr = G.Props; if (!pr) return; blindT -= dt; bool can = G.Playing && (State == Mode.Fly || State == Mode.Swoop && stage == Stage.Free || State == Mode.Perch) && !Giving;
             if (State == Mode.Swoop && stage != Stage.Free) { MarkIt(prey, prey >= 0 && (stage != Stage.Strain)); return; }
             if (!can || !Room) { MarkIt(-1, false); return; }
-            float range = Range; scanT -= dt; if (scanT <= 0) { scanT = .11f; pr.Loot(Pos + Dir(yaw, pitch * .4f) * (range * .4f), range * .85f, near); if (Target >= 0 && !near.Contains(Target) && pr.Here(Target)) near.Add(Target); Shiny(dt); }
+            float range = Range; scanT -= dt; if (scanT <= 0) { scanT = .11f; pr.Loot(Pos + Dir(yaw, pitch * .4f) * (range * .4f), range * .85f, near); int keep = 0; for (int k = 0; k < near.Count; k++) { var q = pr.KindOf(near[k]); if (q != null && q.H >= G.Sim.Size * .055) near[keep++] = near[k]; } near.RemoveRange(keep, near.Count - keep); if (Target >= 0 && !near.Contains(Target) && pr.Here(Target)) near.Add(Target); Shiny(dt); }
             float best = -.2f, size = Mathf.Max(.05f, (float)G.Sim.Size), lift = Mathf.Max(.05f, (float)G.Sim.P.Lift) * size; int pick = -1; bool reach = false; float ahead = yaw + sx * 13;
             for (int k = 0; k < near.Count; k++)
             {
                 int i = near[k]; if (i == blind && blindT > 0 || i == failed && failT > 0 || !pr.Here(i)) continue; var kind = pr.KindOf(i); if (kind == null || kind.H < size * .055f) continue; var at = pr.MidOf(i); var to = at - Pos; float d = to.magnitude, r = pr.RadiusOf(i), gap = Mathf.Max(0, d - r); if (gap > range) continue;
                 float flat = Mathf.Sqrt(to.x * to.x + to.z * to.z), az = flat < r * .7f + S * .3f ? 0 : Mathf.Abs(Mathf.DeltaAngle(ahead, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg)), el = Mathf.Atan2(to.y, Mathf.Max(flat, .01f)) * Mathf.Rad2Deg - pitch * .5f; if (az > (gap < 2.5f * S ? 125 : 78) || el > 62) continue;
                 bool ok = Lifts(kind, DiveOf(at)), some = ok || Grips(kind) || Breaks(kind); if (!some && kind.H > lift * 4) continue; float fit = Mathf.Clamp01((float)kind.H / lift);
-                float score = 1.15f * (1 - gap / range) + 1.35f * (1 - az / 62) - .35f * Mathf.Abs(el + 12) / 60 + .75f * Mathf.Sqrt(fit) + (cooked.Contains(i) ? .3f : 0) - (some ? 0 : 1.45f + (az > 14 ? 1 : 0)) - (ok ? 0 : .2f) + (i == Target ? .34f : 0) + (i == lastPicked ? -.2f : 0);
+                float score = 1.15f * (1 - gap / range) + 1.35f * (1 - az / 62) - .35f * Mathf.Abs(el + 12) / 60 + .75f * Mathf.Sqrt(fit) + (cooked.Contains(i) ? .3f : 0) - (some ? 0 : 1.45f + (az > 14 ? 1.3f : 0)) - (ok ? 0 : .2f) + (i == Target ? .34f : 0) + (i == lastPicked ? -.2f : 0);
                 if (score > best) { best = score; pick = i; reach = some; }
             }
             if (pick >= 0 && pick != Target || (seenT -= dt) <= 0)
@@ -157,7 +157,7 @@ namespace Bttb
         {
             var P = G.Sim.P; var k = G.Props.KindOf(i); bool echo = ghosts.Remove(i), swallow = Full && BellyFree; StreakNow = SinceGrab < 7.5f * Mathf.Sqrt(tk) ? StreakNow + 1 : 1; SinceGrab = 0; failed = -1; lastPicked = i; seenT = 0;
             var stood = G.Props.PosOf(i); float turned = G.Props.RotOf(i).eulerAngles.y, sized = G.Props.ScaleOf(i); var c = Pick(i, k, echo, swallow); float hard = c.Heavy; bool big = k.H > S * .5f; stop = Mathf.Lerp(.042f, .09f, hard) * Mathf.Lerp(1, 1.25f, G.Big01); Bus.Raise(big ? "grabbig" : "grab", Claws, (float)k.H, .45f + .55f * hard); if (G.Cam) { G.Cam.Punch(.35f + .65f * hard); }
-            if (swallow) { Bus.Raise("swallow", Pos, (float)k.H, 1); if (Rig) Rig.Chomp(); } Bus.Raise("flap", Pos, S, 1); if (Rig) Rig.Flap(); Grabbed?.Invoke(c);
+            if (swallow) { Bus.Raise("swallow", Pos, (float)k.H, 1); } if (k.Alive) Bus.Raise(k.Id switch { "hen" => "cluck", "sheep" => "baa", "pig" => "oink", _ => "moo" }, Claws, (float)k.H, 1); Bus.Raise("flap", Pos, S, 1); if (Rig) Rig.Flap(); Grabbed?.Invoke(c);
             if (P.Echo && !echo) { if (MoonSkin && k.H < 60) { int g = G.Props.Add(k.Id, stood, turned, sized, true); if (g >= 0) ghosts.Add(g); } if (!MoonSkin || G.Sim.Has("echo")) { var e = Twin(c); Grabbed?.Invoke(e); } }
             if (P.TailGrab && !TailBusy) TailGrab(G.Props.MidOf(i), G.Props.RadiusOf(i), i);
             prey = -1; State = Mode.Fly; PullUp(.55f, true);
@@ -167,7 +167,7 @@ namespace Bttb
         Carried Pick(int i, ItemKind k, bool echo, bool swallow)
         {
             var c = new Carried { Prop = i, Kind = k, Echo = echo, Swallowed = swallow, Cooked = cooked.Remove(i) || G.Sim.P.HotClaws && k.Cooks, Streak = StreakNow, Heavy = Mathf.Clamp01((float)(k.H / System.Math.Max(.05, G.Sim.Size * G.Sim.P.Lift))) };
-            var p = G.Props.PosOf(i); var q = G.Props.RotOf(i); float s = G.Props.ScaleOf(i); c.View = Models.Spawn(k.Model); c.View.SetPositionAndRotation(p, q); c.View.localScale = Vector3.one * s; G.Props.Take(i, Back(i, k)); Load.Add(c); var h = HangOf(c); h.Scale = s; h.P = p + q * (h.Mid * s); h.V = Vel * .3f; h.R = q; return c;
+            var p = G.Props.PosOf(i); var q = G.Props.RotOf(i); float s = G.Props.ScaleOf(i); c.View = Models.Spawn(k.Model); c.View.SetPositionAndRotation(p, q); c.View.localScale = Vector3.one * s; if (echo || c.Cooked) Glow(c.View, echo ? 1 : 0, c.Cooked ? 1 : 0); G.Props.Take(i, Back(i, k)); Load.Add(c); var h = HangOf(c); h.Scale = s; h.P = p + q * (h.Mid * s); h.V = Vel * .3f; h.R = q; return c;
         }
 
         /// <summary>Up and away after a dive: towards open air when there is a wall in front.</summary>

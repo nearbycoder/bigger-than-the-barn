@@ -5,7 +5,7 @@ namespace Bttb
     /// <summary>The dragon's bones, and which bones each point of its skin follows. Rest pose, one body length = 1, right side = +X. Pure maths. OWNER: rig agent.</summary>
     public static class DragonBones
     {
-        public const int Chest = 0, Waist = 1, Pelvis = 2, Neck0 = 3, Neck1 = 4, Neck2 = 5, Head = 6, Jaw = 7, EyeL = 8, EyeR = 9, LidL = 10, LidR = 11, EarL = 12, EarR = 13, HornL = 14, HornR = 15, Tail = 16, WingR = 25, WingL = 34, HindR = 43, HindL = 47, ForeR = 51, ForeL = 55, N = 59, Tails = 9;
+        public const int Chest = 0, Waist = 1, Pelvis = 2, Neck0 = 3, Neck1 = 4, Neck2 = 5, Head = 6, Jaw = 7, EyeL = 8, EyeR = 9, LidL = 10, LidR = 11, EarL = 12, EarR = 13, HornL = 14, HornR = 15, Tail = 16, WingR = 25, WingL = 34, HindR = 43, HindL = 47, ForeR = 51, ForeL = 55, SocketL = 59, SocketR = 60, N = 61, Tails = 9;
         static Vector3 V(float x, float y, float z) => new(x, y, z);
         public static readonly float[] TailZ = { -.12f, -.17f, -.22f, -.275f, -.33f, -.385f, -.44f, -.49f, -.54f };
         public static readonly Vector3[] Rest = Table(); public static readonly int[] Parent = Parents();
@@ -15,13 +15,13 @@ namespace Bttb
         static Vector3[] Table()
         {
             var r = new Vector3[N]; r[Chest] = V(0, .01f, .08f); r[Waist] = V(0, 0, .01f); r[Pelvis] = V(0, 0, -.06f); r[Neck0] = V(0, .022f, .118f); r[Neck1] = V(0, .045f, .155f); r[Neck2] = V(0, .088f, .212f); r[Head] = V(0, .125f, .262f); r[Jaw] = V(0, .095f, .285f);
-            r[EyeR] = r[LidR] = V(.045f, .153f, .3205f); r[EarR] = V(.056f, .152f, .264f); r[HornR] = V(.038f, .190f, .276f); r[EyeL] = r[LidL] = L(r[EyeR]); r[EarL] = L(r[EarR]); r[HornL] = L(r[HornR]); for (int i = 0; i < Tails; i++) r[Tail + i] = V(0, 0, TailZ[i]);
+            r[EyeR] = r[LidR] = r[SocketR] = V(.045f, .153f, .3205f); r[EarR] = V(.056f, .152f, .264f); r[HornR] = V(.038f, .190f, .276f); r[EyeL] = r[LidL] = r[SocketL] = L(r[EyeR]); r[EarL] = L(r[EarR]); r[HornL] = L(r[HornR]); for (int i = 0; i < Tails; i++) r[Tail + i] = V(0, 0, TailZ[i]);
             Vector3 w = V(.36f, .08f, .13f), f1 = V(.72f, .07f, .06f), f2 = V(.64f, .06f, -.14f), f3 = V(.47f, .05f, -.24f); Vector3[] a = { V(.055f, .05f, .10f), V(.20f, .07f, .06f), w, w, (w + f1) * .5f, w, (w + f2) * .5f, w, (w + f3) * .5f }; for (int i = 0; i < 9; i++) { r[WingR + i] = a[i]; r[WingL + i] = L(a[i]); }
             Vector3[] h = { V(.05f, -.03f, -.07f), V(.075f, -.08f, -.04f), V(.07f, -.13f, -.09f), V(.07f, -.14f, -.055f) }, f = { V(.045f, -.03f, .09f), V(.06f, -.08f, .06f), V(.055f, -.122f, .098f), V(.055f, -.128f, .108f) }; for (int i = 0; i < 4; i++) { r[HindR + i] = h[i]; r[HindL + i] = L(h[i]); r[ForeR + i] = f[i]; r[ForeL + i] = L(f[i]); } return r;
         }
         static int[] Parents()
         {
-            var p = new int[N]; p[Chest] = -1; p[Waist] = Chest; p[Pelvis] = Waist; p[Neck0] = Chest; p[Neck1] = Neck0; p[Neck2] = Neck1; p[Head] = Neck2; for (int i = Jaw; i <= HornR; i++) p[i] = Head; for (int i = 0; i < Tails; i++) p[Tail + i] = i == 0 ? Pelvis : Tail + i - 1;
+            var p = new int[N]; p[Chest] = -1; p[Waist] = Chest; p[Pelvis] = Waist; p[Neck0] = Chest; p[Neck1] = Neck0; p[Neck2] = Neck1; p[Head] = Neck2; for (int i = Jaw; i <= HornR; i++) p[i] = Head; p[SocketL] = p[SocketR] = Head; for (int i = 0; i < Tails; i++) p[Tail + i] = i == 0 ? Pelvis : Tail + i - 1;
             foreach (int w in new[] { WingR, WingL }) { p[w] = Chest; p[w + 1] = w; p[w + 2] = w + 1; for (int k = 0; k < 3; k++) { p[w + 3 + k * 2] = w + 2; p[w + 4 + k * 2] = w + 3 + k * 2; } } foreach (int h in new[] { HindR, HindL }) { p[h] = Pelvis; for (int i = 1; i < 4; i++) p[h + i] = h + i - 1; } foreach (int h in new[] { ForeR, ForeL }) { p[h] = Chest; for (int i = 1; i < 4; i++) p[h + i] = h + i - 1; } return p;
         }
         public static int Find(string n)
@@ -73,7 +73,7 @@ namespace Bttb
             System.Array.Clear(acc, 0, N); bool right = p.x >= 0; var m = V(Mathf.Abs(p.x), p.y, p.z);
             switch (node)
             {
-                case "jaw": Add(Jaw, 1); break; case "eye_l": Add(EyeL, 1); break; case "eye_r": Add(EyeR, 1); break; case "lid_l": Add(LidL, 1); break; case "lid_r": Add(LidR, 1); break;
+                case "jaw": Add(Jaw, 1); break; case "eye_l": Add(EyeL, 1); break; case "eye_r": Add(EyeR, 1); break; case "lid_l": Add(LidL, 1); break; case "lid_r": Add(LidR, 1); break; case "socket_l": Add(SocketL, 1); break; case "socket_r": Add(SocketR, 1); break;
                 case "wing_l": case "wing_r": Wing(node == "wing_r" ? WingR : WingL, mat, m); break;
                 case "horns": if (p.y < -.09f) Add((right ? p.z > .02f ? ForeR : HindR : p.z > .02f ? ForeL : HindL) + 3, 1); else if (m.x > .02f && p.y > .16f) Add(right ? HornR : HornL, 1); else if (p.z > .22f) Add(Head, 1); else SpineW(p, 1); break;
                 default: Body(mat, p, m, right); break;
@@ -82,6 +82,11 @@ namespace Bttb
             b0 = b1 = b2 = b3 = 0; float w0 = 0, w1 = 0, w2 = 0, w3 = 0, w4 = 0;
             for (int i = 0; i < N; i++) { float a = acc[i]; if (a <= w4) continue; if (a > w0) { w4 = w3; w3 = w2; b3 = b2; w2 = w1; b2 = b1; w1 = w0; b1 = b0; w0 = a; b0 = i; } else if (a > w1) { w4 = w3; w3 = w2; b3 = b2; w2 = w1; b2 = b1; w1 = a; b1 = i; } else if (a > w2) { w4 = w3; w3 = w2; b3 = b2; w2 = a; b2 = i; } else if (a > w3) { w4 = w3; w3 = a; b3 = i; } else w4 = a; }
             w0 -= w4; w1 = Mathf.Max(0, w1 - w4); w2 = Mathf.Max(0, w2 - w4); w3 = Mathf.Max(0, w3 - w4); float sum = w0 + w1 + w2 + w3; if (sum < 1e-6f) { w = new Vector4(1, 0, 0, 0); return; } sum = 1 / sum; w = new Vector4(w0 * sum, w1 * sum, w2 * sum, w3 * sum);
+        }
+        /// <summary>A shut lid leaves the back of the eyeball bare above it: a still copy of each open lid, a little closer to the eye, stays behind and covers that.</summary>
+        public static void AddSockets(System.Collections.Generic.List<Models.Raw> raw)
+        {
+            for (int k = raw.Count - 1; k >= 0; k--) { var q = raw[k]; if (q.Node == "socket_l") return; if (q.Node is not ("lid_l" or "lid_r")) continue; var c = Table()[q.Node == "lid_l" ? EyeL : EyeR]; var P = new Vector3[q.P.Length]; for (int i = 0; i < P.Length; i++) P[i] = c + (q.P[i] - c) * .957f; raw.Add(new Models.Raw { Node = q.Node == "lid_l" ? "socket_l" : "socket_r", Mat = q.Mat, P = P, N = q.N, Shut = q.Shut, Dye = q.Dye, I = q.I }); }
         }
         static void Body(string mat, Vector3 p, Vector3 m, bool right)
         {

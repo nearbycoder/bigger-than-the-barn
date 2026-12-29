@@ -1,7 +1,27 @@
 /// Bench tools for small things: outlines from a row of numbers, drawings pressed onto a curved surface, aged metals.
 namespace bloodshot.FAMILY
 
-pub fn shrink(mut m: Model) { for i in 0..m.parts.len() { for j in 0..m.parts[i].mesh.positions.len() { m.parts[i].mesh.positions[j] = m.parts[i].mesh.positions[j].mul(0.01) } } }
+/// Centimetres to metres, and corners that are the same in every way become one.
+pub fn shrink(m: Model) -> Model {
+    let o = Model { name: m.name.clone() }
+    for q in m.parts {
+        let n = q.mesh.positions.len(); let size = 16u64; while size < n * 2 { size *= 2 }; let table: Vec<u32> = []; for i in 0..size { table.push(0xFFFFFFFFu32) }; let dyed = q.dye.len() == n
+        let k = mesh(); let d: Vec<u32> = []; let to: Vec<u32> = []
+        for i in 0..n {
+            let a = q.mesh.positions[i]; let b = q.mesh.normals[i]; let e = if dyed { q.dye[i] } else { 0u32 }; let h = 2166136261u32
+            for w in [((a.x + 200.0) * 1000.0 + 0.5).to_u32(), ((a.y + 200.0) * 1000.0 + 0.5).to_u32(), ((a.z + 200.0) * 1000.0 + 0.5).to_u32(), ((b.x + 2.0) * 40.0 + 0.5).to_u32(), ((b.y + 2.0) * 40.0 + 0.5).to_u32(), ((b.z + 2.0) * 40.0 + 0.5).to_u32()] { h = (h ^ w).wrapping_mul(16777619u32); h = h ^ (h >> 15u32) }
+            let s = h.to_u64() % size; let found = 0xFFFFFFFFu32
+            while table[s] != 0xFFFFFFFFu32 { let c = table[s].to_u64(); if k.positions[c].sub(a.mul(0.01)).length() < 0.00002 && k.normals[c].dot(b) > 0.995 && (!dyed || d[c] == e) { found = table[s]; break }; s = (s + 1) % size }
+            if found == 0xFFFFFFFFu32 { found = k.positions.len().to_u32(); table[s] = found; k.positions.push(a.mul(0.01)); k.normals.push(b); k.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); if dyed { d.push(e) } }
+            to.push(found)
+        }
+        for i in q.mesh.indices { k.indices.push(to[i.to_u64()]) }
+        o.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move k, dye: move d })
+    }
+    o
+}
+/// A cut-out plate with its corners rounded and one bevel: for relief work.
+pub fn low(pts: [bloodshot.Point2], r: f32, depth: f32, bevel: f32) -> bloodshot.Mesh3D { let o: Vec<bloodshot.Point2> = []; if r > 0.0 { for q in soft(pts, r) { o.push(q) } } else { for q in pts { o.push(q) } }; bloodshot.Mesh3D.extrude_polygon(o.view_of(), [], bloodshot.ExtrudeOptions { depth, bevel, bevel_segments: 1u32, centered: true }) }
 pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
 pub fn sq(x: f32) -> f32 { std.f32.sqrt(mx(0.0, x)) }
 /// A smooth curve through evenly spaced numbers, at 0..1.

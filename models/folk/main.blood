@@ -15,9 +15,19 @@ priv fn make(name: str) -> Option<Model> {
     if name == "swallow" { return .Some(swallow()) }
     if name == "broom" { return .Some(broom(0)) }
     if name == "broom_l1" { return .Some(broom(1)) }
-    if name == "broom_l2" { return .Some(broom(2)) }
+    if name == "broom_l2" { return .Some(broom(2).far(0.40, "")) }
     if name == "pitchfork" { return .Some(pitchfork()) }
     .None
 }
 priv const ALL: [str; 14] = ["granny", "farmer", "villager_a", "villager_b", "child", "knight", "king", "cat", "dog", "goose", "jackdaw", "swallow", "broom", "pitchfork"]
-pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }
+/// Like the kit's workshop, but the lighter copies are made our way: cloth is thin and folds do not like being thinned out.
+priv fn one(dir: str, name: str) needs { std.sys.Fs, std.sys.Stdio } {
+    match make(name) {
+        .Some { value } => { save(dir, value); match make("${name}_l1") { .Some { value } => save(dir, value), .None => save(dir, value.far(0.30, "_l1")) }; match make("${name}_l2") { .Some { value } => save(dir, value), .None => save(dir, value.far(0.08, "_l2")) } },
+        .None => std.sys.Stdio.eprintln("no such model: $name"),
+    }
+}
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } {
+    let args = std.os.args(); if args.len() < 2 { return workshop(ALL, make) }; if args[1] == "list" { return workshop(ALL, make) }
+    for i in 1..args.len() { one(args[0], args[i]) }; 0
+} }

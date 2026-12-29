@@ -7,11 +7,11 @@ pub fn head_f(q: bloodshot.V3, k: K) -> f32 {
     let d = ell(q, v(0.0, 0.215, -0.012), v(0.112 * w, 0.122, 0.126))
     d = un(d, ell(q, v(0.0, 0.130, 0.020), v(0.088 * w + 0.016 * j, 0.085, 0.092)), 0.04)
     d = un(d, ell(m, v(0.058 * w + 0.012 * j, 0.090, 0.032), v(0.036 + 0.008 * j, 0.042, 0.052)), 0.03)
-    d = un(d, ell(q, v(0.0, 0.054, 0.088), v(0.034, 0.026, 0.026)), 0.02)
+    let soft_ = if k.n == 1u32 { 1.0f32 } else { 0.0 }; d = un(d, ell(q, v(0.0, 0.054 + 0.006 * soft_, 0.088 - 0.010 * soft_), v(0.034 - 0.008 * soft_, 0.026 - 0.006 * soft_, 0.026 - 0.006 * soft_)), 0.02)
     if j > 0.4 { d = un(d, ell(q, v(0.0, 0.030, 0.034), v(0.082 * j, 0.034, 0.064)), 0.02) }
     d = un(d, cap(q, v(0.0, -0.07, -0.018), v(0.0, 0.09, -0.012), 0.054 + 0.014 * j, 0.052 + 0.014 * j), 0.03)
     d = un(d, ell(m, v(0.062 * w, 0.126, 0.080), v(0.037, 0.031, 0.031)), 0.022)
-    d = un(d, cap(m, v(0.012, 0.214, 0.112), v(0.068, 0.211, 0.088), 0.013, 0.011), 0.016)
+    d = un(d, cap(m, v(0.012, 0.214, 0.112), v(0.068, 0.211, 0.088), 0.013 - 0.006 * soft_, 0.011 - 0.005 * soft_), 0.016)
     d = cut(d, -(m.sub(v(0.046, 0.178, 0.140)).length() - 0.034), 0.014)
     let e = m.sub(v(0.044, 0.178, 0.094)); let lid = e.length() - 0.0290
     let up = 0.000 + 0.018 * k.g
@@ -46,7 +46,7 @@ pub fn face(q: bloodshot.V3, k: K, tone: u32, tint: f32, red: f32, stubble: f32)
 /// Eyes set into a head that has been posed at x.
 pub fn eyes(mut m: Model, x: bloodshot.Transform3D, iris: u32, look: bloodshot.V3) {
     let w = mesh(); let i = mesh(); let p = mesh(); let g = mesh()
-    for s in [-1.0f32, 1.0] { let c = v(0.044 * s, 0.178, 0.094); let d = v(look.x - 0.06 * s, look.y, 1.0); patch(mut w, c, v(0.10 * s, -0.05, 1.0), 0.0265, 1.45, 1.45, 14u64, 3u64); patch(mut i, c, d, 0.0274, 0.56, 0.56, 12u64, 1u64); patch(mut p, c, d, 0.0281, 0.36, 0.36, 10u64, 1u64); patch(mut g, c.add(v(-0.004, 0.0065, 0.0)), d, 0.0290, 0.12, 0.12, 6u64, 1u64) }
+    for s in [-1.0f32, 1.0] { let c = v(0.044 * s, 0.178, 0.094); let d = v(look.x - 0.06 * s, look.y, 1.0); patch(mut w, c, v(0.10 * s, -0.05, 1.0), 0.0265, 1.45, 1.45, 12u64, 2u64); patch(mut i, c, d, 0.0274, 0.56, 0.56, 12u64, 1u64); patch(mut p, c, d, 0.0281, 0.36, 0.36, 10u64, 1u64); patch(mut g, c.add(v(-0.004, 0.0065, 0.0)), d, 0.0290, 0.12, 0.12, 6u64, 1u64) }
     m.set("head", "eye", w, x, |q, n| ink(0xD8B8A0, 0.35 * ramp(0.190, 0.170, q.y))); m.set("head", "eye", i, x, |q, n| ink(iris, 0.95)); m.set("head", "pupil", p, x, |q, n| 0u32); m.set("head", "white", g, x, |q, n| 0u32)
 }
 /// Brows: from the nose outwards. a thickness, b height inside, c height outside, d arch
@@ -82,7 +82,7 @@ pub fn arm(n: u32) -> (bloodshot.V3, bloodshot.V3, bloodshot.V3) {
 pub fn sleeve_f(q: bloodshot.V3, k: K) -> f32 {
     let (s, e, w0) = arm(k.n); let w = e.add(w0.sub(e).mul(k.e)); let ax = w.sub(e).unit(); let h = q.sub(w).dot(ax)
     let near = 1.0 - ramp(0.0, 0.13, ab(q.y - e.y)); let low = 1.0 - ramp(0.0, 0.10, ab(h + 0.06))
-    let f = k.d * (0.35 + near + 0.7 * low) * sn((q.y - e.y) * 78.0 + q.z * 26.0 + 1.6 * sn(q.x * 31.0 + q.z * 22.0)) + k.d * 0.6 * sn(std.f32.atan2(q.x - e.x, q.z) * 4.0 + q.y * 16.0)
+    let f = k.d * -1.15 * (0.40 + near + 0.7 * low) * tuck((q.y - e.y) * 80.0 + q.z * 30.0 + 1.7 * sn(q.x * 27.0 + q.z * 20.0)) + k.d * 0.6 * sn(std.f32.atan2(q.x - e.x, q.z) * 4.0 + q.y * 16.0)
     let r = un(cap(q, s, e, k.a, k.b), cap(q, e, w, k.b, k.c), 0.03); let d = r + f; let r2 = cap(q, e, w, k.b, k.c)
     if k.g > 0.0 { d = un(d, mx(mx(r2 - 0.0085 + f * 0.4, -(h + k.g)), h), 0.003) }
     d = cut(d, h - 0.002, 0.006); cut(d, -mx(r2 + 0.010, -(h + 0.022)), 0.003)

@@ -1,0 +1,36 @@
+{
+  "slug": "bigger-than-the-barn",
+  "title": "Bigger Than the Barn",
+  "tagline": "You are a dragon the size of a chicken, and everything you steal makes you bigger.",
+  "description": "Fly out of a hole under an oak tree, take a silver spoon off a windowsill, and bring it home. Everything on your hoard makes you larger, so tomorrow it is the pie, then the hen, then the cart, then the church bell. The valley never changes size. You do, from forty centimetres to four hundred metres, until the barn that towered over you is something to sit on, and the mountain at the end of the valley turns out to be breathing.",
+  "verb": "Swoop and grab",
+  "length": "3 to 5 hours, with an ending",
+  "view": "3D open world",
+  "accent": [
+    "#9c2b1a",
+    "#f7cf6b",
+    "#46561c"
+  ],
+  "play": "https://nearbycoder.github.io/bigger-than-the-barn/play/",
+  "site": "https://nearbycoder.github.io/bigger-than-the-barn/",
+  "repo": "https://github.com/nearbycoder/bigger-than-the-barn",
+  "version": "1.0.0",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-windows.zip",
+      "bytes": 0
+    },
+    "mac": {
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-mac.zip",
+      "bytes": 0
+    },
+    "linux": {
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-linux.zip",
+      "bytes": 0
+    },
+    "android": {
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-android.apk",
+      "bytes": 0
+    }
+  }
+}

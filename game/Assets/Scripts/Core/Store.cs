@@ -1,9 +1,4 @@
-// tools/check.sh compiles Assets/Scripts without Assets/Kit, so the kit is only named when Unity itself compiles. Without it the same text goes to PlayerPrefs, twice.
-#if UNITY_EDITOR || UNITY_5_3_OR_NEWER || UNITY_2017_1_OR_NEWER || ENABLE_IL2CPP || ENABLE_MONO || ENABLE_CORECLR
-#define BTTB_KIT
-#endif
 using System;
-using System.Text;
 using UnityEngine;
 using Bttb.Rules;
 
@@ -79,7 +74,6 @@ namespace Bttb
         }
         static void Leaving() => Save();
 
-#if BTTB_KIT
         static global::Kit.SaveStore<Disk> file;
         static void Hook()
         {
@@ -95,20 +89,5 @@ namespace Bttb
         static void Wipe() { Hook(); file.Erase(); }
         static string Wrap(string t) { Hook(); return file.Export(new Disk { Text = t, Act = G.Sim.D.Act, Size = G.Sim.Size }); }
         static bool Unwrap(string s, out string t, out string why) { Hook(); t = null; if (!file.Import(s, out var d, out why)) return false; t = d?.Text; if (string.IsNullOrEmpty(t)) { why = "That save is empty."; return false; } return true; }
-#else
-        const string Key = "bttb.save"; static void Hook() { if (hooked) return; hooked = true; Application.quitting += Leaving; Application.focusChanged += f => { if (!f) Leaving(); Shown(f); }; }
-        static string Get(out double away, out bool rec, out string why)
-        {
-            rec = false; why = ""; away = 0; foreach (var k in new[] { Key, Key + ".bak" }) { if (Unwrap(PlayerPrefs.GetString(k, ""), out var t, out _)) { long.TryParse(PlayerPrefs.GetString(k + ".at", "0"), out var at); away = at <= 0 ? 0 : (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at) / 1000.0; if (rec) why = "The last save was damaged. This is the one before it."; return t; } if (PlayerPrefs.HasKey(k)) rec = true; } return null;
-        }
-        static bool Put(string t) { if (Unwrap(PlayerPrefs.GetString(Key, ""), out _, out _)) { PlayerPrefs.SetString(Key + ".bak", PlayerPrefs.GetString(Key)); PlayerPrefs.SetString(Key + ".bak.at", PlayerPrefs.GetString(Key + ".at", "0")); } PlayerPrefs.SetString(Key, Wrap(t)); PlayerPrefs.SetString(Key + ".at", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString()); PlayerPrefs.Save(); return true; }
-        static void Wipe() { foreach (var k in new[] { Key, Key + ".bak" }) { PlayerPrefs.DeleteKey(k); PlayerPrefs.DeleteKey(k + ".at"); } PlayerPrefs.Save(); }
-        static string Wrap(string t) => "[save]" + Convert.ToBase64String(Encoding.UTF8.GetBytes(Sum(t) + "|" + t)) + "[/save]";
-        static bool Unwrap(string s, out string t, out string why)
-        {
-            t = null; why = "There is no save in that text."; if (string.IsNullOrWhiteSpace(s)) return false; try { s = s.Replace("[save]", "").Replace("[/save]", ""); var b = new StringBuilder(); foreach (char c in s) if (!char.IsWhiteSpace(c) && c != '>') b.Append(c); var q = Encoding.UTF8.GetString(Convert.FromBase64String(b.ToString())); int i = q.IndexOf('|'); t = i < 0 ? null : q.Substring(i + 1); why = "That save is damaged."; return i > 0 && Sum(t) == q.Substring(0, i) && t != ""; } catch { why = "That does not look like a complete save."; return false; }
-        }
-        static string Sum(string t) { uint h = 2166136261; foreach (char c in t) h = (h ^ c) * 16777619; return h.ToString("x8"); }
-#endif
     }
 }

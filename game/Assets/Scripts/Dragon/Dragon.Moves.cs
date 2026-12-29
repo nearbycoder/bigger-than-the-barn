@@ -58,7 +58,7 @@ namespace Bttb
         // ---- fire
         void Burn(float dt)
         {
-            int l = G.Sim.P.Fire; bool can = State is Mode.Fly or Mode.Swoop or Mode.Perch && stage != Stage.Strain, ask = I.Fire && can; puffT -= dt; bool down = ask && !wasFire; wasFire = ask;
+            int l = G.Sim.P.Fire; bool can = State is Mode.Fly or Mode.Perch || State == Mode.Swoop && stage != Stage.Strain, ask = I.Fire && can; puffT -= dt; bool down = ask && !wasFire; wasFire = ask;
             if (l == 0) { if (down && puffT <= 0) { puffT = 1; Bus.Raise("cough", Rig ? Rig.Mouth.origin : Pos, S * .5f, .15f); } ask = false; }
             else if (l == 1) { if (ask && puffT <= 0) { puffT = 1.15f; fireT = .5f; } fireT -= dt; ask = fireT > 0 && can; } // a hiccup, not a habit
             Breathing = ask; if (!ask) { if (flaming) { flaming = false; if (G.Fx) G.Fx.Flame(default, 0, false); } singeT = .06f; return; }
@@ -70,7 +70,7 @@ namespace Bttb
                 if (G.Props.ModelOf(i) == "brazier") { int b = BrazierNumber(i); if (!G.Sim.Lit(b)) { G.Sim.Light(b); lit++; Bus.Raise("brazier", G.Props.MidOf(i), r * 2, 1); Bus.Raise("ignite", G.Props.MidOf(i), r * 2, 1); } continue; }
                 var q = G.Props.KindOf(i); if (q != null && q.Cooks && cooked.Add(i)) { lit++; G.Props.Glint(i); Bus.Raise("cook", G.Props.MidOf(i), (float)q.H, 1); }
             }
-            for (int k = 0; k < Load.Count && lit < 6; k++) { var c = Load[k]; if (c.Cooked || !c.Kind.Cooks || c.Swallowed) continue; c.Cooked = true; Bus.Raise("cook", HangOf(c).P, (float)c.Kind.H, 1); break; }
+            for (int k = 0; k < Load.Count && lit < 6; k++) { var c = Load[k]; if (c.Cooked || !c.Kind.Cooks || c.Swallowed) continue; c.Cooked = true; Glow(c.View, c.Echo ? 1 : 0, 1); Bus.Raise("cook", HangOf(c).P, (float)c.Kind.H, 1); break; }
         }
         static int[] braziers;
         /// <summary>Braziers are numbered in the order they stand in Valley.Spots: 0, 1, 2 ... This is the number Sim.Lit and Sim.Light use. -1 if that prop is not one.</summary>

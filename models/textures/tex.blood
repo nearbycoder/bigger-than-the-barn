@@ -58,9 +58,12 @@ pub fn rg(u: f32, v: f32, px: i32, py: i32, n: u32, s: u32) -> f32 {
     t / w
 }
 /// A cell: distance to its middle, to the next middle, to its border; where we are from the middle (in cells); its own number.
-@derive(Copy) pub struct Cell { pub f1: f32 = 9.0, pub f2: f32 = 9.0, pub e: f32 = 9.0, pub x: f32 = 0.0, pub y: f32 = 0.0, pub id: u32 = 0u32, pub id2: u32 = 0u32 }
+@derive(Copy) pub struct Cell { pub f1: f32 = 9.0, pub f2: f32 = 9.0, pub e: f32 = 9.0, pub x: f32 = 0.0, pub y: f32 = 0.0, pub s: f32 = 0.0, pub id: u32 = 0u32, pub id2: u32 = 0u32 }
 /// jit: how far the middles stray from the grid. wt: how different the cells are in size.
-pub fn vo(u: f32, v: f32, px: i32, py: i32, jit: f32, wt: f32, s: u32) -> Cell {
+pub fn vo(u: f32, v: f32, px: i32, py: i32, jit: f32, wt: f32, s: u32) -> Cell { cells(u, v, px, py, jit, wt, s, 0.0) }
+/// The same, with a border distance `s` that has no creases in it: the larger k, the closer it follows the true one.
+pub fn cells(u: f32, v: f32, px: i32, py: i32, jit: f32, wt: f32, s: u32, k: f32) -> Cell {
+    let sum = 0.0f32
     let x = u * px.to_f32(); let y = v * py.to_f32(); let fx = fl(x); let fy = fl(y); let ix = fx.to_i32(); let iy = fy.to_i32()
     let c = Cell {}; let bw = 0.0f32; let best = 99.0f32; let second = 99.0f32
     for j in -2i32..3i32 { for i in -2i32..3i32 {
@@ -75,9 +78,16 @@ pub fn vo(u: f32, v: f32, px: i32, py: i32, jit: f32, wt: f32, s: u32) -> Cell {
         let q = h.wrapping_mul(0x9E3779B1u32); let q2 = q.wrapping_mul(0x85EBCA77u32) ^ (q >> 13u32)
         let dx = x - (fx + i.to_f32() + 0.5 + (un(h) - 0.5) * jit); let dy = y - (fy + j.to_f32() + 0.5 + (un(q) - 0.5) * jit)
         let d = dx * dx + dy * dy - un(q2) * wt; let gx = dx - c.x; let gy = dy - c.y; let l = sq(gx * gx + gy * gy)
-        if l > 0.0001 { c.e = mn(c.e, (d - best) / (2.0 * l)) }
+        if l > 0.0001 { let e = (d - best) / (2.0 * l); c.e = mn(c.e, e); if k > 0.0 { sum += ex(-k * e) } }
     } }
+    if k > 0.0 { c.s = -std.f32.ln(mx(sum, 1.0e-20)) / k }
     c
+}
+/// Hammer marks: shallow bowls that run softly into each other.
+pub fn dents(u: f32, v: f32, n: i32, jit: f32, k: f32, s: u32) -> f32 {
+    let x = u * n.to_f32(); let y = v * n.to_f32(); let fx = fl(x); let fy = fl(y); let sum = 0.0f32
+    for j in -2i32..3i32 { for i in -2i32..3i32 { let h = hs(wr(fx.to_i32() + i, n), wr(fy.to_i32() + j, n), s); let dx = x - (fx + i.to_f32() + 0.5 + (un(h) - 0.5) * jit); let dy = y - (fy + j.to_f32() + 0.5 + (un(h.wrapping_mul(0x9E3779B1u32)) - 0.5) * jit); let r = 0.8 + 0.5 * of(h, 3u32); sum += ex(-k * (dx * dx + dy * dy) * r) } }
+    -std.f32.ln(mx(sum, 1.0e-20)) / k
 }
 /// The k-th random number of a cell or a stamp.
 pub fn of(id: u32, k: u32) -> f32 { un(hs((id >> 2u32).to_i32(), k.to_i32(), 77u32)) }

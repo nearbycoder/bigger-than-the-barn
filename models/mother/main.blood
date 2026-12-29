@@ -1,11 +1,11 @@
 /// The mountain that is your mother, and the small things along the lanes that lead to her.
 namespace bloodshot.FAMILY
 priv fn make(name: str) -> Option<Model> {
-    if name == "fence" { return .Some(fence()) }; if name == "fieldwall" { return .Some(fieldwall()) }; if name == "gate" { return .Some(gate()) }; if name == "jetty" { return .Some(jetty()) }
-    if name == "milestone" { return .Some(milestone()) }; if name == "woodpile" { return .Some(woodpile()) }; if name == "grave" { return .Some(grave()) }; if name == "birdbath" { return .Some(birdbath()) }
     for (t, l) in [("", 0u32), ("_l1", 1u32), ("_l2", 2u32)] {
+        if name == "fence$t" { return .Some(fence(l)) }; if name == "fieldwall$t" { return .Some(fieldwall(l)) }; if name == "gate$t" { return .Some(gate(l)) }; if name == "jetty$t" { return .Some(jetty(l)) }; if name == "milestone$t" { return .Some(milestone(l)) }; if name == "grave$t" { return .Some(grave(l)) }
         if name == "mother_head$t" { return .Some(mother_head(l)) }; if name == "mother_claw$t" { return .Some(mother_claw(l)) }; if name == "mother_spine$t" { return .Some(mother_spine(l)) }; if name == "mother_wing$t" { return .Some(mother_wing(l)) }
     }
+    if name == "woodpile" { return .Some(woodpile(0u32)) }; if name == "birdbath" { return .Some(birdbath(0u32)) }
     .None
 }
 priv const ALL: [str; 12] = ["fence", "fieldwall", "gate", "jetty", "milestone", "woodpile", "grave", "birdbath", "mother_head", "mother_claw", "mother_spine", "mother_wing"]

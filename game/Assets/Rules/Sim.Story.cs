@@ -7,7 +7,8 @@ namespace Bttb.Rules
     public sealed partial class Sim
     {
         static readonly string[] dens = { "den0", "den1", "den2" }; string Home => dens[Math.Clamp(D.Den, 0, 2)];
-        bool Took(string id) => D.Taken.ContainsKey(id);
+        /// <summary>Taken by you, not by a helper.</summary>
+        public bool Took(string id) => D.Seen.Contains(id);
         double Climb(double from, double to) => Clean(Math.Log(Size / from) / Math.Log(to / from), 0, 1, 0);
         static Goal Aim(string id, string text, double k, string place) => new() { Id = id, Text = text, Progress = k, Place = place };
         /// <summary>Progress of a goal that is one thing to take: how near you are to lifting it.</summary>
@@ -25,7 +26,7 @@ namespace Bttb.Rules
                     case 6: return D.GiveStage switch { 0 => Aim("give0", "Put the castle back", 0, "castle"), 1 => Aim("give1", "Give the town its church back", 1 / 6.0, "town"), 2 => Aim("give2", "Put the barn back where it was", 2 / 6.0, "barn"), 3 => Aim("give3", "Bells and carriages, back to the market", 3 / 6.0, "town"), 4 => Aim("give4", "Take the cows home", 4 / 6.0, "farmyard"), 5 => Aim("give5", "One spoon, one windowsill", 5 / 6.0, "sill"), _ => Aim("done", "Go home", 1, "den0") };
                 }
                 if (ShedReady) return Aim("shed", "Your skin is full. Go home and shed it", 1, Home);
-                if (D.Taken.Count == 0) return Aim("spoon", "Take the spoon off the windowsill", 0, "sill");
+                if (D.Seen.Count == 0) return Aim("spoon", "Take the spoon off the windowsill", 0, "sill");
                 if (D.Owned.Count == 0 && !Flagged("bought")) { double k = Near("claw1"); return k < 1 ? Aim("first", "Bring home a little more", k, "farmhouse") : Aim("first", "Go home and grow longer toes", 1, "den0"); }
                 if (D.Act == 1) return Aim("cat", "Get bigger than the farm cat", Climb(Hatch, 1.4), "farmhouse");
                 double before = D.Sheds switch { 0 => 0, 1 => 6, 2 => 25, _ => 100 }; if (s < before) return D.Sheds == 1 ? Aim("again1", "Outgrow the farmyard again, faster", Climb(Hatch, 6), "farmyard") : D.Sheds == 2 ? Aim("again2", "Outgrow the town again, faster", Climb(Hatch, 25), s < 6 ? "farmyard" : "town") : Aim("again3", "Outgrow the castle again, faster", Climb(Hatch, 100), s < 6 ? "farmyard" : s < 25 ? "town" : "castle");

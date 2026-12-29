@@ -7,7 +7,7 @@ def lib(name):
     so = os.path.join(ROOT, 'build', 'valley_%s.so' % name); c = os.path.join(HERE, name + '.c'); os.makedirs(os.path.dirname(so), exist_ok=True)
     if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(c): subprocess.run(['gcc', '-O3', '-march=native', '-fno-math-errno', '-shared', '-fPIC', c, '-o', so, '-lm'], check=True)
     return ctypes.CDLL(so)
-FAST = lib('fast'); P, L, I, D_ = ctypes.c_void_p, ctypes.c_long, ctypes.c_int, ctypes.c_double; FAST.perlin.argtypes = [P, P, P, L, D_, D_, D_, D_, I]; FAST.nearest.argtypes = [P, P, P, P, L, P, I]
+FAST = lib('fast'); _p, _l, _i, _d = ctypes.c_void_p, ctypes.c_long, ctypes.c_int, ctypes.c_double; FAST.perlin.argtypes = [_p, _p, _p, _l, _d, _d, _d, _d, _i]; FAST.nearest.argtypes = [_p, _p, _p, _p, _l, _p, _i]
 N, C, HALF = 1025, 4.0, 2048.0
 ax = -HALF + C * np.arange(N); X, Z = np.meshgrid(ax, ax)            # arrays are [z][x]
 M = 1024; am = -HALF + C * (np.arange(M) + .5); MX, MZ = np.meshgrid(am, am)

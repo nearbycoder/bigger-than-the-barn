@@ -10,8 +10,8 @@ namespace Bttb
         const int Ways = 5, Batch = 511; /* ways: 0 plain, 1 casts a shadow too, 2 shadow only, 3 fading, 4 fading and casting */
         int[] item, link; float[] fadeOf, sizeOf; int got, dyn; int[] first, touched; int touchedN; readonly Matrix4x4[] mats = new Matrix4x4[Batch];
         static readonly int[] Room4 = { 16, 64, 192, Batch }; readonly Vector4[][] vecs = new Vector4[4][]; readonly MaterialPropertyBlock[] blocks = new MaterialPropertyBlock[4]; MaterialPropertyBlock markBlock;
-        static readonly int IdI = Shader.PropertyToID("_PI"), IdKind = Shader.PropertyToID("_PKind"), IdMark = Shader.PropertyToID("_MarkCol"), IdMark2 = Shader.PropertyToID("_MarkP"), IdMid = Shader.PropertyToID("_MarkMid"), IdDetail = Shader.PropertyToID("_BDetail");
-        Material solid, fading, outline; readonly Plane[] planes = new Plane[6]; readonly Vector4[] pl = new Vector4[5]; bool eyeOn;
+        static readonly int IdI = Shader.PropertyToID("_PI"), IdKind = Shader.PropertyToID("_PKind"), IdMark = Shader.PropertyToID("_MarkCol"), IdMark2 = Shader.PropertyToID("_MarkP"), IdMid = Shader.PropertyToID("_MarkMid");
+        Material solid, fading, outline; readonly Plane[] planes = new Plane[6]; readonly Vector4[] pl = new Vector4[5], eyePl = new Vector4[5]; bool eyeOn;
         /// <summary>How far shadows reach in metres. Look may set it; 0 = read it from the volume stack.</summary>
         public static float ShadowFar;
         /// <summary>For tuning and the frame counter: things drawn, batches sent, triangles, for the main camera in the last frame.</summary>
@@ -31,11 +31,11 @@ namespace Bttb
         void Update() { if (!built || G.Paused) return; Wobbles(Time.deltaTime); Regrow(); }
         void LateUpdate()
         {
-            if (!built) return; var eye = Eye; eyeOn = false; if (!eye || !eye.isActiveAndEnabled) return; Tints(Time.deltaTime); Shader.SetGlobalFloat(IdDetail, G.Phone && Look.Tier < 2 ? 0 : Look.Tier); if (Hidden) return;
+            if (!built) return; var eye = Eye; eyeOn = false; if (!eye || !eye.isActiveAndEnabled) return; Tints(Time.deltaTime); if (Hidden) return;
             Draw(eye, false); DrawMark(eye);
         }
         /// <summary>Every other camera (the mirror under the water, portraits, captures) gets its own small drawing, just before it looks.</summary>
-        void Begin(ScriptableRenderContext _, Camera c) { if (!built || Hidden || c == Eye || (c.cullingMask & 1) == 0 || c.cameraType == CameraType.Preview || c.cameraType == CameraType.Reflection) return; bool e = eyeOn; Draw(c, true); eyeOn = e; }
+        void Begin(ScriptableRenderContext _, Camera c) { if (!built || Hidden || c == Eye || (c.cullingMask & 1) == 0 || c.cameraType == CameraType.Preview || c.cameraType == CameraType.Reflection) return; bool e = eyeOn; Draw(c, true); eyeOn = e; System.Array.Copy(eyePl, pl, 5); }
 
         bool Sphere(in Vector4 b, float r) { for (int k = 0; k < 5; k++) { ref var q = ref pl[k]; if (q.x * b.x + q.y * b.y + q.z * b.z + q.w < -r) return false; } return true; }
         /// <summary>0 outside, 1 cut by the edge of the picture, 2 all inside.</summary>
@@ -47,7 +47,7 @@ namespace Bttb
         void Draw(Camera c, bool second)
         {
             if (first == null || first.Length < kinds.Count * 3 * Ways) { int o = first?.Length ?? 0; System.Array.Resize(ref first, (kinds.Count + 24) * 3 * Ways); System.Array.Resize(ref touched, first.Length); for (int i = o; i < first.Length; i++) first[i] = -1; }
-            GeometryUtility.CalculateFrustumPlanes(c, planes); for (int k = 0; k < 5; k++) { var q = planes[k]; pl[k] = new Vector4(q.normal.x, q.normal.y, q.normal.z, q.distance); } if (!second) eyeOn = true;
+            GeometryUtility.CalculateFrustumPlanes(c, planes); for (int k = 0; k < 5; k++) { var q = planes[k]; pl[k] = new Vector4(q.normal.x, q.normal.y, q.normal.z, q.distance); } if (!second) { eyeOn = true; System.Array.Copy(pl, eyePl, 5); }
             ep = c.transform.position; int tier = Mathf.Clamp(Look.Tier, 0, 3); float zoom = c.orthographic ? 1 / Mathf.Max(c.orthographicSize, .01f) : 1 / Mathf.Tan(Mathf.Clamp(c.fieldOfView, 5, 150) * .5f * Mathf.Deg2Rad); zoom2 = zoom * zoom; farR = c.farClipPlane;
             // smallest thing worth drawing, as a share of half the picture's height, and how many pixels a triangle must earn
             float least = tier switch { 0 => .0115f, 1 => .0075f, 2 => .0048f, _ => .0034f }; if (G.Phone) least *= 1.35f; if (second) least *= 2.6f; least2 = least * least; fine = tier switch { 0 => 9f, 1 => 5.5f, 2 => 3.4f, _ => 2.0f } * (second ? 7 : 1) * (2 / 3.14159f) / (540f * 540f);

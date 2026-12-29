@@ -12,10 +12,13 @@ pub fn Heap.lay(mut h: Heap, m: bloodshot.Mesh3D, f: (bloodshot.V3, bloodshot.V3
     }
 }
 pub fn Heap.lay_at(mut h: Heap, m: bloodshot.Mesh3D, x: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) { let c = mesh(); put(mut c, m, x); h.lay(c, f) }
-pub fn Heap.tri(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, na: bloodshot.V3, nb: bloodshot.V3, nc: bloodshot.V3, ca: u32, cb: u32, cc: u32) {
+pub fn Heap.tri(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, na0: bloodshot.V3, nb0: bloodshot.V3, nc0: bloodshot.V3, ca: u32, cb: u32, cc: u32) {
+    let g0 = b.sub(a).cross(c.sub(a)); let gl = g0.length(); let na = na0; let nb = nb0; let nc = nc0; if gl > 0.00000000001 { let g = g0.mul(1.0 / gl); na = facing(na0, g); nb = facing(nb0, g); nc = facing(nc0, g) }
     let i = h.mesh.positions.len().to_u32(); h.mesh.positions.push(a); h.mesh.positions.push(b); h.mesh.positions.push(c); h.mesh.normals.push(na); h.mesh.normals.push(nb); h.mesh.normals.push(nc)
     for k in 0..3 { h.mesh.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; h.mesh.indices.push(i); h.mesh.indices.push(i + 1u32); h.mesh.indices.push(i + 2u32); h.dye.push(ca); h.dye.push(cb); h.dye.push(cc)
 }
+/// A normal may lean, but never away from whoever can see the face.
+priv fn facing(n: bloodshot.V3, g: bloodshot.V3) -> bloodshot.V3 { let k = n.dot(g); if k > 0.12 { n } else { n.add(g.mul(0.22 - k)).unit() } }
 /// Cuts a skin along the line where g is nothing, so a painted patch has a crisp edge. in_ where g < 0.
 pub fn Heap.split(mut h: Heap, m: bloodshot.Mesh3D, g: (bloodshot.V3) -> f32, in_: (bloodshot.V3, bloodshot.V3) -> u32, out: (bloodshot.V3, bloodshot.V3) -> u32) {
     let i = 0u64
@@ -32,6 +35,9 @@ pub fn Heap.split(mut h: Heap, m: bloodshot.Mesh3D, g: (bloodshot.V3) -> f32, in
 }
 pub fn Model.pour(mut m: Model, node: str, mat: str, h: Heap) { let c = mesh(); put(mut c, h.mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for x in h.dye { d.push(x) }; m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move c, dye: move d }) }
 
+/// The same model without the crumbs, for far away: every part made of one of these is left out.
+pub fn Model.bare(m: Model, skip: [str]) -> Model { let o = Model { name: m.name.clone() }; for q in m.parts { let no = false; for s in skip { if s == q.mat { no = true } }; if no { continue }; let c = mesh(); put(mut c, q.mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for x in q.dye { d.push(x) }; o.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move c, dye: move d }) }; o }
+
 /// Paint b over paint a.
 pub fn over(a: u32, b: u32) -> u32 {
     let aa = (a >> 24u32).to_f32() / 255.0; let ab = (b >> 24u32).to_f32() / 255.0; let o = 1.0 - (1.0 - aa) * (1.0 - ab); if o < 0.004 { return 0u32 }
@@ -41,7 +47,7 @@ pub fn tone(s: u64) -> u32 { let r = rnd(s * 31 + 7); if r < 0.22 { ink(0x3A2212
 /// Old wood: no two boards the same, grey where the sun gets at it, dark where the wet does.
 pub fn worn(q: bloodshot.V3, n: bloodshot.V3, s: u64, foot: f32) -> u32 { let c = over(tone(s), ink(0xC2B498, 0.26 * ramp(0.4, 1.0, n.y))); c = over(c, ink(0x2A1A0E, 0.42 * ramp(0.15, 0.85, fuzz(q.add(v(s.to_f32() * 0.37, 0.0, 0.0)), 5.0)))); over(c, ink(0x2B2214, 0.60 * ramp(foot, 0.0, q.y))) }
 /// Old paint over old wood: chipped at the edges and through at the knocks.
-pub fn painted(q: bloodshot.V3, n: bloodshot.V3, s: u64, rgb: u32, foot: f32) -> u32 { let f = fuzz(q.add(v(0.0, s.to_f32() * 0.61, 0.0)), 7.0) + 0.5 * fuzz(q, 23.0); let c = if f > 0.62 { ink(0x7A5834, 0.78) } else { ink(rgb, 0.80 - 0.14 * rnd(s * 5 + 3)) }; c = over(c, ink(0xEADFC4, 0.20 * ramp(0.3, 1.0, n.y))); over(over(c, ink(0x20160E, 0.30 * ramp(0.1, 0.9, fuzz(q, 3.7)))), ink(0x3A2C1A, 0.62 * ramp(foot, 0.0, q.y))) }
+pub fn painted(q: bloodshot.V3, n: bloodshot.V3, s: u64, rgb: u32, foot: f32) -> u32 { let f = fuzz(q.add(v(0.0, s.to_f32() * 0.61, 0.0)), 7.0) + 0.5 * fuzz(q, 23.0); let c = if f > 0.62 { ink(0x7A5834, 0.78) } else { ink(rgb, 0.96 - 0.10 * rnd(s * 5 + 3)) }; c = over(c, ink(0xEADFC4, 0.14 * ramp(0.3, 1.0, n.y))); over(over(c, ink(0x20160E, 0.30 * ramp(0.1, 0.9, fuzz(q, 3.7)))), ink(0x3A2C1A, 0.62 * ramp(foot, 0.0, q.y))) }
 pub fn iron_dye(q: bloodshot.V3, n: bloodshot.V3) -> u32 { over(ink(0x8A4A26, 0.75 * ramp(0.05, 0.75, fuzz(q, 11.0) + 0.35 * fuzz(q, 31.0))), ink(0xB8B4AC, 0.18 * ramp(0.5, 1.0, n.y))) }
 
 pub fn about(axis: bloodshot.V3, deg: f32, c: bloodshot.V3) -> bloodshot.Transform3D { let t = turn(axis, deg, v(0.0, 0.0, 0.0)); let o = c.sub(t.x.mul(c.x)).sub(t.y.mul(c.y)).sub(t.z.mul(c.z)); bloodshot.Transform3D { x: t.x, y: t.y, z: t.z, origin: o } }
@@ -65,8 +71,8 @@ priv fn wheelpaint(q: bloodshot.V3, nn: bloodshot.V3, rgb: u32) -> u32 { painted
 pub fn cartwheel(mut wood: Heap, mut iron: Heap, c: bloodshot.V3, r: f32, w: f32, n: u64, rgb: u32, sides: u32) {
     let x = turn(v(0.0, 0.0, 1.0), 90.0, c); let e = r * 0.034; 
     wood.lay_at(hoop(r * 0.80, r - e, -w * 0.5, w * 0.5, sides), x, |q, nn| wheelpaint(q, nn, rgb)); iron.lay_at(lathe([p(r - e * 1.2, -w * 0.56), p(r - e * 0.2, -w * 0.56), p(r, -w * 0.46), p(r, w * 0.46), p(r - e * 0.2, w * 0.56), p(r - e * 1.2, w * 0.56), p(r - e * 1.2, -w * 0.56)], sides), x, |q, nn| over(iron_dye(q, nn), ink(0x4A3824, 0.7 * ramp(c.y - r * 0.72, c.y - r, q.y))))
-    let h = r * 0.17; wood.lay_at(lathe([p(0.0, -w * 1.5), p(h * 0.62, -w * 1.5), p(h * 0.72, -w * 1.35), p(h * 0.80, -w * 0.8), p(h, -w * 0.5), p(h, w * 0.5), p(h * 0.80, w * 0.8), p(h * 0.72, w * 1.35), p(h * 0.62, w * 1.5), p(0.0, w * 1.5)], 14u32), x, |q, nn| wheelpaint(q, nn, rgb))
-    for s in [-1.0f32, 1.0f32] { iron.lay_at(hoop(h * 0.6, h * 0.86, w * s * 1.42 - w * 0.11, w * s * 1.42 + w * 0.11, 14u32), x, |q, n| iron_dye(q, n)); iron.lay_at(hoop(h * 0.8, h * 1.07, w * s * 0.66 - w * 0.09, w * s * 0.66 + w * 0.09, 14u32), x, |q, n| iron_dye(q, n)) }
+    let h = r * 0.17; wood.lay_at(lathe([p(0.0, -w * 1.5), p(h * 0.62, -w * 1.5), p(h * 0.72, -w * 1.35), p(h * 0.80, -w * 0.8), p(h, -w * 0.5), p(h, w * 0.5), p(h * 0.80, w * 0.8), p(h * 0.72, w * 1.35), p(h * 0.62, w * 1.5), p(0.0, w * 1.5)], 12u32), x, |q, nn| wheelpaint(q, nn, rgb))
+    for s in [-1.0f32, 1.0f32] { iron.lay_at(hoop(h * 0.6, h * 0.86, w * s * 1.42 - w * 0.11, w * s * 1.42 + w * 0.11, 10u32), x, |q, n| iron_dye(q, n)); iron.lay_at(hoop(h * 0.8, h * 1.07, w * s * 0.66 - w * 0.09, w * s * 0.66 + w * 0.09, 10u32), x, |q, n| iron_dye(q, n)) }
     for i in 0..n { let a = (i.to_f32() + 0.3) * 6.28318 / n.to_f32() + 0.03 * wild(i + 9).x; let m = mesh(); let d = v(0.0, cs(a), sn(a)); let tilt = v(w * 0.18 * (if i % 2 == 0 { 1.0 } else { -1.0 }), 0.0, 0.0); m.push_tube(c.add(d.mul(h * 0.8)).add(tilt), c.add(d.mul(r * 0.83)), bloodshot.TubeOptions { r0: r * 0.052, r1: r * 0.036, segments: 7, cap: false }); wood.lay(m, |q, nn| painted(q, nn, i + 5, rgb, 0.16)) }
 }
 /// One stalk, seen from both sides.
@@ -87,6 +93,11 @@ pub fn Heap.lid(mut h: Heap, r: f32, y: f32, thick: f32, n: u64, x: bloodshot.Tr
     for i in 0..n { let x0 = -r + 2.0 * r * (i.to_f32() + 0.03) / n.to_f32(); let x1 = -r + 2.0 * r * (i.to_f32() + 0.97) / n.to_f32(); let o: Vec<bloodshot.Point2> = []; for k in 0..7 { let a = x0 + (x1 - x0) * k.to_f32() / 6.0; o.push(pt(a, -std.f32.sqrt(mx(0.00002, r * r - a * a)))) }; for k in 0..7 { let a = x1 + (x0 - x1) * k.to_f32() / 6.0; o.push(pt(a, std.f32.sqrt(mx(0.00002, r * r - a * a)))) }
         let c = mesh(); put(mut c, bloodshot.Mesh3D.extrude_polygon(o.view_of(), [], bloodshot.ExtrudeOptions { depth: thick, bevel: thick * 0.18, bevel_segments: 1u32, centered: true }), turn(v(1.0, 0.0, 0.0), -90.0, v(0.0, y + 0.003 * wild(i + s).x, 0.0))); h.lay_at(c, x, |q, nn| worn(q, nn, s + i, foot)) }
 }
+/// The front of an eye, looking along d.
+pub fn eyeball(c: bloodshot.V3, r: f32, d: bloodshot.V3) -> bloodshot.Mesh3D { let y = d.unit(); let x = v(0.0, 1.0, 0.0).cross(y).unit(); let o = mesh(); put(mut o, lathe([p(r * 0.90, -r * 0.44), p(r, 0.0), p(r * 0.88, r * 0.48), p(r * 0.62, r * 0.785), p(r * 0.44, r * 0.90), p(r * 0.20, r * 0.98), p(0.0, r)], 12u32), bloodshot.Transform3D { x, y, z: x.cross(y), origin: c }); o }
+/// A flat run of something thick: milk, honey. w is how wide at each point; it lies across `wide`.
+pub fn dribble(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], w: [f32], flat: f32, wide: bloodshot.V3) { let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { k.push(bloodshot.section3d(pts[i], w[i], w[i] * flat)) }; m.sweep(k.view_of(), wide, 8u64, 3u64) }
+pub const MIRROR: bloodshot.Transform3D = bloodshot.Transform3D { x: bloodshot.V3 { x: -1.0, y: 0.0, z: 0.0 }, y: bloodshot.V3 { x: 0.0, y: 1.0, z: 0.0 }, z: bloodshot.V3 { x: 0.0, y: 0.0, z: 1.0 }, origin: bloodshot.V3 { x: 0.0, y: 0.0, z: 0.0 } }
 pub fn dot(c: bloodshot.V3, r: bloodshot.V3, n: u32) -> bloodshot.Mesh3D { bend(bloodshot.Mesh3D.icosphere(1.0, n), 80.0, |q| v(c.x + q.x * r.x, c.y + q.y * r.y, c.z + q.z * r.z)) }
 /// Turns a place about an upright line, for sculpting a head that looks to one side.
 pub fn spun(q: bloodshot.V3, c: bloodshot.V3, deg: f32) -> bloodshot.V3 { let a = -deg * 0.017453292; let x = q.x - c.x; let z = q.z - c.z; v(c.x + x * cs(a) + z * sn(a), q.y, c.z - x * sn(a) + z * cs(a)) }

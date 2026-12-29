@@ -34,21 +34,22 @@ TEXTURE2D(_BNoise); SAMPLER(sampler_BNoise); TEXTURE2D(_BCaustics); SAMPLER(samp
 #define LAB_RIM _BLab[2].x
 #define LAB_FOG _BLab[2].y
 #define BCLOUD_LOW 1900.0
-#define BCLOUD_HIGH 2650.0
+#define BCLOUD_HIGH 2230.0
 #define BCLOUD_FREQ .00030
 
 /// The sky itself, without sun disc or clouds: for reflections and for fog.
 half3 BSky(float3 d)
 {
-    float h = saturate(d.y), low = exp(-h * 4.2); half3 c = lerp(_BZenith.rgb, _BHorizon.rgb, exp(-h * 3.1));
-    float s = saturate(dot(d, _BSunDir.xyz)), s2 = s * s, s8 = s2 * s2 * s2 * s2; c += _BGlow.rgb * (s2 * s2 * .34 * (.25 + .75 * low) + s8 * s8 * s8 * s8 * s8 * .75);
-    float2 a = d.xz * rcp(max(length(d.xz), 1e-3)); float t = saturate(dot(a, normalize(_BSunTrue.xz + 1e-5)) * .5 + .5); return c + _BTwi.rgb * (t * t * t * .9 + .1) * exp(-h * 6.5);
+    float h = saturate(d.y), low = exp(-h * 5.5); float2 a = d.xz * rcp(max(length(d.xz), 1e-3)); float t = saturate(dot(a, normalize(_BSunTrue.xz + 1e-5)) * .5 + .5);
+    // When the sun is low the far side of the sky has gone cool already.
+    float late = saturate(1 - abs(_BSunTrue.w) * 2.6); half3 edge = lerp(_BHorizon.rgb, lerp(_BHorizon.rgb, _BZenith.rgb, .62) * .92, late * (1 - t) * (1 - t * .4)); half3 c = lerp(_BZenith.rgb, edge, exp(-h * 4.4) * .97);
+    float s = saturate(dot(d, _BSunDir.xyz)), s2 = s * s, s4 = s2 * s2, s8 = s4 * s4, s32 = s8 * s8 * s8 * s8; c += _BGlow.rgb * (s4 * s2 * .26 * (.2 + .8 * low) + s32 * .34 + s32 * s32 * s32 * .5); return c + _BTwi.rgb * (t * t * t * .92 + .08) * exp(-h * 7);
 }
 /// Light arriving from everywhere but the sun, for a surface facing n. (The sky colours seen from below, evened out.)
 half3 BAmbient(half3 n)
 {
-    half3 side = lerp(_BHorizon.rgb, _BZenith.rgb, .30) + _BGlow.rgb * .22 * saturate(dot(n, _BSunDir.xyz) * .5 + .5) + _BTwi.rgb * .18 * saturate(dot(n, _BSunTrue.xyz) * .5 + .5);
-    half3 up = lerp(_BHorizon.rgb, _BZenith.rgb, .78); return ((n.y > 0 ? lerp(side, up, n.y) : lerp(side, _BGround.rgb, -n.y)) + _BSkyP.z * half3(.55, .62, .8) * (n.y * .5 + .5)) * _BTwi.w;
+    half3 side = lerp(_BHorizon.rgb, _BZenith.rgb, .48) + _BGlow.rgb * .16 * saturate(dot(n, _BSunDir.xyz) * .5 + .5) + _BTwi.rgb * .18 * saturate(dot(n, _BSunTrue.xyz) * .5 + .5);
+    half3 up = lerp(_BHorizon.rgb, _BZenith.rgb, .82); return ((n.y > 0 ? lerp(side, up, n.y) : lerp(side, _BGround.rgb, -n.y)) + _BSkyP.z * half3(.55, .62, .8) * (n.y * .5 + .5)) * _BTwi.w;
 }
 /// Air between the eye and ws, in optical depths: a thin haze over everything and a thicker mist lying in the valley bottom.
 float BAirDepth(float3 ws)
@@ -74,9 +75,9 @@ half BShadow(float3 ws)
 float BCloudMap(float2 xz, float lod)
 {
     float2 u = xz * BCLOUD_FREQ + _BScale.z * .00042 * _BWind.xy, w = float2(u.x * .80 - u.y * .60, u.x * .60 + u.y * .80);
-    return SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, u, lod).r * .68 + SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, w * 2.9 + .37, lod + 1.5).r * .32;
+    return SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, u, lod).r * .60 + SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, w * 2.9 + .37, lod + 1.5).r * .28 + SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, w.yx * .23 + .11, lod).r * .34 - .11;
 }
-float BCloudEdge() { return lerp(.76, .30, _BSkyP.y); }
+float BCloudEdge() { return lerp(.80, .32, _BSkyP.y); }
 /// Slow cloud shadows drifting over the valley.
 half BClouds(float3 ws)
 {

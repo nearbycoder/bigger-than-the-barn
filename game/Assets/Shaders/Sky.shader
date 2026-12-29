@@ -37,17 +37,19 @@ Shader "Bttb/Sky"
             half4 Clouds(float3 d, float2 px)
             {
                 float3 e = _WorldSpaceCameraPos; if (d.y < .012 || e.y > BCLOUD_LOW - 50) return 0; float t0 = (BCLOUD_LOW - e.y) / d.y, t1 = (BCLOUD_HIGH - e.y) / d.y; int n = (int)_BQual.y; float s = saturate(dot(d, _BSunDir.xyz)), edge = BCloudEdge(), ign = InterleavedGradientNoise(px, 0) - .5;
-                float lod = max(log2(t0 * 1.25 / _ScreenParams.y * BCLOUD_FREQ * _BQual.w / max(d.y, .06) * .30), 0); float2 toSun = _BSunDir.xz * 150 / max(_BSunDir.y, .35); half3 col = 0; float T = 1, seg = min((BCLOUD_HIGH - BCLOUD_LOW) / d.y, 5200) / n;
-                float silver = pow(s, 7) * 1.1 + pow(s, 90) * 5;
+                float lod = max(log2(t0 / _ScreenParams.y * BCLOUD_FREQ * _BQual.w / max(sqrt(d.y), .2) * .8), 0); float2 toSun = _BSunDir.xz * 130 / max(_BSunDir.y, .4); half3 col = 0; float T = 1, seg = min((BCLOUD_HIGH - BCLOUD_LOW) / d.y, 3600) / n;
+                float silver = pow(s, 7) * .9 + pow(s, 80) * 4;
+                // Lumps too small for the steps are looked up once, half way up: sliced thin they would show as lines.
+                float2 mid = e.xz + d.xz * lerp(t0, t1, .4); float a1 = SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, mid * .00135, lod + 2).r, a2 = SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, mid.yx * .0041, lod + 3.4).g; float puff = lerp(.5, a1 * .62 + a2 * .38, saturate(1 - lod * .3)); float blur = clamp(log2(max(seg * length(d.xz) * BCLOUD_FREQ * _BQual.w, 1)) - 2.2, lod, 6);
                 [loop] for (int i = 0; i < 14; i++)
-                {
-                    if (i >= n || T < .03) break; float h = (i + .5 + ign * .8) / n; float2 p = e.xz + d.xz * lerp(t0, t1, h); float m = BCloudMap(p, lod), fine = lerp(SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, p * .0021 + h * .31, lod + 2.8).g, .5, saturate(lod * .3));
-                    float shape = edge + h * h * .26 + saturate(.18 - h) * .35, den = saturate((m - shape - (fine - .42) * .20) * 6.5); if (den <= .002) continue;
-                    float up = BCloudMap(p + toSun, lod + .5), shade = exp(-saturate((up - edge - h * h * .22) * 5.5) * 1.9 - den * .35); half3 q = lerp(_BCloudDark.rgb, _BCloudLit.rgb, saturate(shade * (.40 + .75 * h)));
-                    q += _BGlow.rgb * silver * exp(-den * 2.6) * (.4 + shade); q += half3(.75, .82, 1) * _BSkyP.z * (.6 + 2.4 * smoothstep(.55, .75, fine));
-                    float a = 1 - exp(-den * seg * .0052); col += q * a * T; T *= 1 - a;
+                {   // the pattern leans and changes with height, so nothing is ever a column
+                    if (i >= n || T < .03) break; float h = (i + .5 + ign * .55) / n; float2 p = e.xz + d.xz * lerp(t0, t1, h) + h * float2(40, -30); float m = BCloudMap(p, blur);
+                    float shape = edge + h * h * .15 + saturate(.14 - h) * .6, den = saturate((m - shape + (puff - .5) * .52) * 6); if (den <= .002) continue;
+                    float up = BCloudMap(p + toSun, blur + .3), shade = exp(-saturate((up - edge - h * h * .16) * 5) * 1.7 - den * .3) * (.62 + .76 * puff); half3 q = lerp(_BCloudDark.rgb, _BCloudLit.rgb, saturate(shade * (.70 + .7 * h)));
+                    q += _BGlow.rgb * silver * exp(-den * 2.4) * (.3 + shade * .7); q += half3(.75, .82, 1) * _BSkyP.z * (.6 + 2.4 * smoothstep(.55, .75, puff));
+                    float a = 1 - exp(-den * seg * .0125); col += q * a * T; T *= 1 - a;
                 }
-                float fade = smoothstep(.012, .13, d.y); return half4(col, 1 - T) * fade;
+                float fade = smoothstep(.015, .16, d.y); return half4(col, 1 - T) * fade;
             }
             // Beyond the rim the world goes on. Far ranges with snow on them, each paler than the one in front; the same haze the valley has eats their feet.
             half3 Ranges(float3 d, half3 sky)
@@ -56,12 +58,12 @@ Shader "Bttb/Sky"
                 for (int k = 0; k < 3; k++)
                 {
                     float D = k == 0 ? 15000 : k == 1 ? 9000 : 5200, H = k == 0 ? 2300 : k == 1 ? 1450 : 820; float2 u = a * D; float y = e.y + slope * D; if (y > H * 1.35) continue;
-                    float big = N(u * .000071 + k * .31, 0), mid = N(u * .00031 + k * .17, 0), fine = N(u * .0013 + k * .23, 0); float ridge = 1 - abs(mid * 2 - 1); float top = H * (.12 + .95 * smoothstep(.22, .80, big)) * (.62 + .30 * ridge + .16 * fine);
+                    float big = N(u * .000071 + k * .31, 1.5), mid = N(u * .00027 + k * .17, 1.5), fine = N(u * .0011 + k * .23, 1.5); float ridge = 1 - abs(mid * 2 - 1); float top = H * (.10 + .95 * smoothstep(.22, .80, big)) * (.60 + .36 * ridge * ridge + .07 * fine);
                     float in_ = smoothstep(-px * D * .8, px * D * .8, top - y); if (in_ <= 0) continue;
-                    // light: the slope that faces the sun, broken up by gullies that run down the face
-                    float2 side = float2(-a.y, a.x); float next = N((u + side * D * .010) * .00031 + k * .17, 0), gully = N(float2(dot(u, side) * .0 + atan2(a.x, a.y) * D * .0021, y * .00042 + k * .3) + (mid - .5) * .35, 0); float face = (mid - next) * 7 * sign(dot(side, _BSunDir.xz) + 1e-4) + (gully - .5) * 2.2;
-                    half lit = saturate(.42 + face) * saturate(.55 - dot(a, _BSunDir.xz) * .55 + .12); float snow = smoothstep(.45, .66, y / H + (gully - .5) * .45 + (fine - .5) * .3); half3 rock = lerp(half3(.115, .125, .10), half3(.70, .76, .86), snow);
-                    half3 q = rock * (_BSunCol.rgb * lit * .8 + _BZenith.rgb * .55 + _BHorizon.rgb * .25); float3 at = float3(e.x + u.x, max(y, _BFog.z), e.z + u.y); half3 air; half keep = BHaze(at, air); keep *= lerp(1, k == 0 ? .42 : k == 1 ? .60 : .80, LAB_FOG); c = lerp(c, lerp(air, q, keep), in_);
+                    // light: the slope that faces the sun, broken up by gullies
+                    float2 side = float2(-a.y, a.x); float next = N((u + side * D * .012) * .00027 + k * .17, 1.5); float2 wall = float2(atan2(a.x, a.y) * D, y * 1.5 + mid * H * .5) * .00052 + k * .29; float g0 = N(wall, 1), g1 = N(wall + float2(.012, .008) * sign(dot(side, _BSunDir.xz) + 1e-4), 1); float face = (mid - next) * 5 * sign(dot(side, _BSunDir.xz) + 1e-4) + (g0 - g1) * 5;
+                    half lit = saturate(.40 + face) * saturate(.60 - dot(a, _BSunDir.xz) * .5); float snow = smoothstep(.50, .64, y / H + (g0 - .5) * .7); half3 rock = lerp(half3(.085, .10, .085), half3(.46, .51, .60), snow);
+                    half3 q = rock * (_BSunCol.rgb * lit * .75 + _BZenith.rgb * .6 + _BHorizon.rgb * .2); float3 at = float3(e.x + u.x, max(y, _BFog.z), e.z + u.y); half3 air; half keep = BHaze(at, air); keep *= lerp(1, k == 0 ? .30 : k == 1 ? .46 : .66, LAB_FOG); c = lerp(c, lerp(air, q, keep), in_);
                 }
                 return c;
             }

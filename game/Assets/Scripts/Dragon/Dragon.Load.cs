@@ -50,10 +50,10 @@ namespace Bttb
         {
             var k = Content.Item(kind); if (k == null) return null; var c = new Carried { Kind = k, Heavy = Mathf.Clamp01((float)(k.H / System.Math.Max(.05, G.Sim.Size))), View = Models.Spawn(k.Model) }; c.View.position = from; c.View.localScale = Vector3.one * scale; Load.Add(c); HangOf(c); return c;
         }
-        Carried Twin(Carried c) { var e = new Carried { Prop = -1, Kind = c.Kind, Cooked = c.Cooked, Echo = true, Streak = c.Streak, Heavy = c.Heavy, View = Models.Spawn(c.Kind.Model) }; var h = HangOf(c); e.View.SetPositionAndRotation(c.View.position + Vector3.up * (h.Half.y * h.Scale), c.View.rotation); e.View.localScale = c.View.localScale; Glow(e.View, .55f); Load.Add(e); HangOf(e).V = Vel + Vector3.up * V * .5f; return e; }
-        static MaterialPropertyBlock block; static readonly int Lit = Shader.PropertyToID("_Glow");
-        /// <summary>Echoes shine a little (shaders that have _Glow).</summary>
-        static void Glow(Transform t, float k) { block ??= new(); block.SetFloat(Lit, k); foreach (var r in t.GetComponentsInChildren<MeshRenderer>()) r.SetPropertyBlock(block); }
+        Carried Twin(Carried c) { var e = new Carried { Prop = -1, Kind = c.Kind, Cooked = c.Cooked, Echo = true, Streak = c.Streak, Heavy = c.Heavy, View = Models.Spawn(c.Kind.Model) }; var h = HangOf(c); e.View.SetPositionAndRotation(c.View.position + Vector3.up * (h.Half.y * h.Scale), c.View.rotation); e.View.localScale = c.View.localScale; Glow(e.View, 1, c.Cooked ? 1 : 0); Load.Add(e); HangOf(e).V = Vel + Vector3.up * V * .5f; return e; }
+        static MaterialPropertyBlock block; static readonly int RimId = Shader.PropertyToID("_Rim"), WarmId = Shader.PropertyToID("_Warm"), CookId = Shader.PropertyToID("_Cook");
+        /// <summary>Echoes shine at the edges, cooked things look it.</summary>
+        static void Glow(Transform t, float rim, float cook) { if (!t) return; block ??= new(); block.Clear(); block.SetFloat(RimId, rim * 1.8f); block.SetFloat(WarmId, rim * .6f); block.SetFloat(CookId, cook); foreach (var r in t.GetComponentsInChildren<MeshRenderer>()) r.SetPropertyBlock(block); }
         void TailGrab(Vector3 at, float r, int not)
         {
             G.Props.Loot(at, r + S * 1.5f + .3f, near2); float best = 1e9f; int pick = -1; for (int k = 0; k < near2.Count; k++) { int i = near2[k]; if (i == not || !G.Props.Here(i) || ghosts.Contains(i)) continue; var q = G.Props.KindOf(i); if (q == null || q.H < S * .055f || !Lifts(q, 0)) continue; float d = (G.Props.MidOf(i) - at).sqrMagnitude - (float)q.H * S; if (d < best) { best = d; pick = i; } }

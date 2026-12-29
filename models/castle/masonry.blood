@@ -181,11 +181,11 @@ pub fn ruin(mut m: bloodshot.Mesh3D, f: Face, x0: f32, x1: f32, y0: f32, top: (f
         if r - x > 0.01 { for j in 0..k { sx.push((x + (r - x) * j.to_f32() / k.to_f32(), x + (r - x) * (j + 1).to_f32() / k.to_f32(), y0, y0, -999.0)) } }
         if i < holes.len { let a = holes[i]; let p = a.curve(n); for j in 0..(p.len() - 1) { sx.push((p[j].x, p[j + 1].x, p[j].y, p[j + 1].y, a.y)) }; x = r + a.w }
     }
-    let hi: Vec<f32> = []; for q in sx { let y = top((q.0 + q.1) * 0.5); let z = y0 + ((y - y0) / 0.45).to_u64().to_f32() * 0.45; hi.push(if y > y0 { mx(y0, z) } else { y0 }) }
+    let hi: Vec<f32> = []; for q in sx { let y = top((q.0 + q.1) * 0.5); let z = if std.f32.abs(top((q.0 + q.1) * 0.5 + 0.37) - y) < 0.0001 { y } else { y0 + (mx(0.0, y - y0) / 0.45).to_u64().to_f32() * 0.45 }; hi.push(if y > y0 { mx(y0, z) } else { y0 }) }
     let kk = sx.len()
     for i in 0..kk {
         let (a, b, la, lb, sill) = sx[i]; let y = hi[i]; let hole = sill > -900.0; let lo = mx(la, lb)
-        if hole && sill > y0 + 0.01 { let c = mn(sill, y); gridb(mut m, f, a, b, y0, y0, c, c, t); q4(mut m, f.p(a, c, 0.0), f.p(b, c, 0.0), f.p(b, c, -t), f.p(a, c, -t)) }
+        if hole && mn(sill, y) > y0 + 0.01 { let c = mn(sill, y); gridb(mut m, f, a, b, y0, y0, c, c, t); q4(mut m, f.p(a, c, 0.0), f.p(b, c, 0.0), f.p(b, c, -t), f.p(a, c, -t)) }
         if y > lo + 0.25 || !hole { if y > y0 + 0.01 { gridb(mut m, f, a, b, la, lb, y, y, t); q4(mut m, f.p(a, y, 0.0), f.p(b, y, 0.0), f.p(b, y, -t), f.p(a, y, -t)); if hole { q4(mut m, f.p(a, la, 0.0), f.p(a, la, -t), f.p(b, lb, -t), f.p(b, lb, 0.0)) } } }
     }
     // the ends of each strip, where its neighbour does not cover them

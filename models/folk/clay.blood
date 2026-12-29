@@ -8,8 +8,8 @@ pub struct Clay { pub f: fn(bloodshot.V3, K) -> f32, pub k: K }
 impl bloodshot.SdfField for Clay { fn dist(c: Clay, q: bloodshot.V3) -> f32 { let g = c.f; g(q, c.k) } }
 
 /// Carves f. Triangles deeper than `deep` inside `under` are left out (pass a function that is always 1 to keep all).
-pub fn clay(f: fn(bloodshot.V3, K) -> f32, k: K, under: (bloodshot.V3) -> f32, deep: f32, lo: bloodshot.V3, hi: bloodshot.V3, step: f32, keep: u64) -> bloodshot.Mesh3D {
-    let s = hi.sub(lo); let g = bloodshot.SdfGrid { min: lo, max: hi, nx: cells(s.x / step), ny: cells(s.y / step), nz: cells(s.z / step), lipschitz: 2.6 }
+pub fn clay(f: fn(bloodshot.V3, K) -> f32, k: K, under: (bloodshot.V3) -> f32, deep: f32, lo: bloodshot.V3, hi: bloodshot.V3, step: f32, most: u64) -> bloodshot.Mesh3D {
+    let keep = most * 66 / 100; let s = hi.sub(lo); let g = bloodshot.SdfGrid { min: lo, max: hi, nx: cells(s.x / step), ny: cells(s.y / step), nz: cells(s.z / step), lipschitz: 2.6 }
     let c = Clay { f: f, k: k }
     let r = try { bloodshot.sdf_mesh_field(c, g)?.mesh } catch { bloodshot.Error { .. } => mesh() }
     let o = mesh(); let map: Vec<u32> = []; let bad: Vec<bool> = []
@@ -37,11 +37,13 @@ pub fn oval(q: bloodshot.V3, cz: f32, rx: f32, rz: f32) -> f32 { (v(q.x / rx, 0.
 /// A ring lying flat.
 pub fn ring(q: bloodshot.V3, y: f32, cz: f32, rx: f32, rz: f32, t: f32) -> f32 { v(oval(q, cz, rx, rz), q.y - y, 0.0).length() - t }
 /// Cloth worn over something: t thick, only where inside is below zero.
-pub fn worn(d: f32, t: f32, inside: f32) -> f32 { cut(mx(d - t, -(d + 0.006)), inside, 0.004) }
+pub fn worn(d: f32, t: f32, inside: f32) -> f32 { cut(mx(d - t, -(d + 0.022)), inside, 0.004) }
+/// Like a sine, but round on top and creased at the bottom, the way cloth is. 1 on the ridge.
+pub fn tuck(x: f32) -> f32 { let s = ab(sn(x * 0.5)); 2.0 * s - 1.0 - 0.10 }
 /// Long soft folds that run down and across, with a finer crumple on top.
 pub fn crumple(q: bloodshot.V3, amp: f32) -> f32 {
-    let a = sn(q.y * 30.0 + ab(q.x) * 26.0 + 2.6 * sn(q.x * 8.0 + q.z * 6.0 + 1.0) + 1.4 * sn(q.y * 11.0)); let b = sn(q.x * 44.0 + 2.2 * sn(q.y * 9.0 + q.z * 6.0)) * cs(q.y * 14.0 + q.z * 17.0)
-    amp * (a * 0.62 + b * 0.38)
+    let a = tuck(q.y * 30.0 + ab(q.x) * 26.0 + 2.6 * sn(q.x * 8.0 + q.z * 6.0 + 1.0) + 1.4 * sn(q.y * 11.0)); let b = sn(q.x * 44.0 + 2.2 * sn(q.y * 9.0 + q.z * 6.0)) * cs(q.y * 14.0 + q.z * 17.0)
+    amp * (0.20 - a * 0.80 + b * 0.34)
 }
 /// Moved, turned (degrees) and scaled.
 pub fn posed(s: f32, axis: bloodshot.V3, deg: f32, o: bloodshot.V3) -> bloodshot.Transform3D { let t = turn(axis, deg, o); bloodshot.Transform3D { x: t.x.mul(s), y: t.y.mul(s), z: t.z.mul(s), origin: o } }
@@ -62,3 +64,53 @@ pub fn patch(mut m: bloodshot.Mesh3D, c: bloodshot.V3, dir: bloodshot.V3, r: f32
     } }
 }
 pub fn knob(r: f32, c: bloodshot.V3) -> bloodshot.Mesh3D { let m = mesh(); put(mut m, bloodshot.Mesh3D.icosphere(r, 1u32), at(c.x, c.y, c.z)); m }
+
+/// A hanging cloth from a grid of points, both sides and its edges, t thick; the outside is the side away from the middle of the body.
+pub fn drape(nu: u64, nv: u64, t: f32, f: (f32, f32) -> bloodshot.V3) -> bloodshot.Mesh3D {
+    let a: Vec<bloodshot.V3> = []; let b: Vec<bloodshot.V3> = []; let w = nu + 1; let turned = 0.0f32
+    for j in 0..(nv + 1) { for i in 0..w { a.push(f(i.to_f32() / nu.to_f32(), j.to_f32() / nv.to_f32())) } }
+    for j in 0..(nv + 1) { for i in 0..w {
+        let i0 = if i > 0 { i - 1 } else { i }; let i1 = if i < nu { i + 1 } else { i }; let j0 = if j > 0 { j - 1 } else { j }; let j1 = if j < nv { j + 1 } else { j }
+        let n = a[j * w + i1].sub(a[j * w + i0]).cross(a[j1 * w + i].sub(a[j0 * w + i])).unit(); let q = a[j * w + i]; let o = n.x * q.x + n.z * q.z; turned += o; b.push(n)
+    } }
+    let g = if turned > 0.0 { 1.0f32 } else { -1.0 }; for i in 0..b.len() { b[i] = a[i].sub(b[i].mul(g * t)) }; let m = mesh(); let flip = turned <= 0.0
+    for j in 0..nv { for i in 0..nu { let k = j * w + i; quad(mut m, flip, a[k], a[k + 1], a[k + w + 1], a[k + w]); quad(mut m, !flip, b[k], b[k + 1], b[k + w + 1], b[k + w]) } }
+    for i in 0..nu { quad(mut m, flip, a[nv * w + i], a[nv * w + i + 1], b[nv * w + i + 1], b[nv * w + i]); quad(mut m, !flip, a[i], a[i + 1], b[i + 1], b[i]) }
+    for j in 0..nv { let k = j * w; quad(mut m, !flip, a[k + w], a[k], b[k], b[k + w]); let e = k + nu; quad(mut m, flip, a[e + w], a[e], b[e], b[e + w]) }
+    m.creased_normals(56.0)
+}
+priv fn quad(mut m: bloodshot.Mesh3D, flip: bool, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { if flip { flat3(mut m, a, c, b); flat3(mut m, a, d, c) } else { flat3(mut m, a, b, c); flat3(mut m, a, c, d) } }
+
+/// All corners in one little cube become one corner. Ugly close by, never fails, right for far away.
+priv fn lumped(q: Part, want: u64) -> Part {
+    let lo = q.mesh.positions[0]; let hi = lo; for p in q.mesh.positions { lo = v(mn(lo.x, p.x), mn(lo.y, p.y), mn(lo.z, p.z)); hi = v(mx(hi.x, p.x), mx(hi.y, p.y), mx(hi.z, p.z)) }
+    let area = 0.0f32; let i = 0u64; while i + 2 < q.mesh.indices.len() { let a = q.mesh.positions[q.mesh.indices[i].to_u64()]; let b = q.mesh.positions[q.mesh.indices[i + 1].to_u64()]; let c = q.mesh.positions[q.mesh.indices[i + 2].to_u64()]; area += b.sub(a).cross(c.sub(a)).length() * 0.5; i += 3 }
+    let s = std.f32.sqrt(area / want.to_f32()) * 1.1; let dyed = q.dye.len() == q.mesh.positions.len(); let o = mesh(); let d: Vec<u32> = []
+    for pass in 0..14 {
+        let nx = ((hi.x - lo.x) / s).to_u64() + 1; let ny = ((hi.y - lo.y) / s).to_u64() + 1; let nz = ((hi.z - lo.z) / s).to_u64() + 1; let cell: Vec<u32> = []; for k in 0..(nx * ny * nz * 2) { cell.push(0u32) }
+        let c = mesh(); let e: Vec<u32> = []; let count: Vec<f32> = []; let to: Vec<u32> = []
+        for k in 0..q.mesh.positions.len() {
+            let p = q.mesh.positions[k]; let n = q.mesh.normals[k]; let h = ((((p.z - lo.z) / s).to_u64() * ny + ((p.y - lo.y) / s).to_u64()) * nx + ((p.x - lo.x) / s).to_u64()) * 2 + (if n.z + 0.4 * n.x + 0.2 * n.y > 0.0 { 1u64 } else { 0u64 })
+            if cell[h] == 0u32 { c.positions.push(v(0.0, 0.0, 0.0)); c.normals.push(v(0.0, 0.0, 0.0)); c.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); count.push(0.0); if dyed { e.push(q.dye[k]) }; cell[h] = c.positions.len().to_u32() }
+            let g = (cell[h] - 1u32).to_u64(); c.positions[g] = c.positions[g].add(p); c.normals[g] = c.normals[g].add(n); count[g] = count[g] + 1.0; to.push(g.to_u32())
+        }
+        for g in 0..count.len() { c.positions[g] = c.positions[g].mul(1.0 / count[g]); let n = c.normals[g]; c.normals[g] = if n.length() > 0.001 { n.unit() } else { v(0.0, 1.0, 0.0) } }
+        let j = 0u64; while j + 2 < q.mesh.indices.len() { let x = to[q.mesh.indices[j].to_u64()]; let y = to[q.mesh.indices[j + 1].to_u64()]; let z = to[q.mesh.indices[j + 2].to_u64()]; j += 3; if x != y && y != z && x != z { c.indices.push(x); c.indices.push(y); c.indices.push(z) } }
+        let done = c.indices.len() / 3 <= want + want / 5; o = move c; d = move e; if done { break }; s = s * 1.16
+    }
+    Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move o, dye: move d }
+}
+/// The lighter copies: thinned out where that works, lumped together where it does not.
+pub fn Model.far(m: Model, share: f32, tag: str) -> Model {
+    let l = m.lighter(share, tag); let o = Model { name: l.name.clone() }
+    for i in 0..l.parts.len() {
+        let n = m.parts[i].mesh.indices.len() / 3; let want = (n.to_f32() * share).to_u64(); if want < 8 { want = 8 }; let got = l.parts[i].mesh.indices.len() / 3
+        if share < 0.1 && n <= 24 && m.parts[i].mat == "white" { continue }
+        if got > want + want / 3 && got > 16 { o.parts.push(lumped(m.parts[i], want)) }
+        else { let c = mesh(); put(mut c, l.parts[i].mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for x in l.parts[i].dye { d.push(x) }; o.parts.push(Part { node: l.parts[i].node.clone(), mat: l.parts[i].mat.clone(), mesh: move c, dye: move d }) }
+    }
+    o
+}
+pub fn save(dir: str, m: Model) needs { std.sys.Fs, std.sys.Stdio } {
+    let n = 0u64; for q in m.parts { n += q.mesh.indices.len() / 3 }; let path = "${dir}/${m.name}.bsm"; try { std.sys.Fs.write(path, m.bytes())? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") }; std.sys.Stdio.eprintln("${m.name}: ${m.parts.len()} parts, $n triangles")
+}

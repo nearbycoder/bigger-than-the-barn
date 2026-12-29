@@ -18,15 +18,15 @@ pub fn noise(d: str) needs { std.sys.Fs, std.sys.Stdio } {
 
 /// Waves that repeat: whole numbers of crests across the tile. Height, and slope along u and v.
 priv struct Sea { pub kx: Vec<f32> = [], pub ky: Vec<f32> = [], pub am: Vec<f32> = [], pub ph: Vec<f32> = [] }
-priv fn sea(lo: f32, hi: f32, n: u64, wind: f32, spread: f32, s: u32) -> Sea {
-    let w = Sea {}; for i in 0..n { let k = lo * pw(hi / lo, (i.to_f32() + rk(i, s)) / n.to_f32()); let a = wind + (rk(i, s + 1u32) - 0.5) * spread; let x = fl(k * cs(a) + 0.5); let y = fl(k * sn(a) + 0.5); let l = sq(x * x + y * y); if l < 0.5 { continue }; w.kx.push(x); w.ky.push(y); w.am.push(pw(l, -1.35)); w.ph.push(rk(i, s + 2u32) * TAU) }; w
+priv fn sea(lo: f32, hi: f32, n: u64, wind: f32, spread: f32, fall: f32, s: u32) -> Sea {
+    let w = Sea {}; for i in 0..n { let k = lo * pw(hi / lo, (i.to_f32() + rk(i, s)) / n.to_f32()); let a = wind + (rk(i, s + 1u32) - 0.5) * spread; let x = fl(k * cs(a) + 0.5); let y = fl(k * sn(a) + 0.5); let l = sq(x * x + y * y); if l < 0.5 { continue }; w.kx.push(x); w.ky.push(y); w.am.push(pw(l, -fall)); w.ph.push(rk(i, s + 2u32) * TAU) }; w
 }
 priv fn Sea.at(w: Sea, u: f32, v: f32) -> (f32, f32, f32) { let h = 0.0f32; let x = 0.0f32; let y = 0.0f32; for i in 0..w.kx.len() { let p = TAU * (w.kx[i] * u + w.ky[i] * v) + w.ph[i]; h += w.am[i] * sn(p); let c = w.am[i] * cs(p) * TAU; x += c * w.kx[i]; y += c * w.ky[i] }; (h, x, y) }
 
 /// Light falls through a rippled surface and lands where it is bent to: the bright threads are where it folds over itself.
 pub fn caustics(d: str) needs { std.sys.Fs, std.sys.Stdio } {
-    let w = sea(2.2, 11.0, 46u64, 0.4, TAU, 611u32); let sum = 0.0f32; for i in 0..64 { for j in 0..64 { let (h, x, y) = w.at(i.to_f32() / 64.0, j.to_f32() / 64.0); sum += x * x + y * y } }
-    let bend = 0.040 / sq(sum / 4096.0); let n = 3072u64; let m = D * 2; let acc = Vec.filled<f32>(m * m, 0.0f32); let mf = m.to_f32(); let mi = m.to_i32()
+    let w = sea(4.2, 13.0, 44u64, 0.4, TAU, 1.35, 611u32); let sum = 0.0f32; for i in 0..64 { for j in 0..64 { let (h, x, y) = w.at(i.to_f32() / 64.0, j.to_f32() / 64.0); sum += x * x + y * y } }
+    let bend = 0.017 / sq(sum / 4096.0); let n = 3072u64; let m = D * 2; let acc = Vec.filled<f32>(m * m, 0.0f32); let mf = m.to_f32(); let mi = m.to_i32()
     for y in 0..n { for x in 0..n {
         let u = (x.to_f32() + 0.5) / n.to_f32(); let v = (y.to_f32() + 0.5) / n.to_f32(); let (h, sx, sy) = w.at(u, v); let px = (u + sx * bend) * mf - 0.5; let py = (v + sy * bend) * mf - 0.5; let fx = fl(px); let fy = fl(py); let a = px - fx; let b = py - fy
         let x0 = wr(fx.to_i32(), mi).to_u64(); let y0 = wr(fy.to_i32(), mi).to_u64(); let x1 = (x0 + 1) % m; let y1 = (y0 + 1) % m; acc[y0 * m + x0] += (1.0 - a) * (1.0 - b); acc[y0 * m + x1] += a * (1.0 - b); acc[y1 * m + x0] += (1.0 - a) * b; acc[y1 * m + x1] += a * b
@@ -37,10 +37,10 @@ pub fn caustics(d: str) needs { std.sys.Fs, std.sys.Stdio } {
 }
 
 pub fn water(d: str) needs { std.sys.Fs, std.sys.Stdio } {
-    let w = sea(2.0, 46.0, 90u64, 0.5, 3.6, 621u32); let sum = 0.0f32; for i in 0..64 { for j in 0..64 { let (h, x, y) = w.at((i.to_f32() + 0.3) / 64.0, (j.to_f32() + 0.3) / 64.0); sum += x * x + y * y } }
-    let k = 0.30 / sq(sum / 4096.0); let hh = Vec.with_capacity<f32>(D * D); let sx = Vec.with_capacity<f32>(D * D); let sy = Vec.with_capacity<f32>(D * D)
+    let w = sea(3.6, 40.0, 96u64, 0.5, 3.4, 1.62, 621u32); let sum = 0.0f32; for i in 0..64 { for j in 0..64 { let (h, x, y) = w.at((i.to_f32() + 0.3) / 64.0, (j.to_f32() + 0.3) / 64.0); sum += x * x + y * y } }
+    let k = 0.17 / sq(sum / 4096.0); let hh = Vec.with_capacity<f32>(D * D); let sx = Vec.with_capacity<f32>(D * D); let sy = Vec.with_capacity<f32>(D * D)
     // The sample point is pushed towards the crests, which makes them narrower than the troughs.
-    for y in 0..D { for x in 0..D { let u = (x.to_f32() + 0.5) / 512.0; let v = (y.to_f32() + 0.5) / 512.0; let (h0, x0, y0) = w.at(u, v); let c = k * 0.018; let (h, dx, dy) = w.at(u + x0 * c, v + y0 * c); hh.push(h); sx.push(dx * k); sy.push(dy * k) } }
+    for y in 0..D { for x in 0..D { let u = (x.to_f32() + 0.5) / 512.0; let v = (y.to_f32() + 0.5) / 512.0; let (h0, x0, y0) = w.at(u, v); let c = -k * 0.010; let (h, dx, dy) = w.at(u + x0 * c, v + y0 * c); hh.push(h); sx.push(dx * k); sy.push(dy * k) } }
     let f = bloodshot.Field2D { w: 512u32, h: 512u32, data: move hh }; level(mut f, 0.001); let o: Vec<u8> = []
     for i in 0..D * D { let x = -sx[i]; let y = sy[i]; let q = 1.0 / sq(1.0 + x * x + y * y); o.push(by(x * q * 0.5 + 0.5)); o.push(by(y * q * 0.5 + 0.5)); o.push(by(f.data[i])) }
     save("$d/water.rgb", move o)

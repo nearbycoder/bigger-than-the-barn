@@ -131,7 +131,7 @@ pub fn collar() -> Model {
 }
 
 /// How tall a back plate is there.
-pub fn plate_h(z: f32) -> f32 { 0.0085 + 0.0285 * ramp(0.24, 0.06, z) * ramp(-0.50, -0.02, z) + 0.004 * ramp(0.10, 0.20, z) }
+pub fn plate_h(z: f32) -> f32 { 0.0095 + 0.0370 * ramp(0.24, 0.06, z) * ramp(-0.50, -0.02, z) + 0.004 * ramp(0.10, 0.20, z) }
 priv fn top_y(x: f32, z: f32) -> f32 { let y = 0.16f32; for i in 0..60 { let d = whole(v(x, y, z)); if d < 0.0004 { break }; y -= d * 0.9; if y < -0.02 { break } }; y }
 priv const CAPE_LONG: f32 = 0.42
 priv fn cape_at(ys: [f32], nx: u64, nz: u64, u: f32, w: f32) -> bloodshot.V3 {
@@ -203,7 +203,7 @@ pub fn plates() -> Model {
     let m = Model { name: "plates" }; let s = skin(); belt(mut s, 0.0400, 1.72, 0.0060, 0.0026); belt(mut s, -0.0060, 1.72, 0.0060, 0.0026)
     for (z, y, r, k, mat) in [(0.0480f32, -0.0060f32, 0.0265f32, 0.0085f32, "copper"), (0.0100, -0.0180, 0.0315, 0.0115, "tin"), (-0.0320, -0.0100, 0.0265, 0.0155, "iron")] { for x in [-1.0f32, 1.0] {
         let px = side_x(y, z); let c = v(px, y, z); let g = grad(c); let n = v(1.0, g.y * 0.6, (g.z - 0.10) * 0.6).unit(); let lid = lathe([p(r - 0.0010, -0.0020), p(r, 0.0), p(r - 0.0004, 0.0018), p(r - 0.0036, 0.0022), p(r - 0.0050, 0.0036), p(r * 0.62, 0.0078), p(r * 0.28, 0.0098), p(r * 0.10, 0.0102)], 28); let kn = lathe([p(0.0030, 0.0095), p(0.0026, 0.0125), p(0.0058, 0.0145), p(0.0062, 0.0168), p(0.0040, 0.0186), p(0.0001, 0.0190)], 12)
-        let f = frame(v(x * (c.x - 0.0030 + k * 0.4), c.y, c.z), v(n.x * x, n.y, n.z)); let o = mesh(); put(mut o, lid, f); m.dyed("body", mat, move o, |q, w| { let h = fuzz(q, 85.0); let rr = q.sub(c).length(); if h > 0.34 { ink(0x2A1A12, 0.45) } else if h < -0.40 { ink(0xFFF0D0, 0.22) } else { ink(0x5A4030, 0.16 + 0.12 * h) } }); let b = mesh(); put(mut b, kn, f); m.dyed("body", if k > 0.012 { "brass" } else { "wood_x" }, move b, |q, w| ink(0x2A180E, 0.35))
+        let f = frame(v(x * (c.x - 0.0030 + k * 0.4), c.y, c.z), v(n.x * x, n.y, n.z)); let o = mesh(); put(mut o, lid, f); m.dyed("body", mat.clone(), move o, |q, w| { let h = fuzz(q, 85.0); let rr = q.sub(c).length(); if h > 0.34 { ink(0x2A1A12, 0.45) } else if h < -0.40 { ink(0xFFF0D0, 0.22) } else { ink(0x5A4030, 0.16 + 0.12 * h) } }); let b = mesh(); put(mut b, kn, f); m.dyed("body", if k > 0.012 { "brass" } else { "wood_x" }, move b, |q, w| ink(0x2A180E, 0.35))
     } }
     m.skin("body", "leather", move s); m
 }

@@ -5,11 +5,17 @@ priv fn make(name: str) -> Option<Model> {
     if name == "grove" { return .Some(grove(0u32)) }; if name == "grove_l1" { return .Some(grove(1u32)) }; if name == "grove_l2" { return .Some(grove(2u32)) }
     if name == "hill" { return .Some(hill(0u32)) }; if name == "hill_l1" { return .Some(hill(1u32)) }; if name == "hill_l2" { return .Some(hill(2u32)) }
     if name == "fieldroll" { return .Some(fieldroll(0u32)) }; if name == "fieldroll_l1" { return .Some(fieldroll(1u32)) }; if name == "fieldroll_l2" { return .Some(fieldroll(2u32)) }
-    if name == "cloud" { return .Some(cloud()) }; if name == "snowcap" { return .Some(snowcap()) }; if name == "lakemoon" { return .Some(lakemoon()) }; if name == "stonering" { return .Some(stonering()) }
-    if name == "cave" { return .Some(cave()) }; if name == "chest" { return .Some(chest()) }; if name == "gem" { return .Some(gem()) }
+    if name == "snowcap" { return .Some(snowcap(0u32)) }; if name == "snowcap_l1" { return .Some(snowcap(1u32)) }; if name == "snowcap_l2" { return .Some(snowcap(2u32)) }
+    if name == "stonering" { return .Some(stonering(0u32)) }; if name == "stonering_l1" { return .Some(stonering(1u32)) }; if name == "stonering_l2" { return .Some(stonering(2u32)) }
+    if name == "cave" { return .Some(cave(0u32)) }; if name == "cave_l1" { return .Some(cave(1u32)) }; if name == "cave_l2" { return .Some(cave(2u32)) }
+    if name == "chest" { return .Some(chest(0u32)) }; if name == "chest_l1" { return .Some(chest(1u32)) }; if name == "chest_l2" { return .Some(chest(2u32)) }
+    if name == "cloud" { return .Some(cloud(0u32)) }; if name == "cloud_l1" { return .Some(cloud(1u32)) }; if name == "cloud_l2" { return .Some(cloud(2u32)) }; if name == "lakemoon" { return .Some(lakemoon()) }; if name == "gem" { return .Some(gem()) }
     .None
 }
 priv const ALL: [str; 11] = ["crag", "cloud", "grove", "fieldroll", "hill", "snowcap", "lakemoon", "stonering", "cave", "chest", "gem"]
 pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }
-/// The solid part of a model thinned out for this distance, with the trees left to be added in their own thinner version.
-pub fn thinned(m: Model, lod: u32) -> Model { if lod == 0u32 { let o = Model { name: m.name.clone() }; o.take(m, at(0.0, 0.0, 0.0)); o } else { m.lighter(if lod == 1u32 { 0.30 } else { 0.07 }, if lod == 1u32 { "_l1" } else { "_l2" }) } }
+/// Full, middle or far.
+pub fn pick(lod: u32, a: u64, b: u64, c: u64) -> u64 { if lod == 0u32 { a } else if lod == 1u32 { b } else { c } }
+pub fn called(n: str, lod: u32) -> str { if lod == 0u32 { n.clone() } else if lod == 1u32 { "${n}_l1" } else { "${n}_l2" } }
+/// A colour part of the way from one to another.
+pub fn mixc(a: u32, b: u32, t: f32) -> u32 { let k = mx(0.0, mn(1.0, t)); let o = 0u32; for s in [0u32, 8, 16] { let x = ((a >> s) & 255u32).to_f32(); let y = ((b >> s) & 255u32).to_f32(); o = o | ((x + (y - x) * k + 0.5).to_u32() << s) }; o }

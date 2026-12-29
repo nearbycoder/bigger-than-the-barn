@@ -18,7 +18,7 @@ namespace Bttb.Rules
         }
         public void Tick(double dt, bool asleep)
         {
-            dt = Clean(dt, 0, 3600, 0); if (dt <= 0) return; D.PlaySeconds += dt; if (!asleep) D.SinceLoad = Math.Min(600, D.SinceLoad + dt); Earn(GlintPerSecond(asleep) * dt);
+            dt = Clean(dt, 0, 3600, 0); if (dt <= 0) return; D.PlaySeconds += dt; if (!asleep) D.SinceLoad = Math.Min(600, D.SinceLoad + dt); D.ActTime = Math.Min(1e6, D.ActTime + (asleep ? .5 : 1) * dt); Earn(GlintPerSecond(asleep) * dt);
             if (P.Smelter || P.Larder) D.Ripe = Math.Min(2, D.Ripe + dt / 1500); if (asleep && P.SleepGrow) Digest(dt); Helpers(); if (!asleep && D.Act != 6 || D.Act == 6 && !asleep && DenFor(Size) < D.Den) Move();
         }
         /// <summary>Growing in your sleep: about as much as one good thing every half minute.</summary>
@@ -30,17 +30,20 @@ namespace Bttb.Rules
         public bool Helps(string who) => Helper(who) switch { 0 => P.Jackdaws > 0, 1 => P.GooseCart, 2 => P.Knight, 3 => P.Ferry, 4 => P.Festival, _ => false };
         /// <summary>Seconds between visits that suit this helper: jackdaw, goosecart, knight, ferryman, festival.</summary>
         public double TributeEvery(string who) { int h = Helper(who); return h < 0 ? 60 : h == 0 && P.Jackdaws > 1 ? every[0] / 1.6 : every[h]; }
-        /// <summary>What this helper would bring now: something real that suits both of you.</summary>
+        // There is only one of these, or taking it is your job.
+        static readonly HashSet<string> yours = new() { "weathervane", "bell", "statue", "cow", "cottage", "signboot", "fountain", "bandstand", "maypole", "well", "dovecote", "mill", "barge", "barn", "windmill", "church", "bridge", "gatehouse", "keep", "abbey", "viaduct", "snowcap", "lakemoon", "stonering" };
+        static bool Fetches(ItemKind k, double lo, double hi) => k.H >= lo && k.H <= hi && !yours.Contains(k.Id);
+        /// <summary>What this helper would bring now: something real that suits both of you, and never the things worth taking yourself.</summary>
         public string TributeFor(string who)
         {
             double b = Math.Max(D.BestSize, .5), lo, hi; switch (Helper(who)) { case 0: lo = .05; hi = P.Jackdaws > 1 ? .5 : .3; break; case 1: lo = .3; hi = 3.3; break; case 2: lo = b * .12; hi = b * .4; break; case 3: lo = 1; hi = Math.Min(15, b * .6); break; default: lo = .3; hi = Math.Min(8, b * .5); break; }
-            int n = 0; foreach (var k in Content.Items) if (k.H >= lo && k.H <= hi) n++; if (n == 0) return "spoon"; int pick = (int)(Roll() * n); foreach (var k in Content.Items) if (k.H >= lo && k.H <= hi && pick-- == 0) return k.Id; return "spoon";
+            int n = 0; foreach (var k in Content.Items) if (Fetches(k, lo, hi)) n++; if (n == 0) return "spoon"; int pick = (int)(Roll() * n); foreach (var k in Content.Items) if (Fetches(k, lo, hi) && pick-- == 0) return k.Id; return "spoon";
         }
         /// <summary>A helper brings something home by itself. Paid by how long it was away, so it does not matter how often the game shows it.</summary>
         public void Tribute(string item, string who)
         {
-            var k = Content.Item(item) ?? Content.Item("spoon"); int h = Helper(who); double g = WorthOf(k); if (h >= 0) { double t = Clean(D.PlaySeconds - D.Helped.GetValueOrDefault(helpers[h], D.PlaySeconds - 30), 0, 240, 30); D.Helped[helpers[h]] = D.PlaySeconds; double s = share[h] * (h == 0 && P.Jackdaws > 1 ? 2.4 : 1); g = Math.Min(Math.Max(g, Usual * s * t), Usual * 60) * P.HelpMul; }
-            else g = Math.Min(g, Usual * 60); if (g <= 0) return; D.Taken.TryGetValue(k.Id, out int had); D.Taken[k.Id] = had + 1; Stow(k, g); Earn(g); Tell(EvKind.Tribute, k.Id, g); if (had == 0) Shelve(); Grow(Step(Size, k, false, false, false, .5));
+            var k = Content.Item(item) ?? Content.Item("spoon"); int h = Helper(who); double g = WorthOf(k), part = .15; if (h >= 0) { double t = Clean(D.PlaySeconds - D.Helped.GetValueOrDefault(helpers[h], D.PlaySeconds - 30), 0, 240, 30); D.Helped[helpers[h]] = D.PlaySeconds; part = .5 * Math.Min(1, t / every[h]); double s = share[h] * (h == 0 && P.Jackdaws > 1 ? 2.4 : 1); g = Math.Min(Math.Max(g, Usual * s * t), Usual * 60) * P.HelpMul; }
+            else g = Math.Min(g, Usual * 60); if (g <= 0) return; D.Taken.TryGetValue(k.Id, out int had); D.Taken[k.Id] = had + 1; Stow(k, g); Earn(g); Tell(EvKind.Tribute, k.Id, g); if (had == 0) Shelve(); Grow(Step(Size, k, false, false, false, part));
         }
         // If nobody shows a helper arriving (far away, asleep, in the den), it still arrives.
         void Helpers() { for (int h = 0; h < 5; h++) { if (!Helps(helpers[h])) continue; if (!D.Helped.TryGetValue(helpers[h], out double at) || at > D.PlaySeconds) { D.Helped[helpers[h]] = D.PlaySeconds; continue; } if (D.PlaySeconds - at > every[h] * 1.7) Tribute(TributeFor(helpers[h]), helpers[h]); } }
@@ -57,7 +60,7 @@ namespace Bttb.Rules
         }
         /// <summary>Seconds until the pile can be dug again (0 = now); Dig gives three finds to choose from.</summary>
         public double DigIn => Clean(D.DigAt - D.PlaySeconds, 0, P.DigWait, 0);
-        public Find[] Dig() { if (!P.Dig || DigIn > 0) return Array.Empty<Find>(); D.DigAt = D.PlaySeconds + P.DigWait; return Three(P.DigWait < 180 ? 1.4 : 1); }
+        public Find[] Dig() { if (!P.Dig || DigIn > 0) return Array.Empty<Find>(); D.DigAt = D.PlaySeconds + P.DigWait; return Three(P.DigWait < 150 ? 1.4 : 1); }
         Find[] Three(double k)
         {
             var left = Content.Finds.FindAll(f => !D.Dug.Contains(f.Id)); if (left.Count < 3) { D.Dug.Clear(); left = new List<FindDef>(Content.Finds); }

@@ -131,6 +131,7 @@ namespace Bttb
         public static void Key(Painter2D p, string k, float w, float h)
         {
             var m = new Vector2(w / 2, h / 2); if (k == null) return; if (k.StartsWith("k:")) { Box(p, Char, 0, h * .05f, w, h * .95f, h * .2f); Box(p, Paper3, h * .04f, h * .09f, w - h * .08f, h * .86f, h * .17f); Box(p, Cream, h * .09f, h * .07f, w - h * .18f, h * .72f, h * .13f); return; }
+            if (k.StartsWith("i:")) { Dot(p, Char, m, h * .5f); Ring(p, Cream, m, h * .44f, h * .035f); Icon(p, k[2..], m, h * .62f, Cream, C(0xD9521E)); return; }
             if (k.StartsWith("mouse") || k == "wheel")
             {
                 Box(p, Char, 0, 0, w, h, w * .48f); Box(p, Cream, w * .07f, w * .07f, w * .86f, h - w * .14f, w * .42f); float cut = h * .43f; if (k is "mouseL" or "mouseR") { float d = k == "mouseL" ? -1 : 1; p.fillColor = Wax; p.BeginPath(); p.MoveTo(new(m.x + d * w * .03f, cut)); p.LineTo(new(m.x + d * w * .03f, w * .07f)); p.QuadraticCurveTo(new(m.x + d * w * .43f, w * .07f), new(m.x + d * w * .43f, cut)); p.ClosePath(); p.Fill(); }

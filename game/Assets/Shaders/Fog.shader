@@ -34,7 +34,7 @@ Shader "Hidden/Bttb/Fog"
                     if (k >= n) break; float q = (k + 1.0) / n, end = reach * q * q, wide = end - was, at = was + wide * jit; was = end; float3 p = eye + v * at; float y = max(p.y - _BFog.z, 0);
                     float lit = 1; if (MainLightShadowsAvailable()) { float4 sc = TransformWorldToShadowCoord(p, false); lit = SAMPLE_TEXTURE2D_SHADOW(_MainLightShadowmapTexture, sampler_LinearClampCompare, sc.xyz); lit = (sc.z <= 0 || sc.z >= 1) ? 1 : lit; } lit = lerp(1, lit, LAB_SHADOW) * BClouds(p);
                     float2 drift = _BWind.xy * _BScale.z * (.35 + _BWind.z * .5); float a = SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, (p.xz + drift) * _BMist.z + p.y * _BMist.z * .7, 0).r, b = SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, (p.zx - drift * 1.7) * _BMist.z * 3.1 - p.y * _BMist.z * 1.9, 0).r; float patch = smoothstep(.34, .80, a * .66 + b * .34);
-                    float thin = _BFog.x * exp(-y * _BFog.y), low = _BMist.x * exp(-y * _BMist.y) * patch * 2.2, near_ = saturate(at / (S * 1.6 + .2)); sun += (thin * (.55 + .9 * patch) + low) * lit * wide * T * near_; float ex = low * wide * .8 * near_; mist += (1 - exp(-ex)) * T; T *= exp(-ex);
+                    float thin = _BFog.x * exp(-y * _BFog.y), low = _BMist.x * exp(-y * _BMist.y) * patch * 2.2, near_ = saturate(at / (S * 1.6 + .2)); sun += (thin * (.4 + 1.0 * patch) + low) * lit * wide * T * near_; float ex = low * wide * .8 * near_; mist += (1 - exp(-ex)) * T; T *= exp(-ex);
                 }
                 return float4(sun, mist, T, min(len, 60000));
             }
@@ -64,7 +64,7 @@ Shader "Hidden/Bttb/Fog"
             {
                 float3 v = WorldAt(i.texcoord) - _WorldSpaceCameraPos; float len = max(length(v), 1e-3), w = 1e-4, tol = rcp(.05 * len + .1 * _BScale.x); v /= len; float2 px = _BlitTexture_TexelSize.xy, f = i.texcoord * _BlitTexture_TexelSize.zw - .5, b = floor(f); f -= b; float3 s = float3(0, 0, 1e-4);
                 for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { float4 q = SAMPLE_TEXTURE2D_LOD(_BlitTexture, sampler_PointClamp, (b + float2(x, y) + .5) * px, 0); float k = (x ? f.x : 1 - f.x) * (y ? f.y : 1 - f.y) * exp(-abs(q.w - min(len, 60000)) * tol) + 1e-4; s += q.xyz * k; w += k; } s /= w;
-                float c = dot(v, _BSunDir.xyz), g = .66, ph = min((1 - g * g) / pow(max(1 + g * g - 2 * g * c, .02), 1.5) * .22, 1.5) + .07; half3 air = BSky(normalize(float3(v.x, max(v.y, .03), v.z)));
+                float c = dot(v, _BSunDir.xyz), g = .66, ph = min((1 - g * g) / pow(max(1 + g * g - 2 * g * c, .02), 1.5) * .15, 1.0) + .035; half3 air = BSky(normalize(float3(v.x, max(v.y, .03), v.z)));
                 half3 col = _BSunCol.rgb * (1 - exp(-s.x * 1.6)) * ph * _BMist.w + air * .96 * s.y; float grain = InterleavedGradientNoise(i.positionCS.xy, 0) - .5; return half4(max(col * (1 + grain * .03), 0), saturate(s.z));
             }
             ENDHLSL

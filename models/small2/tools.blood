@@ -78,3 +78,28 @@ pub fn button(mut m: bloodshot.Mesh3D, mut thread: bloodshot.Mesh3D, x: bloodsho
     let a = mesh(); put(mut a, lathe([p(0.0, r * 0.16), p(r * 0.62, r * 0.18), p(r * 0.74, r * 0.34), p(r * 0.90, r * 0.36), p(r, r * 0.20), p(r * 0.94, 0.0)], 16u32), turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.0, 0.0))); put(mut m, a, x)
     let t = mesh(); for s in [-1.0f32, 1.0f32] { cone(mut t, v(-r * 0.34, r * 0.34 * s, r * 0.24), v(r * 0.34, -r * 0.34 * s, r * 0.26), r * 0.10, r * 0.10, 5u64) }; put(mut thread, t, x)
 }
+
+/// The model for looking at from further off: what is too small to see is left out, half of any swarm of tiny pieces goes, and the rest is thinned to this share (never more than `most`).
+pub fn Model.lean(m: Model, share: f32, most: f32, small: f32, tag: str) -> Model {
+    let lo = v(9.0, 9.0, 9.0); let hi = v(-9.0, -9.0, -9.0); let all = 0.0f32; for q in m.parts { all += (q.mesh.indices.len() / 3).to_f32(); for p in q.mesh.positions { lo = v(mn(lo.x, p.x), mn(lo.y, p.y), mn(lo.z, p.z)); hi = v(mx(hi.x, p.x), mx(hi.y, p.y), mx(hi.z, p.z)) } }
+    let s = hi.sub(lo); let least = small * mx(s.x, mx(s.y, s.z)); let o = Model { name: "${m.name}$tag" }; let kept: Vec<bloodshot.Mesh3D> = []; let left = 0.0f32
+    for q in m.parts {
+        let w = q.mesh.welded(0.00005); let up: Vec<u64> = []; for i in 0..w.positions.len() { up.push(i) }; let i = 0u64
+        while i + 2 < w.indices.len() { for k in 1..3 { let a = w.indices[i].to_u64(); let b = w.indices[i + k].to_u64(); while up[a] != a { up[a] = up[up[a]]; a = up[a] }; while up[b] != b { up[b] = up[up[b]]; b = up[b] }; if a != b { up[b] = a } }; i += 3 }
+        let l: Vec<bloodshot.V3> = []; let h: Vec<bloodshot.V3> = []; let c: Vec<u64> = []; for j in 0..up.len() { l.push(v(9.0, 9.0, 9.0)); h.push(v(-9.0, -9.0, -9.0)); c.push(0u64) }
+        for j in 0..up.len() { let a = j; while up[a] != a { a = up[a] }; up[j] = a; let p = w.positions[j]; l[a] = v(mn(l[a].x, p.x), mn(l[a].y, p.y), mn(l[a].z, p.z)); h[a] = v(mx(h[a].x, p.x), mx(h[a].y, p.y), mx(h[a].z, p.z)) }
+        i = 0; while i + 2 < w.indices.len() { c[up[w.indices[i].to_u64()]] += 1; i += 3 }
+        let tiny = 0u64; for j in 0..up.len() { if up[j] == j && c[j] > 0 && c[j] < 30 { tiny += 1 } }; let nth = 0u64; let ok: Vec<bool> = []
+        for j in 0..up.len() { let y = up[j] == j && c[j] > 0 && h[j].sub(l[j]).length() >= least; if y && c[j] < 30 && tiny > 30 { nth += 1; if nth % (if share < 0.2 { 4u64 } else { 2u64 }) != 0 { y = false } }; ok.push(y) }
+        let g = mesh(); let ids: Vec<u32> = []; for j in 0..up.len() { ids.push(0xFFFFFFFFu32) }; i = 0
+        while i + 2 < w.indices.len() { if ok[up[w.indices[i].to_u64()]] { for k in 0..3 { let a = w.indices[i + k].to_u64(); if ids[a] == 0xFFFFFFFFu32 { ids[a] = g.positions.len().to_u32(); g.positions.push(w.positions[a]); g.normals.push(w.normals[a]); g.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; g.indices.push(ids[a]) } }; i += 3 }
+        left += (g.indices.len() / 3).to_f32(); kept.push(move g)
+    }
+    let k = mn(1.0, mn(all * share, most) / mx(1.0, left))
+    for j in 0..m.parts.len() {
+        let n = kept[j].indices.len() / 3; if n == 0 { continue }; let want = mx(8.0, n.to_f32() * k).to_u32(); let g = mesh(); if k < 0.95 && n > 12 { put(mut g, kept[j].decimated(bloodshot.DecimateSpec { target_tris: want, crease_deg: 50.0, preserve_border: false, border_weight: 4.0 }), still()) } else { put(mut g, kept[j], still()) }
+        let d: Vec<u32> = []; if m.parts[j].dye.len() > 0 { let tree = bloodshot.KdTree3D.build(m.parts[j].mesh.positions.view_of()); for p in g.positions { let (q, far) = tree.nearest(p); d.push(if far >= 0.0 && q.to_u64() < m.parts[j].dye.len() { m.parts[j].dye[q.to_u64()] } else { 0u32 }) } }
+        o.parts.push(Part { node: m.parts[j].node.clone(), mat: m.parts[j].mat.clone(), mesh: move g, dye: move d })
+    }
+    o
+}

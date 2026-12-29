@@ -7,9 +7,9 @@ pub fn pf(lv: u64, a: f32, b: f32, c: f32) -> f32 { if lv == 0 { a } else if lv 
 pub fn rad(r: [f32], t: f32) -> f32 { let x = mn(mx(t, 0.0), 0.99999) * (r.len - 1).to_f32(); let k = x.to_u64(); r[k] + (r[k + 1] - r[k]) * (x - k.to_f32()) }
 /// A trunk or a branch: a ring-by-ring tube along the curve, lumpy like bark, open at the foot, `ridge` = how deep the bark folds are.
 pub fn limb(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64, rings: u64, ridge: f32) {
-    let ps: Vec<bloodshot.V3> = []; let ns: Vec<bloodshot.V3> = []
+    let ps: Vec<bloodshot.V3> = []; let ns: Vec<bloodshot.V3> = []; let go = pts[pts.len - 1].sub(pts[0]); let flat_ = v(go.x, 0.0, go.z); let e = if flat_.length() < go.length() * 0.35 { v(1.0, 0.0, 0.0) } else { up1().cross(flat_).unit() }
     for j in 0..(rings + 1) {
-        let t = j.to_f32() / rings.to_f32(); let c = along(pts, t); let d = along(pts, mn(1.0, t + 0.03)).sub(along(pts, mx(0.0, t - 0.03))).unit(); let e = if std.f32.abs(d.x) > 0.8 { v(0.0, 0.0, 1.0) } else { v(1.0, 0.0, 0.0) }; let s = e.sub(d.mul(e.dot(d))).unit(); let w = d.cross(s); let k = rad(r, t)
+        let t = j.to_f32() / rings.to_f32(); let c = along(pts, t); let d = along(pts, mn(1.0, t + 0.03)).sub(along(pts, mx(0.0, t - 0.03))).unit(); let s = e.sub(d.mul(e.dot(d))).unit(); let w = d.cross(s); let k = rad(r, t)
         for i in 0..sides { let a = (i.to_f32() + 0.5 * (j % 2).to_f32()) * 6.28318 / sides.to_f32(); let n = s.mul(cs(a)).add(w.mul(sn(a))); let q = c.add(n.mul(k)); let g = 1.0 + ridge * (0.6 * sn(a * 5.0 + 2.0 * sn(t * 5.0)) + 0.7 * fuzz(q, 1.1 / mx(0.03, k))); ps.push(c.add(n.mul(k * g))); ns.push(n) }
     }
     for j in 0..rings { for i in 0..sides { let o = j % 2; let a = j * sides + i; let b = j * sides + (i + 1) % sides; let c = (j + 1) * sides + i; let d = (j + 1) * sides + (i + 1) % sides
@@ -44,9 +44,11 @@ pub fn Crown.leaves(f: Crown, mut o: bloodshot.Mesh3D, want: u64, l: f32, out: f
         if pass == 2 || got == 0 { put(mut o, g, at(0.0, 0.0, 0.0)); return }; n = n * want.to_f32() / got.to_f32()
     }
 }
-/// Leaf paint: warm on what faces the sky and stands high, deep below, now and then a turned leaf.
-pub fn tint(q: bloodshot.V3, n: bloodshot.V3, mid: f32, tall: f32, hi: u32, lo: u32, shift: f32, fz: f32) -> u32 {
-    let k = 0.55 * n.y + 0.45 * mx(-1.0, mn(1.0, (q.y - mid) / tall)) + 0.22 * fuzz(q, fz) + shift; if k > 0.0 { ink(hi, 0.85 * mn(1.0, k)) } else { ink(lo, 0.80 * mn(1.0, -k)) }
+/// Where on the crown a point is: how high on its own clump (-1..1), and how deep in the crease between two clumps (0..1).
+pub fn Crown.fold(f: Crown, q: bloodshot.V3) -> (f32, f32) { let a = 99.0f32; let b = 99.0f32; let h = 0.0f32; for i in 0..f.c.len() { let w = q.sub(f.c[i]).mul(1.0 / f.r[i]); let d = v(w.x, w.y / f.flat, w.z).length(); if d < a { b = a; a = d; h = w.y / f.flat } else if d < b { b = d } }; (mx(-1.0, mn(1.0, h)), 1.0 - ramp(0.02, 0.34, b - a)) }
+/// Leaf paint: warm on what faces the sky and stands high on its clump, deep below and in the creases.
+pub fn tint(c: Crown, q: bloodshot.V3, n: bloodshot.V3, mid: f32, tall: f32, hi: u32, lo: u32, shift: f32, fz: f32) -> u32 {
+    let (h, e) = c.fold(q); let k = 0.32 * n.y + 0.32 * mx(-1.0, mn(1.0, (q.y - mid) / tall)) + 0.42 * h - 0.55 * e + 0.20 * fuzz(q, fz) + shift + 0.06; if k > 0.0 { ink(hi, 0.85 * mn(1.0, k)) } else { ink(lo, 0.85 * mn(1.0, -k * 1.2)) }
 }
 /// A bent blade of grass, both sides: 6 triangles (or 2 when `plain`).
 pub fn blade(mut m: bloodshot.Mesh3D, base: bloodshot.V3, o: bloodshot.V3, l: f32, w: f32, lean: f32, bow: f32, plain: bool) {

@@ -15,7 +15,7 @@ namespace Bttb.Rules
         public double Magnet, MagnetRange = 2.5;
         public int Jackdaws; public bool Knight, GooseCart, Festival, Ferry;
         /// <summary>Read by the rules only: what helpers bring · what cooking multiplies · seconds between digs · worth per full shelf · hoard earnings.</summary>
-        public double HelpMul = 1, CookMul = 2, DigWait = 180, ShelfEach = 0, HoardMul = 1; public bool Ledge, FullLoad, SleepGrow, Smelter, Larder;
+        public double HelpMul = 1, CookMul = 2, DigWait = 150, ShelfEach = 0, HoardMul = 1; public bool Ledge, FullLoad, SleepGrow, Smelter, Larder;
     }
 
     public enum HoardStyle { None, Gleaming, Cosy, Delicious }
@@ -37,8 +37,8 @@ namespace Bttb.Rules
         public List<string> Owned = new(), Skins = new() { "first" }, Seen = new(), Flags = new(); public Dictionary<string, int> Taken = new(), Hoard = new(); public List<int> Braziers = new(); public List<string> Dug = new();
         /// <summary>Last things put on the pile, newest last (ids, at most 400): what the pile is made of on screen.</summary>
         public List<string> Pile = new(); public int GiveStage; public string Kept; public long SavedAtUtc;
-        /// <summary>Hoard by flavour · how far the smelter or larder has come (0..2) · play time of the next dig · dice thrown so far · awake seconds since the last load · full shelves · last visit of each helper.</summary>
-        public double Gleam, Cosy, Tasty, Ripe, DigAt, SinceLoad; public int Rolls; public List<string> Shelves = new(); public Dictionary<string, double> Helped = new();
+        /// <summary>Hoard by flavour · how far the smelter or larder has come (0..2) · play time of the next dig · dice thrown so far · awake seconds since the last load · seconds in this act or since the shed · how much slower than the plan this player usually is (1 = not) · full shelves · last visit of each helper.</summary>
+        public double Gleam, Cosy, Tasty, Ripe, DigAt, SinceLoad, ActTime, Help = 1; public int Rolls; public List<string> Shelves = new(); public Dictionary<string, double> Helped = new();
     }
 
     /// <summary>The rules: growth, money, upgrades, acts, shedding, the hoard, helpers, the ending. No Unity in here. OWNER: rules agent. The members below are the contract; everything behind them may change.</summary>

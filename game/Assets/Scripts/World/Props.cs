@@ -19,7 +19,7 @@ namespace Bttb
         /// <summary>One model, and how it behaves.</summary>
         sealed class Kind
         {
-            public string Name; public Model M; public readonly Mesh[] Lod = new Mesh[3]; public ItemKind Item; public Vector3 C; public float R, Top; public bool Solid, Plant; public float T0, T1; /* triangles */ public float Keep = 1; public Vector4 Cloth; /* flies from a pole, hangs, height of the top, warm windows */
+            public string Name; public Model M; public readonly Mesh[] Lod = new Mesh[3]; public ItemKind Item; public Vector3 C; public float R, Top; public bool Solid, Plant; public float T0, T1; /* triangles */ public float Keep = 1; public Vector4 Cloth; /* flies from a pole, hangs, height of the top, how much weather it has seen */
             public int Part = -1; public Vector3 Pivot, Axis; public float Spin; public Shape Hit; public bool HitTried; public float Foot;
         }
         readonly List<Kind> kinds = new(); readonly Dictionary<string, int> kindBy = new();
@@ -115,16 +115,16 @@ namespace Bttb
         {
             if (string.IsNullOrEmpty(name)) name = "crate"; if (kindBy.TryGetValue(name, out int k)) return k; var m = Models.Get(name); var K = new Kind { Name = name, M = m, Item = Content.Item(name) }; k = kinds.Count; kinds.Add(K); kindBy[name] = k; K.Lod[0] = m.Lod(0); K.Lod[1] = m.Lod(1); K.Lod[2] = m.Lod(2);
             var b = m.Bounds; K.C = b.center; K.R = Mathf.Max(b.extents.magnitude, .02f); K.Top = b.max.y; K.Foot = Mathf.Min(b.extents.x, b.extents.z); K.Plant = plants.Contains(name); K.Solid = !airy.Contains(name) && m.Size > .75f; K.T0 = Tri(K.Lod[0]); K.T1 = Tri(K.Lod[1]);
-            K.Keep = m.Size > 6 ? .55f : K.Plant ? 1.25f : K.Item != null && m.Size < 1 ? .85f : 1; K.Cloth = name switch { "banner" => new Vector4(.16f, 0, 0, 0), "laundry" => new Vector4(0, .15f, 0, 0), "bunting" => new Vector4(0, .30f, 0, 0), "scarecrow" => new Vector4(0, .05f, 0, 0), "maypole" => new Vector4(.05f, 0, 0, 0), "stall" or "tent" => new Vector4(0, .025f, 0, 0), _ => default }; K.Cloth.z = K.Top;
-            if (name == "windmill") Moving(k, "sails", Vector3.forward, 26); else if (name == "mill") Moving(k, "wheel", Vector3.right, 20); return k;
+            K.Keep = m.Size > 6 ? .55f : K.Plant ? 1.25f : K.Item != null && m.Size < 1 ? .85f : 1; K.Cloth = name switch { "banner" => new Vector4(.16f, 0, 0, 0), "laundry" => new Vector4(0, .15f, 0, 0), "bunting" => new Vector4(0, .30f, 0, 0), "scarecrow" => new Vector4(0, .05f, 0, 0), "maypole" => new Vector4(.05f, 0, 0, 0), "stall" or "tent" => new Vector4(0, .025f, 0, 0), _ => default }; K.Cloth.z = Mathf.Max(K.Top, .01f); K.Cloth.w = m.Size > 2.2f ? 1 : m.Size > 1 ? .7f : K.Plant ? .5f : .12f;
+            if (name == "windmill") Moving(k, "sails", Vector3.forward, 26, new Vector3(0, 11.6f, 3.9f)); else if (name == "mill") Moving(k, "wheel", Vector3.right, 20, new Vector3(-4.75f, 2.7f, .4f)); return k;
         }
         static float Tri(Mesh m) => m && m.vertexCount > 0 ? m.GetIndexCount(0) / 3f : 0;
         /// <summary>Takes a turning part out of all three levels of a model and makes it a kind of its own, drawn with its owner.</summary>
-        void Moving(int k, string node, Vector3 axis, float spin)
+        void Moving(int k, string node, Vector3 axis, float spin, Vector3 hub)
         {
             var K = kinds[k]; if (K.M.Nodes.Count < 2 || K.M.Node(node) == null) return; var P = new Kind { Name = K.Name + "/" + node, M = K.M, Axis = axis, Spin = spin, R = 1 };
             for (int l = 0; l < 3; l++) { string s = K.Name + (l == 0 ? "" : "_l" + l); if (l > 0 && !Models.Exists(s)) { P.Lod[l] = P.Lod[l - 1]; K.Lod[l] = K.Lod[l - 1]; continue; } var part = Models.Build(s, "/" + node, q => q == node); if (part.vertexCount == 0) { P.Lod[l] = l > 0 ? P.Lod[l - 1] : part; if (l > 0) K.Lod[l] = K.Lod[l - 1]; continue; } P.Lod[l] = part; K.Lod[l] = Models.Build(s, "/still", q => q != node); }
-            var b = P.Lod[0].bounds; P.Pivot = b.center; P.C = b.center; P.R = b.extents.magnitude; P.T0 = Tri(P.Lod[0]); P.T1 = Tri(P.Lod[1]); K.Part = kinds.Count; kindBy[P.Name] = K.Part; kinds.Add(P);
+            var b = P.Lod[0].bounds; P.Pivot = b.Contains(hub) ? hub : b.center; P.Cloth = new Vector4(0, 0, K.Top, 1); P.Top = K.Top; P.C = b.center; P.R = b.extents.magnitude; P.T0 = Tri(P.Lod[0]); P.T1 = Tri(P.Lod[1]); K.Part = kinds.Count; kindBy[P.Name] = K.Part; kinds.Add(P);
         }
         void Set(int i, int k, Vector3 p, Quaternion q, float s)
         {

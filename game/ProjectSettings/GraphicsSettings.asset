@@ -34,6 +34,22 @@ GraphicsSettings:
   - {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
   - {fileID: 10770, guid: 0000000000000000f000000000000000, type: 0}
   - {fileID: 10783, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 4800000, guid: db7382ca5ef48478abaa0d6f01dad888, type: 3}
+  - {fileID: 4800000, guid: c22a474e4871de52a9da6d609f63da01, type: 3}
+  - {fileID: 4800000, guid: 2039981508ff59c15b93e9fa148cdf6d, type: 3}
+  - {fileID: 4800000, guid: 366f5f56f5aa700af9545f3dc5795f63, type: 3}
+  - {fileID: 4800000, guid: f09397cfd8121b1699d4518103670c28, type: 3}
+  - {fileID: 4800000, guid: f1041fbce1fcb287fb206262a7971ae1, type: 3}
+  - {fileID: 4800000, guid: 6269447ba04711f54b78edde90d1e2c6, type: 3}
+  - {fileID: 4800000, guid: c03484ffbc9cd2b2dbe01d23bfb9b0e2, type: 3}
+  - {fileID: 4800000, guid: d25a56caf667cf7fdb21b44b436691c1, type: 3}
+  - {fileID: 4800000, guid: c27ebeef4d21962739788df1bd35647a, type: 3}
+  - {fileID: 4800000, guid: 8921536083f50fc3aa7abc7e308e6827, type: 3}
+  - {fileID: 4800000, guid: 237504d05d9cd2f98bcbeb7dff9ed93c, type: 3}
+  - {fileID: 4800000, guid: 97fcb6cc044d9fd3bb4f08f15243e733, type: 3}
+  - {fileID: 4800000, guid: 90235e8cccdc2bf3190c638122de0d31, type: 3}
+  - {fileID: 4800000, guid: b20e442f20f813b5db8fba5f712a6816, type: 3}
+  - {fileID: 4800000, guid: 4b35614bba3988367b7ea49c392788d9, type: 3}
   m_PreloadedShaders: []
   m_PreloadShadersBatchTimeLimit: -1
   m_GraphicsStateCollection: {fileID: 0}
@@ -48,7 +64,7 @@ GraphicsSettings:
   m_SpritesDefaultMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
   m_SkinningComputeShader: {fileID: 300, guid: 0000000000000000f000000000000000, type: 0}
   m_BlendShapeComputeShader: {fileID: 301, guid: 0000000000000000f000000000000000, type: 0}
-  m_CustomRenderPipeline: {fileID: 0}
+  m_CustomRenderPipeline: {fileID: 11400000, guid: fc88617d377ad4b8b9f6230af52374f9, type: 2}
   m_TransparencySortMode: 0
   m_TransparencySortAxis: {x: 0, y: 0, z: 1}
   m_DefaultRenderingPath: 1
@@ -69,7 +85,8 @@ GraphicsSettings:
   m_FogKeepExp: 1
   m_FogKeepExp2: 1
   m_AlbedoSwatchInfos: []
-  m_RenderPipelineGlobalSettingsMap: {}
+  m_RenderPipelineGlobalSettingsMap:
+    UnityEngine.Rendering.Universal.UniversalRenderPipeline: {fileID: 11400000, guid: 1bad133ca76e60dd5a742aeb6a6a6936, type: 2}
   m_ShaderBuildSettings:
     keywordDeclarationOverrides: []
     numInternalDefines: 0

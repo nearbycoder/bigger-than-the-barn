@@ -39,8 +39,8 @@ namespace Bttb
     /// <summary>One sheet on the screen: settings, the pause menu, a choice. The top one listens, Back closes it.</summary>
     public sealed class Page : VisualElement
     {
-        public readonly List<Knob> Knobs = new(); public Knob Now; public Action Closed; public bool CanBack = true, Live; public string Id; public ScrollView Scroll; public Hud Hud; public Func<bool> Tick; public int Born;
-        public bool Awake => Hud != null && Hud.Top == this && Time.frameCount > Born;
+        public readonly List<Knob> Knobs = new(); public Knob Now; public Action Closed; public bool CanBack = true, Live; public string Id; public ScrollView Scroll; public Hud Hud; public Func<bool> Tick; public int Born; public Action<Page> Again; public VisualElement Sheet; public Pic Bar; public float Fade, BarAt = -1, BarHi = -1;
+        public float Wait; readonly float made = Time.unscaledTime; public bool Awake => Hud != null && Hud.Top == this && Time.frameCount > Born && Time.unscaledTime - made >= Wait;
         public Knob Put(Knob k) { k.Home = this; Knobs.Add(k); return k; }
         public void Mark(Knob k, bool scroll = true) { if (k == null || k.panel == null && k.parent == null) return; if (Now == k) { k.Mark(true); return; } Now?.Mark(false); Now = k; k.Mark(true); if (scroll && Scroll != null && Scroll.Contains(k)) try { Scroll.ScrollTo(k); } catch { } }
         /// <summary>Moves the mark to the nearest thing in a direction (y down).</summary>

@@ -10,8 +10,8 @@ namespace Bttb.Rules
 
         // How much a thing as big as you (share 1) grows you, in natural logs of your length, before P.Growth. One curve for the whole game: each skin makes everything below its predecessor's limit go by in minutes.
         static readonly double[] biteAt = { .4, .55, .9, 1.4, 2.6, 6.0, 6.6, 12, 25, 27.5, 50, 100, 110, 200, 420 };
-        static readonly double[] bite = { .30, .16, .085, .050, .0290, .0230, .0044, .00205, .00172, .000300, .000125, .000098, .0000150, .0000082, .0000068 };
-        public const double ShedGrowth = 12;
+        static readonly double[] bite = { .21, .064, .0305, .0185, .0101, .0080, 6.2e-4, 2.8e-4, 2.3e-4, 4.4e-5, 1.75e-5, 1.36e-5, 3.2e-6, 1.7e-6, 1.42e-6 };
+        public const double ShedGrowth = 14;
         static double Bite(double s)
         {
             if (!(s > biteAt[0])) return bite[0]; int n = biteAt.Length; if (s >= biteAt[n - 1]) return bite[n - 1]; int i = 1; while (biteAt[i] < s) i++;
@@ -31,6 +31,18 @@ namespace Bttb.Rules
         }
         /// <summary>False when the skin is full, while giving back, and in the long summer.</summary>
         public bool Growing => D.Act <= 5 && Size < Cap * .99999;
+        // Nobody is left behind: whoever is slower than the plan (seconds per act; after a shed, per regrowth) grows up to 2.8 times as much per thing (5 in the first act), and is paid a little more,, until they are back on it. Whoever is faster notices nothing.
+        static readonly double[] plan = { 640, 1700, 3250, 2950, 2200 }, replan = { 1, 190, 260, 230 };
+        double Late
+        {
+            get
+            {
+                if (D.Act > 5) return 1; double s = Size, from = D.Sheds switch { 0 => D.Act == 1 ? Hatch : 1.4, 1 => 6, 2 => 25, _ => 100 }, to, secs; if (s < from) { to = from; from = Hatch; secs = replan[D.Sheds]; } else { to = Act.To; secs = plan[D.Act - 1]; }
+                double u = Clean(Math.Log(s / from) / Math.Log(to / from), 0, 1, 0); return Clean(Math.Max(1 + (D.Help - 1) * .9, Math.Pow(D.ActTime / (secs * (.08 + .92 * u)), .9)), 1, D.Act == 1 ? 5 : 2.8, 1);
+            }
+        }
+        /// <summary>A stretch is over: remembers how it went, so that help does not have to be earned again each time.</summary>
+        void Lap(double secs) { D.Help = Clean(D.Help * .4 + .6 * D.ActTime / secs, 1, 2.4, 1); D.ActTime = 0; }
         void Grow(double logs)
         {
             if (!(logs > 0) || !Growing) return; double was = Size; SizeTo(Math.Min(Cap, was * Math.Exp(Math.Min(logs, 2)))); Tell(EvKind.Grew, null, Size, was);
@@ -38,7 +50,7 @@ namespace Bttb.Rules
         }
         void SizeTo(double s) { D.Mass = MassOf(Clean(s, Hatch, Giant, Hatch)); if (Size > D.BestSize) D.BestSize = Size; }
         /// <summary>The next act begins when you are truly past its size, so the later ones wait for a new skin.</summary>
-        void Turn() { while (D.Act < 5 && Size > Act.To * 1.0005) { D.Act++; Tell(EvKind.ActTurn, Act.Id, D.Act); } }
+        void Turn() { while (D.Act < 5 && Size > Act.To * 1.0005) { Lap(D.Act <= 2 ? plan[D.Act - 1] : replan[D.Sheds]); D.Act++; Tell(EvKind.ActTurn, Act.Id, D.Act); } }
 
         /// <summary>Which den fits: the oak hollow to 6 m, the river cave to 25 m, the mountain's flank after that. After shedding you start in the hollow again, where the small things are.</summary>
         public static int DenFor(double size) => size <= 6.02 ? 0 : size <= 25.1 ? 1 : 2;
@@ -58,13 +70,13 @@ namespace Bttb.Rules
         {
             var d = new Delivery { Haul = 1 }; if (load == null || load.Count == 0) return d; int n = load.Count, real = 0; for (int i = 0; i < n; i++) if (load[i].Kind != null) real++; if (real == 0) return d;
             // Things that took longer to bring count for more: far flights and beginners are not left behind. Waiting about is never the better plan.
-            double usual = 9 + 4 * (real - 1); d.Haul = Clean(Math.Pow(D.SinceLoad / usual, .5), .8, 1.8, 1); D.SinceLoad = 0; double was = Size, logs = 0, s = was; d.Full = P.FullLoad && real >= Math.Max(2, P.Slots); bool shelf = false;
+            double usual = 9 + 4 * (real - 1); d.Haul = Clean(Math.Pow(D.SinceLoad / usual, .5), .8, 2, 1); D.SinceLoad = 0; double was = Size, logs = 0, s = was, late = Late, paid = D.Act == 1 ? late : Math.Pow(late, .8); d.Full = P.FullLoad && real >= Math.Max(2, P.Slots); bool shelf = false;
             for (int i = 0; i < n; i++)
             {
-                var l = load[i]; var k = l.Kind; if (k == null) continue; bool cooked = l.Cooked || P.HotClaws; double w = WorthOf(k, cooked) * d.Haul; if (P.Again) w *= 1 + .1 * Math.Clamp(l.Streak, 0, 10); if (l.Echo) w *= .6; if (d.Full) w *= 1.5;
-                bool first = !D.Taken.ContainsKey(k.Id); if (first) { w *= 3; d.Firsts++; shelf = true; } D.Taken[k.Id] = D.Taken.GetValueOrDefault(k.Id) + 1; Stow(k, w); d.Glint += w; d.Count++;
-                double g = Step(s, k, cooked, l.Swallowed, l.Echo, d.Haul); logs += g; s *= Math.Exp(g);
-                if (first) { if (!D.Seen.Contains(k.Id)) D.Seen.Add(k.Id); Tell(EvKind.FirstOfKind, k.Id, w); }
+                var l = load[i]; var k = l.Kind; if (k == null) continue; bool cooked = l.Cooked || P.HotClaws; double w = WorthOf(k, cooked) * d.Haul * paid; if (P.Again) w *= 1 + .1 * Math.Clamp(l.Streak, 0, 10); if (l.Echo) w *= .6; if (d.Full) w *= 1.5;
+                bool first = !D.Seen.Contains(k.Id); /* what helpers brought does not spoil it */ if (first) { w *= 3; d.Firsts++; shelf = true; } D.Taken[k.Id] = D.Taken.GetValueOrDefault(k.Id) + 1; Stow(k, w); d.Glint += w; d.Count++;
+                double g = Step(s, k, cooked, l.Swallowed, l.Echo, d.Haul * late); logs += g; s *= Math.Exp(g);
+                if (first) { D.Seen.Add(k.Id); Tell(EvKind.FirstOfKind, k.Id, w); }
             }
             Earn(d.Glint); Tell(EvKind.Glint, null, d.Glint); if (shelf) Shelve(); Grow(logs); d.Growth = Size - was; return d;
         }
@@ -77,7 +89,7 @@ namespace Bttb.Rules
         public List<SkinDef> ShedChoices => Content.Skins.FindAll(k => k.Shed == D.Sheds + 1);
         public void Shed(string skin)
         {
-            if (D.Sheds >= 3 || D.Act > 5) return; var c = ShedChoices; if (c.Count == 0) return; if (!c.Exists(k => k.Id == skin)) skin = c[0].Id; D.Sheds++; D.Skins.Add(skin); D.Mass = 0; D.SinceLoad = 0; Refresh(); D.Den = 0; Tell(EvKind.Shed, skin, D.Sheds); Tell(EvKind.Moved, "den0", 0);
+            if (D.Sheds >= 3 || D.Act > 5) return; var c = ShedChoices; if (c.Count == 0) return; if (!c.Exists(k => k.Id == skin)) skin = c[0].Id; D.Sheds++; D.Skins.Add(skin); D.Mass = 0; D.SinceLoad = 0; Lap(plan[Math.Min(D.Act, 5) - 1]); Refresh(); D.Den = 0; Tell(EvKind.Shed, skin, D.Sheds); Tell(EvKind.Moved, "den0", 0);
         }
         /// <summary>The skin worn now.</summary>
         public SkinDef Skin { get { string id = D.Skins.Count > 0 ? D.Skins[D.Skins.Count - 1] : "first"; foreach (var k in Content.Skins) if (k.Id == id) return k; return Content.Skins[0]; } }

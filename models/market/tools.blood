@@ -17,7 +17,7 @@ pub fn over(a: u32, b: u32) -> u32 {
 pub struct Pile { pub m: bloodshot.Mesh3D, pub d: Vec<u32> = [] }
 pub fn pile() -> Pile { Pile { m: mesh() } }
 pub fn Pile.lay(mut s: Pile, o: bloodshot.Mesh3D, x: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) { let a = s.m.positions.len(); s.m.push_mesh(o, x); for i in a..s.m.positions.len() { s.d.push(f(s.m.positions[i], s.m.normals[i])) } }
-pub fn Model.pile(mut m: Model, node: str, mat: str, s: Pile) { let c = mesh(); put(mut c, s.m, here()); let d: Vec<u32> = []; for k in s.d { d.push(k) }; m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move c, dye: move d }) }
+pub fn Model.pile(mut m: Model, node: str, mat: str, s: Pile) { if s.m.positions.len() == 0 { return }; let c = mesh(); put(mut c, s.m, here()); let d: Vec<u32> = []; for k in s.d { d.push(k) }; m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move c, dye: move d }) }
 /// A squared timber from a to b, w across and h up, edges eased.
 pub fn beam(a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32, r: f32) -> bloodshot.Mesh3D {
     let d = b.sub(a); let l = d.length(); let z = d.unit(); let x = if ab(z.y) > 0.92 { let k = v(1.0, 0.0, 0.0); k.sub(z.mul(z.x)).unit() } else { v(0.0, 1.0, 0.0).cross(z).unit() }; let y = z.cross(x)

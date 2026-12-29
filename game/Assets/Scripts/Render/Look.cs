@@ -15,7 +15,7 @@ namespace Bttb
         public static Material WorldMat, PropMat, DragonMat, WaterMat, GroundMat, SkyMat; public static Light Sun;
         public static readonly string[] Techniques = { "Procedural noise", "Normal mapping", "Roughness map", "Ambient occlusion", "Soft shadows", "Subsurface scattering", "Planar reflection", "Water caustics", "Fresnel rim light", "Volumetric fog", "Emissive bloom", "ACES tone mapping" };
 
-        /// <summary>Time of day 0..24. Look moves it with the mood; anybody may set it, and then it stays where it was put until the next Mood.</summary>
+        /// <summary>Time of day 0..24. Look moves it with the mood; anybody may set it, and then it stays there; three seconds after the last touch the mood carries on, if it is still within its hours.</summary>
         public static float Hour = 6.7f;
         /// <summary>The act's light. "windowsills", "farmyard", "market", "castle", "mountain", "giving", "night", "storm", "summer". The hour runs forward to it over the seconds given, like time-lapse; 0 is a cut.</summary>
         public static void Mood(string name, float seconds = 6)
@@ -40,7 +40,7 @@ namespace Bttb
         /// <summary>Lights up the clouds. Skipped when flashes are switched off.</summary>
         public static void Lightning(float strength = 1) { if (G.Set == null || !G.Set.NoFlashes) flash = Mathf.Max(flash, strength); }
 
-        static Moods.Mood mood; static Pal from, shown; static float mix = 1, mixTime = 1, hourFrom, hourBy, drift, lastHour = -1, storm, stormTo, flash, nextFlash = 6, shelter, breath = 1; static bool held;
+        static Moods.Mood mood; static Pal from, shown; static float mix = 1, mixTime = 1, hourFrom, hourBy, drift, lastHour = -1, storm, stormTo, flash, nextFlash = 6, shelter, breath = 1; static bool held; static float quiet;
         static readonly int SunDirId = I("_BSunDir"), SunColId = I("_BSunCol"), ZenId = I("_BZenith"), HorId = I("_BHorizon"), GroundId = I("_BGround"), GlowId = I("_BGlow"), FogId = I("_BFog"), ScaleId = I("_BScale"), WindId = I("_BWind"), DragonId = I("_BDragon"), WaterId = I("_BWater"), LabId = I("_BLab"), TrueId = I("_BSunTrue"), MoonId = I("_BMoon"), TwiId = I("_BTwi"), SkyId = I("_BSkyP"), LitId = I("_BCloudLit"), DarkId = I("_BCloudDark"), MistId = I("_BMist"), QualId = I("_BQual");
         static int I(string n) => Shader.PropertyToID(n);
 
@@ -57,12 +57,14 @@ namespace Bttb
 
         void LateUpdate()
         {
-            float dt = Mathf.Min(Time.deltaTime, .1f), real = Mathf.Min(Time.unscaledDeltaTime, .1f); Clock(dt, real); Push(real); WatchFrames(Time.unscaledDeltaTime);
+            float dt = Mathf.Min(Time.deltaTime, .1f), real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (!mainCam && G.Cam && G.Cam.C) Prepare(G.Cam.C, true); Clock(dt, real); Push(real); WatchFrames(Time.unscaledDeltaTime);
         }
 
         static void Clock(float dt, float real)
         {
-            if (lastHour >= 0 && Mathf.Abs(Mathf.DeltaAngle(Hour * 15, lastHour * 15)) > .02f) { held = true; hourBy = 0; }
+            if (lastHour >= 0 && Mathf.Abs(Mathf.DeltaAngle(Hour * 15, lastHour * 15)) > .02f) { held = true; hourBy = 0; quiet = 0; }
+            // Whoever moved the clock has let go of it (a night in the den, say): the mood walks on from here. The last act keeps its own hours.
+            else if (held && mix >= 1 && mood != null && (quiet += real) > 3 && mood.Name != "giving") { float h = Mathf.Repeat(Hour - mood.From + 6, 24) - 6, span = mood.To - mood.From; if (mood.Free || h >= -.01f && h <= span + .01f) { held = false; drift = mood.Free ? 0 : Mathf.Clamp01(h / Mathf.Max(.01f, span)); } }
             if (mood == null) Mood("windowsills", 0);
             if (mix < 1)
             {
@@ -91,7 +93,7 @@ namespace Bttb
             if (p.Sky.z > .3f && dt > 0) { nextFlash -= dt * p.Sky.z; if (nextFlash < 0) { nextFlash = UnityEngine.Random.Range(9f, 26f); Lightning(UnityEngine.Random.Range(.35f, .8f)); if (storm > .5f) Bus.Raise("rumble", Camera.main ? Camera.main.transform.position : Vector3.zero, 200, .3f); } } flash = flash > .01f ? flash * Mathf.Exp(-dt * 5.5f) : 0; float fl = flash * (.65f + .35f * Mathf.Sin(t * 47));
 
             // Air. A chicken lives in the haze, a giant looks over it: densities and heights go with the size of the eye.
-            float haze = Log(.0021f, .00017f, big) * p.Air.x, fall = 1 / Log(60, 430, big), mist = Log(.0042f, .00055f, big) * p.Air.y * breath * (1 - shel), low = 1 / Log(7, 62, big), patch = 1 / Log(85, 1500, big); breath = Mathf.Lerp(breath, Breath, 1 - Mathf.Exp(-dt * 1.5f)); Breath = Mathf.MoveTowards(Breath, 1, dt * .25f);
+            float haze = Log(.0016f, .00010f, big) * p.Air.x, fall = 1 / Log(60, 430, big), mist = Log(.0040f, .00030f, big) * p.Air.y * breath * (1 - shel), low = 1 / Log(7, 62, big), patch = 1 / Log(85, 1500, big); breath = Mathf.Lerp(breath, Breath, 1 - Mathf.Exp(-dt * 1.5f)); Breath = Mathf.MoveTowards(Breath, 1, dt * .25f);
             Vector(SunDirId, new Vector4(key.x, key.y, key.z, 0)); Vector(SunColId, sun); Vector(ZenId, p.Zen); Vector(HorId, p.Hor); Vector(GroundId, p.Ground * Mathf.Lerp(1, .8f, Night)); Vector(GlowId, p.Glow * Mathf.Lerp(.35f, 1, change));
             Vector(FogId, new Vector4(haze * (1 - shel * .6f), fall, Mathf.Lerp(3.5f, 0, big), p.Air.z)); Vector(MistId, new Vector4(mist, low, patch, p.Air.z)); Vector(TrueId, new Vector4(real.x, real.y, real.z, high / 90)); Vector(MoonId, new Vector4(moon.x, moon.y, moon.z, Mathf.Clamp01((-high - 1) / 5)));
             Vector4 tw = p.Twi; tw.w = Mathf.Lerp(1, .22f, shel); Vector(TwiId, tw); Vector(SkyId, new Vector4(p.Sky.x, p.Air.w, fl, Night)); Vector4 cl = p.Cloud; cl.w = p.Sky.y * (1 - shel); Vector(LitId, cl); Vector4 cd = p.Dark; cd.w = p.Sky.z; Vector(DarkId, cd);

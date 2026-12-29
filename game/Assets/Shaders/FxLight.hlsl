@@ -1,5 +1,5 @@
 // Warm light thrown by fires, for any shader that wants it: the four nearest fires (the dragon's own flame counts as one), set by Render/Fx.cs every frame. OWNER: fx agent.
-// Use: #include "FxLight.hlsl" and add albedo * BFireLight(ws, n) to the light. Costs four small dot products and nothing at all when no fire is near.
+// Use: include this file and add albedo * BFireLight(ws, n) to the light. Costs four small dot products and nothing at all when no fire is near.
 #ifndef BTTB_FXLIGHT
 #define BTTB_FXLIGHT
 float4 _BFire[4];  // xyz where, w 1/reach (0 = no fire here)
@@ -11,5 +11,5 @@ half3 BFireLight(float3 ws, half3 n)
     return _BFireCol.rgb * sum;
 }
 /// Colour of something burning: h 1 = yellow white heart, 0 = last dull red. Goes well over 1 so that it blooms.
-half3 BBlackbody(half h) { h = saturate(h); return pow(half3(1, .43, .115), lerp(2.6, .32, h)) * (.18 + h * h * 9); }
+half3 BBlackbody(half h) { h = saturate(h); return pow(half3(1, .43, .115), lerp(2.5, .45, h)) * (.12 + h * h * 6.5); }
 #endif

@@ -39,7 +39,7 @@ namespace Bttb.Rules
     {
         public static readonly List<ItemKind> Items = new(); public static readonly List<Upgrade> Upgrades = new(); public static readonly List<SkinDef> Skins = new(); public static readonly List<ActDef> Acts = new();
         static readonly Dictionary<string, ItemKind> item = new(); static readonly Dictionary<string, Upgrade> up = new();
-        public static ItemKind Item(string id) => item.TryGetValue(id, out var k) ? k : null; public static Upgrade Up(string id) => up.TryGetValue(id, out var k) ? k : null;
+        public static ItemKind Item(string id) => id != null && item.TryGetValue(id, out var k) ? k : null; public static Upgrade Up(string id) => id != null && up.TryGetValue(id, out var k) ? k : null;
 
         static void I(int act, string id, string name, double h, Flavour f, bool cooks = false, bool alive = false, string line = "") { var k = new ItemKind { Id = id, Name = name, Act = act, H = h, Kind = f, Cooks = cooks, Alive = alive, Line = line, Index = Items.Count }; Items.Add(k); item[id] = k; }
         static void U(int act, Branch b, string id, string name, double cost, bool verb, string does, string line = "", string needs = null, string or = null, string model = null) { var u = new Upgrade { Id = id, Name = name, Act = act, Branch = b, Cost = cost, Verb = verb, Does = does, Line = line, Needs = needs, Or = or, Model = model, Index = Upgrades.Count }; Upgrades.Add(u); up[id] = u; }

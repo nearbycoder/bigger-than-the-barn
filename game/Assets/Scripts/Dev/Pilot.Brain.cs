@@ -14,7 +14,7 @@ namespace Bttb
     public sealed partial class Pilot
     {
         bool brain; string doing = ""; float clumsy; Vector2? byHand; string pulse; float pulseT; bool wasSwoop, wasFlap; readonly List<int> seen = new(); readonly Dictionary<int, float> shun = new();
-        int prize = -1; float lookT, tryT, prizeT, denT, denStep, circle, awayT, lastHome, swoopT, okT, choiceT, roarT, best, bestT, noPrizeT, giveT, homeT; int denTry, homeTry; bool swooping, homing; Vector3 awayTo;
+        int prize = -1; float lookT, tryT, prizeT, denT, denStep, circle, awayT, lastHome, swoopT, okT, choiceT, roarT, best, bestT, noPrizeT, giveT, homeT; int denTry, homeTry, taps, untaken; string tapped; bool swooping, homing; Vector3 awayTo;
         static float Dt => Time.deltaTime; static Dragon D => G.Dragon; static float S => Mathf.Max(.05f, G.S);
 
         // ---- steps: play, playto, soak, one button
@@ -56,7 +56,7 @@ namespace Bttb
             if (choiceT <= 0) { choiceT = .8f; if (Press(null)) { doing = "answering"; return; } }
             if (G.Title) { doing = "on the title"; if (Every(ref okT, 1.5f)) G.Story.Begin(); Watchful(); return; }
             if (G.Den.Inside || D.State == Dragon.Mode.Den) { InDen(ref i); Watchful(); return; }
-            denT = 0; denTry = 0; if (G.Story.Busy || !G.Playing) { doing = "in a scene"; if (Every(ref okT, 2)) i.OkDown = true; Watchful(); if (!G.Story.Busy) return; }
+            denT = 0; denTry = 0; if (G.Story.Busy || !G.Playing) { doing = "in a scene: " + G.Story.SceneName; if (Every(ref okT, 2.5f)) i.OkDown = true; if (!G.Playing) { Watchful(); return; } }
             if (G.Sim.D.Act == 6) GiveBack(ref i); else Rob(ref i); Watchful();
         }
         static bool Every(ref float t, float s) { if (t > 0) return false; t = s; return true; }
@@ -65,7 +65,7 @@ namespace Bttb
         void Rob(ref Inp i)
         {
             var P = G.Sim.P; int slots = Mathf.Max(1, P.Slots); bool full = !D.Room, loaded = D.Load.Count > 0; lookT -= Dt; tryT -= Dt; awayT -= Dt; roarT -= Dt;
-            bool errand = G.Sim.ShedReady || Affordable() != null; if (full || loaded && (noPrizeT > 5 || Time.time - lastHome > 100 + 25 * D.Slowness && D.SinceGrab > 6) || homing && (loaded || homeT > 0) || !loaded && errand && Time.time - lastHome > 25) { if (!homing) { homing = true; homeT = 90 * D.Slowness; homeTry = 0; } Home(ref i, errand || G.Sim.ShedReady); return; }
+            if (G.Sim.CanWake && !loaded) { WakeMum(ref i); return; } bool errand = G.Sim.ShedReady || Affordable() != null; if (full || loaded && (noPrizeT > 5 || Time.time - lastHome > 100 + 25 * D.Slowness && D.SinceGrab > 6) || homing && (loaded || homeT > 0) || !loaded && errand && Time.time - lastHome > 25) { if (!homing) { homing = true; homeT = 90 * D.Slowness; homeTry = 0; } Home(ref i, errand || G.Sim.ShedReady); return; }
             homing = false; if (D.State == Dragon.Mode.Swoop) { doing = "swooping"; i.Swoop = true; swooping = true; return; }
             if (swooping) { swooping = false; if (D.SinceGrab > 1 && prize >= 0) { if (++misses > 1) { Shun(prize, 45); misses = 0; } } else misses = 0; prize = -1; }
             if (D.SinceGrab < .5f * D.Slowness && D.SinceGrab >= 0) { doing = "climbing away"; Steer(ref i, D.Pos + Flat(D.Vel).normalized * S * 10 + Vector3.up * S * 5); return; }
@@ -93,9 +93,15 @@ namespace Bttb
                 G.Props.Loot(D.Pos, r, seen); int pick = -1; float top = 0; for (int k = 0; k < seen.Count; k++) { int p = seen[k]; var q = G.Props.KindOf(p); if (q == null || !G.Props.Here(p) || !G.Sim.CanLift(q, .5)) continue; if (shun.TryGetValue(p, out var t)) { if (t > Time.time) continue; shun.Remove(p); } var at = G.Props.MidOf(p); if (new Vector2(at.x, at.z).magnitude > 1900) continue; float v = Value(p) * (p == prize ? 1.3f : 1); if (v > top) { top = v; pick = p; } } if (pick >= 0) return pick;
             } return -1;
         }
+        /// <summary>As big as the mountain: go and say hello.</summary>
+        void WakeMum(ref Inp i)
+        {
+            Vector3 at; if (!G.Story.Goal(out at, out _) || at == default) at = Valley.At("mother").Pos; doing = "waking the mountain"; roarT -= Dt; awayT -= Dt; float d = (at - D.Pos).magnitude; if (d < S * 6 + D.Cruise && Mathf.Abs(Off(at)) < 70) { if (roarT <= 0) { roarT = 4; i.RoarDown = true; } i.Swoop = Mathf.Repeat(Time.time, 3) < 1; i.Fire = Mathf.Repeat(Time.time, 7) > 5; i.Hover = Mathf.Repeat(Time.time, 9) > 6; }
+            if (awayT <= 0 && d < S * 1.5f + D.Cruise * .5f && Mathf.Abs(Off(at)) > 80) { awayT = 2 * D.Slowness; awayTo = D.Pos + Flat(D.Vel).normalized * S * 6 + Vector3.up * S; } Steer(ref i, awayT > 0 ? awayTo : at + Vector3.up * S * .5f);
+        }
         void Wander(ref Inp i)
         {   // go where the game says things are
-            string place = G.Sim.Goal.Place; var p = Valley.At(place); if (p.Id == null) p = Valley.At(G.Sim.D.Act switch { 1 => "farmhouse", 2 => "farmyard", 3 => "town", 4 => "castle", _ => "mother" }); doing = "looking for something to do near " + p.Id; if (G.Sim.P.Roar > 0 && Every(ref okT, 6)) i.RoarDown = true; float r = Mathf.Max(S * 6, p.Radius * .5f); circle += Dt * .25f / D.Slowness; Steer(ref i, p.Pos + new Vector3(Mathf.Cos(circle) * r, S * 5, Mathf.Sin(circle) * r));
+            string place = G.Sim.Goal.Place; var p = Valley.At(place); if (G.Story.Goal(out var there, out _) && there != default) p = new Valley.Place { Id = "the story's goal", Pos = there, Radius = S * 6 }; if (p.Id == null) p = Valley.At(G.Sim.D.Act switch { 1 => "farmhouse", 2 => "farmyard", 3 => "town", 4 => "castle", _ => "mother" }); doing = "looking for something to do near " + p.Id; if (G.Sim.P.Roar > 0 && Every(ref okT, 6)) i.RoarDown = true; float r = Mathf.Max(S * 6, p.Radius * .5f); circle += Dt * .25f / D.Slowness; Steer(ref i, p.Pos + new Vector3(Mathf.Cos(circle) * r, S * 5, Mathf.Sin(circle) * r));
         }
 
         // ---- home
@@ -115,10 +121,16 @@ namespace Bttb
             homing = false; prize = -1; lastHome = Time.time; denT += Dt; denStep -= Dt; if (denStep > 0) return; denStep = .45f; var s = G.Sim; doing = "in the den"; if (denT < .9f) return;
             if (s.ShedReady) { doing = "waiting to shed"; if (denT > 25) { Stuck("the skin is full and nobody asks which skin is next"); var c = s.ShedChoices; if (c.Count > 0) s.Shed(c[s.D.Sheds % c.Count].Id); denT = 1; } return; }
             if (G.Story.Busy && denT < 60) { i.OkDown = true; return; }
-            var u = Affordable(); if (u != null) { doing = "buying " + u.Id; if (!s.Buy(u.Id)) Debug.LogError("PILOT could not buy " + u.Id); miles.Add($"{s.D.PlaySeconds / 60:0.0} {u.Id}"); denT = 1; return; }
-            if (s.D.Style == HoardStyle.None && s.D.Act >= 2 && denT < 8) { s.SetStyle((HoardStyle)(1 + s.D.Pile.Count % 3)); return; }
+            // One press on the real thing first, as a player would; if the press does not reach it, buy it directly and count that (watch: untaken).
+            if (tapped != null) { string id = tapped; tapped = null; if (!s.Has(id)) { untaken++; if (!s.CanBuy(id) || !s.Buy(id)) return; } else taps++; miles.Add($"{s.D.PlaySeconds / 60:0.0} {id}"); denT = 1; return; }
+            var u = Affordable(); if (u != null)
+            {
+                doing = "buying " + u.Id; if (G.Den.WhereIs(u.Id, out var px) && px.x > 0 && px.y > 0 && px.x < Screen.width && px.y < Screen.height) { tapped = u.Id; i.By = Inp.Kind.Pilot; i.Pointer = px; i.PointerDown = i.PointerHeld = true; return; }
+                untaken++; if (!s.Buy(u.Id)) Debug.LogError("PILOT could not buy " + u.Id); miles.Add($"{s.D.PlaySeconds / 60:0.0} {u.Id}"); denT = 1; return;
+            }
+            if (s.D.Style == HoardStyle.None && s.StyleOpen && denT < 8) { s.SetStyle((HoardStyle)(1 + s.D.Pile.Count % 3)); return; }
             if (s.P.Dig && s.DigIn <= 0 && denT < 12) { doing = "digging"; var f = s.Dig(); if (f != null && f.Length > 0) { s.TakeFind(f[denTry++ % f.Length]); return; } }
-            doing = "leaving the den"; if (denT < 6) i.BackDown = true; else if (denT < 9) { i.Flap = true; } else { if (denT > 20) Stuck("the way out of the den does not work"); D.LeaveDen(); }
+            doing = "leaving the den"; if (denT < 6) i.BackDown = true; else if (denT < 9) { i.Flap = Mathf.Repeat(denT, 1) < .5f; } else { if (denT > 20) Stuck("the way out of the den does not work"); D.LeaveDen(); }
         }
 
         // ---- act six: everything goes back

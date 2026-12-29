@@ -4,9 +4,9 @@ priv fn draw(name: str) -> Option<Model> {
     if name == "spoon" { return .Some(spoon()) }; if name == "teacup" { return .Some(teacup()) }; if name == "teapot" { return .Some(teapot()) }; if name == "pan" { return .Some(pan()) }
     if name == "candle" { return .Some(candle()) }; if name == "key" { return .Some(key()) }; if name == "watch" { return .Some(watch()) }; if name == "spectacles" { return .Some(spectacles()) }
     if name == "lantern" { return .Some(lantern()) }; if name == "eggcup" { return .Some(eggcup()) }; if name == "thimble" { return .Some(thimble()) }; if name == "coin" { return .Some(coin()) }
-    if name == "coins" { return .Some(coins()) }; if name == "goblet" { return .Some(goblet()) }; if name == "crown" { return .Some(crown()) }
+    if name == "coins" { return .Some(coins(0u64)) }; if name == "coins_l1" { return .Some(coins(1u64)) }; if name == "coins_l2" { return .Some(coins(2u64)) }; if name == "goblet" { return .Some(goblet()) }; if name == "crown" { return .Some(crown()) }
     .None
 }
-priv fn make(name: str) -> Option<Model> { match draw(name) { .Some { value } => { let m = value; shrink(mut m); .Some(m) }, .None => .None } }
+priv fn make(name: str) -> Option<Model> { match draw(name) { .Some { value } => .Some(shrink(value)), .None => .None } }
 priv const ALL: [str; 15] = ["spoon", "teacup", "teapot", "pan", "candle", "key", "watch", "spectacles", "lantern", "eggcup", "thimble", "coin", "coins", "goblet", "crown"]
 pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

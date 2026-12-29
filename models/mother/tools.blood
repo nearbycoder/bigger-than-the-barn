@@ -19,20 +19,42 @@ pub fn over(a: u32, b: u32) -> u32 {
     let o = 0u32; for s in [0u32, 8u32, 16u32] { let x = ((a >> s) & 255u32).to_f32(); let y = ((b >> s) & 255u32).to_f32(); let z = (y * kb + x * ka * (1.0 - kb)) / k; o = o | (mx(0.0, mn(255.0, z)).to_u32() << s) }
     o | ((k * 255.0).to_u32() << 24u32)
 }
-/// A sawn or split beam: eight-sided with worn corners, bent a little on its way from a to b.
-pub fn beam(a: bloodshot.V3, b: bloodshot.V3, up: bloodshot.V3, w: f32, h: f32, ch: f32, wob: f32, seed: u64, n: u64) -> bloodshot.Mesh3D {
-    let o = mesh(); let d = b.sub(a).unit(); let sx = up.cross(d).unit(); let sy = d.cross(sx).unit(); let x = w * 0.5; let y = h * 0.5
-    let ring = [v(x - ch, -y, 0.0), v(x, -y + ch, 0.0), v(x, y - ch, 0.0), v(x - ch, y, 0.0), v(-x + ch, y, 0.0), v(-x, y - ch, 0.0), v(-x, -y + ch, 0.0), v(-x + ch, -y, 0.0)]
+/// A sawn or split beam: eight-sided with worn corners, bent a little on its way from a to b. l: how far away it is made for (0, 1, 2).
+pub fn beam(l: u32, a: bloodshot.V3, b: bloodshot.V3, up: bloodshot.V3, w: f32, h: f32, ch: f32, wob: f32, seed: u64, n_: u64) -> bloodshot.Mesh3D {
+    let o = mesh(); let d = b.sub(a).unit(); let sx = up.cross(d).unit(); let sy = d.cross(sx).unit(); let x = w * 0.5; let y = h * 0.5; let n = if l == 0u32 { n_ } else { 1u64 }; let far = l == 2u32; let e8 = if far { 4u64 } else { 8u64 }
+    let ring: Vec<bloodshot.V3> = []; if far { for (p, q) in [(x, -y), (x, y), (-x, y), (-x, -y)] { ring.push(v(p, q, 0.0)) } } else { for (p, q) in [(x - ch, -y), (x, -y + ch), (x, y - ch), (x - ch, y), (-x + ch, y), (-x, y - ch), (-x, -y + ch), (-x + ch, -y)] { ring.push(v(p, q, 0.0)) } }
     let pts: Vec<bloodshot.V3> = []
-    for j in 0..(n + 1) { let t = j.to_f32() / n.to_f32(); let e = 4.0 * t * (1.0 - t); let c = a.lerp(b, t).add(sx.mul(wob * e * (rnd(seed * 31 + j) * 2.0 - 1.0))).add(sy.mul(wob * e * (rnd(seed * 37 + j) * 2.0 - 1.0))); for k in 0..8 { let q = 1.0 + 0.10 * (rnd(seed * 41 + j * 8 + k) - 0.5); pts.push(c.add(sx.mul(ring[k].x * q)).add(sy.mul(ring[k].y * q))) } }
-    for j in 0..n { for k in 0..8 { let k2 = (k + 1) % 8; let p0 = pts[j * 8 + k]; let p1 = pts[j * 8 + k2]; let p2 = pts[j * 8 + 8 + k2]; let p3 = pts[j * 8 + 8 + k]; flat3(mut o, p0, p1, p2); flat3(mut o, p0, p2, p3) } }
-    for k in 1..7 { flat3(mut o, pts[0], pts[k + 1], pts[k]); flat3(mut o, pts[n * 8], pts[n * 8 + k], pts[n * 8 + k + 1]) }
+    for j in 0..(n + 1) { let t = j.to_f32() / n.to_f32(); let e = 4.0 * t * (1.0 - t); let c = a.lerp(b, t).add(sx.mul(wob * e * (rnd(seed * 31 + j) * 2.0 - 1.0))).add(sy.mul(wob * e * (rnd(seed * 37 + j) * 2.0 - 1.0))); for k in 0..e8 { let q = 1.0 + 0.10 * (rnd(seed * 41 + j * 8 + k) - 0.5); pts.push(c.add(sx.mul(ring[k].x * q)).add(sy.mul(ring[k].y * q))) } }
+    for j in 0..n { for k in 0..e8 { let k2 = (k + 1) % e8; let p0 = pts[j * e8 + k]; let p1 = pts[j * e8 + k2]; let p2 = pts[j * e8 + e8 + k2]; let p3 = pts[j * e8 + e8 + k]; flat3(mut o, p0, p1, p2); flat3(mut o, p0, p2, p3) } }
+    for k in 1..(e8 - 1) { flat3(mut o, pts[0], pts[k + 1], pts[k]); flat3(mut o, pts[n * e8], pts[n * e8 + k], pts[n * e8 + k + 1]) }
     o.creased_normals(32.0)
 }
-/// One roughly squared stone about its own middle.
-pub fn stone(s: bloodshot.V3, seed: u64, rough: f32) -> bloodshot.Mesh3D {
-    let m = mesh(); box_c(mut m, v(0.0, 0.0, 0.0), s, mn(s.x, mn(s.y, s.z)) * 0.24); let o = wild(seed + 900).mul(40.0); let k = 2.2 / mx(s.x, s.z)
-    bend(m, 40.0, |q| { let w = q.add(o); v(q.x * (1.0 + rough * fuzz(w, k)), q.y * (1.0 + rough * 0.8 * fuzz(w.add(v(3.0, 1.0, 7.0)), k)), q.z * (1.0 + rough * fuzz(w.add(v(9.0, 5.0, 2.0)), k))) })
+/// One roughly squared stone about its own middle: 44 triangles, or 12 from far away.
+pub fn stone(l: u32, s: bloodshot.V3, seed: u64, rough: f32) -> bloodshot.Mesh3D {
+    let m = mesh(); let h = s.mul(0.5); if l > 0u32 { box_c(mut m, v(0.0, 0.0, 0.0), s, 0.0) } else {
+        let c = mn(s.x, mn(s.y, s.z)) * 0.17; let x = h.x; let y = h.y; let z = h.z; let q = [1.0f32, -1.0]
+        for e in q { flat3(mut m, v(x * e, -y + c, (-z + c) * e), v(x * e, y - c, (-z + c) * e), v(x * e, y - c, (z - c) * e)); flat3(mut m, v(x * e, -y + c, (-z + c) * e), v(x * e, y - c, (z - c) * e), v(x * e, -y + c, (z - c) * e)); flat3(mut m, v((-x + c) * e, y * e, -z + c), v((-x + c) * e, y * e, z - c), v((x - c) * e, y * e, z - c)); flat3(mut m, v((-x + c) * e, y * e, -z + c), v((x - c) * e, y * e, z - c), v((x - c) * e, y * e, -z + c)); flat3(mut m, v((-x + c) * e, -y + c, z * e), v((x - c) * e, -y + c, z * e), v((x - c) * e, y - c, z * e)); flat3(mut m, v((-x + c) * e, -y + c, z * e), v((x - c) * e, y - c, z * e), v((-x + c) * e, y - c, z * e)) }
+        for a in q { for b in q { let f = a * b
+            quad_(mut m, v((x - c) * a, y * b, -z + c), v((x - c) * a, y * b, z - c), v(x * a, (y - c) * b, z - c), v(x * a, (y - c) * b, -z + c), f)
+            quad_(mut m, v(-x + c, (y - c) * a, z * b), v(x - c, (y - c) * a, z * b), v(x - c, y * a, (z - c) * b), v(-x + c, y * a, (z - c) * b), f)
+            quad_(mut m, v(x * a, -y + c, (z - c) * b), v(x * a, y - c, (z - c) * b), v((x - c) * a, y - c, z * b), v((x - c) * a, -y + c, z * b), f)
+            for d in q { let g = f * d; let p0 = v(x * a, (y - c) * b, (z - c) * d); let p1 = v((x - c) * a, y * b, (z - c) * d); let p2 = v((x - c) * a, (y - c) * b, z * d); if g > 0.0 { flat3(mut m, p0, p1, p2) } else { flat3(mut m, p0, p2, p1) } } } }
+    }
+    let o = wild(seed + 900).mul(40.0); let k = 2.2 / mx(s.x, s.z)
+    bend(m, 40.0, |q| { let w = q.add(o); v(q.x * (1.0 + 0.5 * rough * fuzz(w, k)), q.y * (1.0 + 0.6 * rough * fuzz(w.add(v(3.0, 1.0, 7.0)), k)), q.z * (1.0 + rough * fuzz(w.add(v(9.0, 5.0, 2.0)), k))) })
+}
+priv fn quad_(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3, f: f32) { if f > 0.0 { flat3(mut m, a, b, c); flat3(mut m, a, c, d) } else { flat3(mut m, a, c, b); flat3(mut m, a, d, c) } }
+/// A nail head: five triangles.
+pub fn nail(mut m: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32) { let x = n.cross(v(0.31, 0.22, 0.93)).unit(); let y = n.cross(x); for k in 0..5 { let a = k.to_f32() * 1.25664; let b = a + 1.25664; flat3(mut m, c.add(n.mul(r * 0.5)), c.add(x.mul(r * cs(a))).add(y.mul(r * sn(a))), c.add(x.mul(r * cs(b))).add(y.mul(r * sn(b)))) } }
+/// A pipe with one ring of faces from point to point.
+pub fn pipe1(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64) { let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { k.push(bloodshot.section3d(pts[i], r[i], r[i])) }; m.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, 1u64) }
+/// A horn along a curve: growth rings with an edge to them, thinner toward the end; `upto` < 1 is a horn that broke.
+pub fn tusk(p: [bloodshot.V3], r0: f32, rings: f32, amp: f32, sides: u64, n: u64, upto: f32) -> bloodshot.Mesh3D {
+    let o = mesh(); let pts: Vec<bloodshot.V3> = []
+    for j in 0..(n + 1) { let w = j.to_f32() / n.to_f32() * upto; let c = along(p, w); let d = along(p, mn(1.0, w + 0.01)).sub(along(p, mx(0.0, w - 0.01))).unit(); let x = v(0.0, 1.0, 0.0).cross(d).unit(); let y = d.cross(x).unit(); let s = w * rings; let fr = s - std.f32.floor(s); let r = r0 * std.f32.pow(mx(0.0, 1.0 - w * 0.985), 0.80) * (1.0 + amp * (0.5 - fr))
+        for k in 0..sides { let a = k.to_f32() * 6.28318 / sides.to_f32(); let e = c.add(x.mul(r * cs(a))).add(y.mul(r * sn(a) * 0.9)); let g = 1.0 + 0.07 * fuzz(e, 2.2 / r0); let q = c.add(e.sub(c).mul(g)); pts.push(if j == n && upto < 0.99 { q.add(d.mul(r0 * 0.7 * (rnd(k * 3 + 7) - 0.6))) } else { q }) } }
+    for j in 0..n { for k in 0..sides { let k2 = (k + 1) % sides; flat3(mut o, pts[j * sides + k], pts[j * sides + k2], pts[j * sides + sides + k2]); flat3(mut o, pts[j * sides + k], pts[j * sides + sides + k2], pts[j * sides + sides + k]) } }
+    let c = along(p, upto); for k in 0..sides { flat3(mut o, c, pts[n * sides + k], pts[n * sides + (k + 1) % sides]) }; o.creased_normals(42.0)
 }
 /// Long grass round a foot of something.
 pub fn tufts(mut o: bloodshot.Mesh3D, c: bloodshot.V3, rx: f32, rz: f32, n: u64, h: f32, seed: u64) {

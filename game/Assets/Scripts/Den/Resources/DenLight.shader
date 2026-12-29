@@ -18,6 +18,7 @@ Shader "Bttb/DenLight"
             #pragma vertex V
             #pragma fragment F
             #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             float4 _DenL[4]; // xyz place, w range
             float4 _DenC[4]; // linear colour

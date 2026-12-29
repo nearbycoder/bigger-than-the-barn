@@ -12,7 +12,7 @@ namespace Bttb
     {
         public enum Mood { Fly, Tumble, Stand, Walk, Sit, Sleep, Eat, Look }
         // what it is told
-        public float S = 1, Speed, Flap, Tuck, Brake, Bank, Reach, Hold, WalkSpeed; public Mood Do = Mood.Fly; public bool Fire, Skim, Boost, Calm;
+        public float S = 1, Speed, Flap, Tuck, Brake, Bank, Reach, Hold, WalkSpeed; public Mood Do = Mood.Fly; public const float Stand = .155f; float under; public bool Fire, Skim, Boost, Calm;
         /// <summary>Direction to what it looks at, in the dragon's own space, and how much it wants to.</summary>
         public Vector3 LookDir = Vector3.forward; public float LookK;
         /// <summary>Turned this step (degrees: pitch, yaw) and pushed (body lengths per second squared), in its own space.</summary>
@@ -26,7 +26,7 @@ namespace Bttb
         readonly float[] cur = new float[D], vel = new float[D], to = new float[D], ex = new float[D]; static readonly float[] rate = Rates();
         static float[] Rates() { var r = new float[D]; for (int i = 0; i < D; i++) r[i] = 8; for (int i = NeckP; i <= HeadR; i++) r[i] = 11; for (int i = T0P; i <= T2Y; i++) r[i] = 6; r[FoldR] = r[FoldL] = 12; r[Sweep] = r[Twist] = r[Spread] = 12; r[Amp] = 9; r[JawO] = r[Lid] = 26; r[Ear] = r[EarUp] = 15; r[WReach] = 15; r[WHold] = 20; r[EyeY] = r[EyeP] = 34; r[Plant] = 7; r[BreathK] = 2; return r; }
         readonly float[] tailY = new float[Tails], tailP = new float[Tails], tailYv = new float[Tails], tailPv = new float[Tails]; readonly Vector3[] legEx = new Vector3[4]; readonly float[] legPitch = new float[4];
-        float t, phase, breath, walk, blinkAt = 1.5f, blink = -1, blinkLag, blink2, lookAt, sacAt, sacY, sacP, earAt = 2, earKick, earKickV, wagK, fidgetAt = 5, act = -1, actLen; int actKind = -1; uint seed = 7; bool first = true;
+        public float Age => Mathf.Max(0, age); float t, phase, breath, walk, blinkAt = 1.5f, blink = -1, blinkLag, blink2, lookAt, sacAt, sacY, sacP, earAt = 2, earKick, earKickV, wagK, fidgetAt = 5, act = -1, actLen; int actKind = -1; uint seed = 7; bool first = true;
         float roar = -1, chomp = -1, shake = -1, hic = -1, wriggle = -1, flap1 = -1, wink; int blinkSide;
         float headK = 1, eyeK = 1, neckL = 1, neckK = 1, fat = 1, tailL = 1, tailK = 1, wingK = 1, hornK = 1, jawK = 1, legK = 1, age = -1;
         // the shape of each act, sampled in Solve
@@ -38,7 +38,7 @@ namespace Bttb
         static float Bump(float x, float a, float b, float c, float d) => Sm(a, b, x) * (1 - Sm(c, d, x));
         static float Sin(float x) => Mathf.Sin(x); static float Exp(float x) => Mathf.Exp(x);
 
-        public void Roar() { if (roar < 0) roar = 0; } public void Chomp() { chomp = 0; } public void Blink() { if (blink < 0) { blink = 0; blinkLag = Rnd(.02f, .07f); } } public void Wink() { wink = .5f; blinkSide = Rnd() > .5f ? 1 : 0; } public void Shake() { shake = 0; } public void Hiccup() { hic = 0; } public void Wriggle() { wriggle = 0; } public void FlapOnce() { flap1 = 0; }
+        public void Roar() { if (roar < 0) roar = 0; } public void Chomp() { chomp = 0; } public void Blink() { if (blink < 0) { blink = 0; blinkLag = Rnd(.02f, .07f); } } public void Wink() { wink = .5f; blinkSide = Rnd() > .5f ? 1 : 0; } public void Shake() { shake = 0; } public void Hiccup() { hic = 0; } public void Wriggle() { wriggle = 0; } public void FlapOnce() { flap1 = 0; } public void Bounce(float k) { vel[Lift] -= .55f * k; vel[Pitch] += 60 * k; vel[NeckP] += 160 * k; }
         public void Stretch() => Act(0, 3.2f); public void Yawn() => Act(1, 2.2f); public void Scratch() => Act(2, 2.2f); public void Preen() => Act(3, 3f); public void Shuffle() => Act(4, 1.1f);
         void Act(int k, float len) { actKind = k; act = 0; actLen = len; }
         public bool Busy => roar >= 0 || shake >= 0 || act >= 0;
@@ -70,7 +70,7 @@ namespace Bttb
             float sway = Sin(t * 1.3f * quick), slow = Sin(t * .61f * quick + 1.3f);
             if (air)
             {
-                float glide = 1 - Flap, fast = Speed; to[Amp] = Flap * (Boost ? 1.12f : 1) * (1 - .9f * Tuck); to[Pitch] = -10 * (1 - fast) * (1 - Tuck) - 34 * Brake - 3 * Flap; to[Arch] = -8 * Brake + 3 * fast; to[Roll] = -Bank;
+                float glide = 1 - Flap, fast = Speed; to[Amp] = Flap * (Boost ? 1.12f : 1) * (1 - .9f * Tuck); to[Pitch] = -10 * (1 - fast) * (1 - Tuck) - 34 * Brake - 3 * Flap; to[Arch] = -8 * Brake + 3 * fast; float Bank = Mathf.Clamp(this.Bank, -72, 72) * (1 - Sm(75, 110, Mathf.Abs(this.Bank)));
                 to[FoldR] = to[FoldL] = .05f + .09f * fast * glide + .66f * Tuck; to[FoldR] += Mathf.Clamp(Bank * .0022f, -.02f, .12f); to[FoldL] += Mathf.Clamp(-Bank * .0022f, -.02f, .12f);
                 to[Dihed] = 7 + 5 * glide - 10 * Tuck + 16 * Brake - 3 * fast; to[Sweep] = 5 * fast * glide + 6 * Tuck - 20 * Brake; to[Twist] = -3 - 30 * Brake + 3 * fast; to[Spread] = 3 * glide + 12 * Brake - 16 * Tuck; if (Skim) { to[Dihed] += 5; to[Spread] += 4; }
                 to[NeckP] = 12 * fast + 14 * Tuck - 12 * Brake - 8 * (1 - fast); to[HeadP] = 2 - 5 * Tuck + 10 * Brake; to[HeadR] = -Bank * .16f; to[HeadY] = Mathf.Clamp(Bank * .42f, -32, 32); to[NeckY] = Bank * .14f;
@@ -86,10 +86,10 @@ namespace Bttb
                 case Mood.Sit:
                     to[Lift] = .108f; to[Pitch] = -42; to[Arch] = -17; to[HX] = .088f; to[HZ] = .012f; to[HY] = .022f; to[FX] = .036f; to[FZ] = .112f; to[FY] = .029f; to[NeckP] = 20; to[HeadP] = 5; to[T0P] = 66; to[T1P] = 6; to[T2P] = 0; to[T0Y] = 26; to[T1Y] = 92 + 3 * slow; to[T2Y] = 84 + 22 * Mathf.Max(0, Sin(t * .9f * quick)) * Mathf.Max(0, slow); to[Fwd] = -.02f; to[Dihed] = -14; break;
                 case Mood.Sleep:
-                    to[Lift] = .066f; to[Pitch] = 0; to[Roll] = -7; to[Bend] = 62; to[Arch] = 2; to[NeckP] = 60; to[NeckY] = -96; to[HeadY] = -158; to[HeadP] = 8; to[HeadR] = 9; to[T0P] = -4; to[T1P] = 0; to[T2P] = 6; to[T0Y] = 78; to[T1Y] = 88; to[T2Y] = 74; to[HX] = .078f; to[HY] = .020f; to[HZ] = -.02f; to[FX] = .046f; to[FY] = .020f; to[FZ] = .115f; to[Curl] = 22; to[Lid] = 1; to[Ear] = 34; to[EarUp] = -12; to[Dihed] = -20; to[BreathK] = 2.4f; to[Yaw] = 20; break;
+                    to[Lift] = .066f; to[Pitch] = 0; to[Roll] = -7; to[Bend] = 62; to[Arch] = 2; to[NeckP] = 60; to[NeckY] = -96; to[HeadY] = -158; to[HeadP] = 8; to[HeadR] = 9; to[T0P] = -4; to[T1P] = 0; to[T2P] = 6; to[T0Y] = 78; to[T1Y] = 88; to[T2Y] = 74; to[HX] = .078f; to[HY] = .020f; to[HZ] = -.02f; to[FX] = .046f; to[FY] = .020f; to[FZ] = .115f; to[Curl] = 22; to[Lid] = 1; to[Ear] = 34; to[EarUp] = -12; to[Dihed] = -34; to[BreathK] = 2.4f; to[Yaw] = 20; break;
                 default:
                     to[Lift] = .153f; to[Pitch] = -5; to[Arch] = 3; to[NeckP] = -20 - 3 * slow; to[HeadP] = 5 + 2 * slow; to[T0P] = -17; to[T1P] = 6 + 3 * slow; to[T2P] = 30; to[T1Y] = 9 * sway; to[T2Y] = 15 * Sin(t * 1.3f * quick - .9f);
-                    if (Do == Mood.Eat) { float chew = Sin(t * 9 * quick); to[NeckP] = 78; to[HeadP] = 52 + 5 * chew; to[Pitch] = 5; to[JawO] = 11 + 10 * chew; to[HeadR] = 9 * Sin(t * 2.3f * quick); to[T0P] = 4; to[T2P] = 40; to[T2Y] = 30 * Sin(t * 4 * quick); }
+                    if (Do == Mood.Eat) { float chew = Sin(t * 9 * quick); to[NeckP] = 66; to[HeadP] = 44 + 5 * chew; to[Pitch] = 5; to[JawO] = 11 + 10 * chew; to[HeadR] = 9 * Sin(t * 2.3f * quick); to[T0P] = 4; to[T2P] = 40; to[T2Y] = 30 * Sin(t * 4 * quick); }
                     if (Do == Mood.Look) { to[HeadR] = 13 * Sm(-.2f, .3f, Sin(t * .7f * quick)); to[NeckP] = -30; to[EarUp] = 14; to[Ear] = -16; to[Lid] = -.04f; }
                     if (Do == Mood.Walk) { float k = Mathf.Clamp01(WalkSpeed * 2); to[NeckP] = -12 + 3 * Sin(walk * 12.566f); to[Lift] = .150f; to[T1Y] = 14 * Sin(walk * 6.283f); to[T2Y] = 20 * Sin(walk * 6.283f - 1); to[Bend] = 5 * k * Sin(walk * 6.283f); to[Roll] = 3 * k * Sin(walk * 6.283f); }
                     break;
@@ -159,19 +159,19 @@ namespace Bttb
         void Solve()
         {
             var c = cur; float amp = Mathf.Max(0, c[Amp]), th = phase * 6.2832f, beat = Mathf.Cos(th), beatS = Sin(th), plant = Mathf.Clamp01(c[Plant]), br = Breath * c[BreathK]; float jit = shakeK * 24;
-            var root = Quaternion.Euler(c[Pitch] - amp * 2.2f * beatS * (1 - plant), c[Yaw], c[Roll] + jit * Sin(rollWave)); var at = new Vector3(0, c[Lift] + amp * .020f * -Mathf.Cos(th - .9f) * (1 - plant) + (plant > .5f ? .0012f * br : 0), c[Fwd]);
+            var root = Quaternion.Euler(c[Pitch] - amp * 2.2f * beatS * (1 - plant), c[Yaw], c[Roll] - (Do <= Mood.Tumble ? Bank : 0) + jit * Sin(rollWave)); under = plant * Stand / Norm; float barrel = Sm(62, 105, Mathf.Abs(Bank)); var at = new Vector3(0, c[Lift] - under + amp * .020f * -Mathf.Cos(th - .9f) * (1 - plant) + (plant > .5f ? .0012f * br : 0), c[Fwd]);
             if (Do == Mood.Walk) at.y += .004f * Sin(walk * 12.566f);
             Q[Chest] = root; P[Chest] = at + root * Rest[Chest]; Join(Waist, X(c[Arch] * .5f + amp * 2 * beatS) * Y(c[Bend] * .5f) * Z(-jit * .35f * Sin(rollWave)), 1); Join(Pelvis, X(c[Arch] * .5f + amp * 1.5f * beatS) * Y(c[Bend] * .5f) * Z(-jit * .7f * Sin(rollWave - .5f)), 1);
             float swell = 1 + .013f * br; K[Chest] = new Vector3(Mathf.Lerp(1, fat, .35f) * swell, Mathf.Lerp(1, fat, .35f) * (1 + .009f * br), 1); K[Waist] = new Vector3(fat * (1 + .02f * br), fat * (1 + .016f * br), 1); K[Pelvis] = new Vector3(Mathf.Lerp(1, fat, .8f), Mathf.Lerp(1, fat, .7f), 1);
             // neck and head: the head keeps level whatever the body does
-            var head = Quaternion.Euler(c[HeadP], c[HeadY], c[HeadR] + jit * 1.5f * Sin(rollWave + 1.1f)); var tilt = Quaternion.Slerp(Quaternion.identity, root, .16f); head = tilt * head; if (Asleep > 0) head = Quaternion.Slerp(head, Quaternion.Euler(c[HeadP], c[HeadY] + c[Yaw], c[HeadR]), Asleep);
+            var head = Quaternion.Euler(c[HeadP], c[HeadY], c[HeadR] + jit * 1.5f * Sin(rollWave + 1.1f)); var tilt = Quaternion.Slerp(Quaternion.identity, root, Mathf.Lerp(.16f, 1, barrel)); head = tilt * head; if (Asleep > 0) head = Quaternion.Slerp(head, Quaternion.Euler(c[HeadP], c[HeadY] + c[Yaw], c[HeadR]), Asleep);
             for (int i = 0; i < 3; i++) { int j = Neck0 + i; float f = i == 0 ? .28f : .36f; Join(j, X(c[NeckP] * f) * Y(c[NeckY] * f), i == 0 ? 1 : neckL); Q[j] = Quaternion.Slerp(Q[j], head, i == 0 ? .08f : i == 1 ? .24f : .46f); float nk = Mathf.Lerp(1, neckK, i * .5f) * (i == 2 ? Mathf.Lerp(1, headK, .30f) : i == 1 ? Mathf.Lerp(1, headK, .12f) : 1); K[j] = new Vector3(nk, nk, nk); }
             P[Head] = P[Neck2] + Q[Neck2] * ((Rest[Head] - Rest[Neck2]) * neckL); Q[Head] = head; var hk = new Vector3(headK, headK, headK); K[Head] = hk;
             Join(Jaw, X(Mathf.Clamp(c[JawO], 0, 54)), headK); K[Jaw] = hk * jawK;
             float shut = Mathf.Clamp(c[Lid], -.12f, 1); static float bl(float x) => x < 0 ? 0 : x < .07f ? x / .07f : x < .11f ? 1 : Mathf.Max(0, 1 - (x - .11f) / .13f); float b0 = blink < 0 ? 0 : bl(blink), b1 = blink < 0 ? 0 : bl(blink - blinkLag), wk = Bump(wink, 0, .1f, .4f, .5f);
             for (int s = 0; s < 2; s++)
             {
-                bool left = s == 0; float o = Mathf.Max(shut * (1 + (left ? .03f : -.03f) * Sin(t * .37f)), Mathf.Max(left ? b0 : b1, blinkSide == s ? wk : 0)); Join(EyeL + s, Quaternion.Euler(c[EyeP], c[EyeY], 0), headK); Join(LidL + s, Quaternion.AngleAxis(Mathf.Clamp(o, -.12f, 1) * 88, left ? new Vector3(.8118f, -.1697f, .5576f) : new Vector3(.8118f, .1697f, -.5576f)), headK); K[EyeL + s] = hk * eyeK; K[LidL + s] = hk * (eyeK * 1.008f);
+                bool left = s == 0; float o = Mathf.Max(shut * (1 + (left ? .03f : -.03f) * Sin(t * .37f)), Mathf.Max(left ? b0 : b1, blinkSide == s ? wk : 0)); Join(EyeL + s, Quaternion.Euler(c[EyeP], c[EyeY], 0), headK); Join(LidL + s, Quaternion.AngleAxis(Mathf.Clamp(o, -.12f, 1) * 88, left ? new Vector3(.8118f, -.1697f, .5576f) : new Vector3(.8118f, .1697f, -.5576f)), headK); K[EyeL + s] = hk * eyeK; K[LidL + s] = hk * (eyeK * 1.008f); Join(SocketL + s, Quaternion.identity, headK); K[SocketL + s] = hk * eyeK;
                 float kick = (left ? earKick : -earKick * .35f), flop = jit * 1.4f * Sin(rollWave * 1.0f - .8f + s * 1.2f) + amp * 5 * Sin(th - 1.4f) * (1 - plant); Join(EarL + s, Mir(Quaternion.Euler(0, c[Ear] + kick, c[EarUp] + flop), left), headK); K[EarL + s] = hk * Mathf.Lerp(1.18f, .92f, age); Join(HornL + s, Quaternion.identity, headK); K[HornL + s] = hk * hornK;
             }
             // tail
@@ -192,7 +192,7 @@ namespace Bttb
             // each part of the wing does what the one before it did, a little later and a little more
             float e0 = A * (Mathf.Cos(th) + .10f), e1 = A * 1.10f * Mathf.Cos(th - .52f), e2 = A * 1.34f * Mathf.Cos(th - 1.02f), e3 = A * 1.62f * Mathf.Cos(th - 1.50f); fold = Mathf.Clamp01(fold + amp * .30f * up * open); float side = left ? -1 : 1;
             float still = (1 - Mathf.Clamp01(amp * 1.5f)) * open * (1 - plant), tr = still * Mathf.Clamp01(Speed * 1.3f + .2f) * (1.1f * Sin(t * 17 + b) + .8f * Sin(t * 27.3f + b * 2.1f)) * Mathf.Lerp(1, .35f, age), corr = still * 3.2f * Sin(t * 1.9f + (left ? 2.2f : 0));
-            float f = fold, dih = c[Dihed] + corr, jit = shakeK * 16 * Sin(rollWave - .7f + (left ? 0 : .5f)), bankTwist = Mathf.Clamp(Bank, -50, 50) * .10f * side * open; float sw = c[Sweep] - 11 * amp * Sin(th) * open, sp = c[Spread] + amp * (7 * dn - 9 * up);
+            float f = fold, dih = c[Dihed] + corr, jit = shakeK * 16 * Sin(rollWave - .7f + (left ? 0 : .5f)), bankTwist = Mathf.Clamp(Bank, -50, 50) * .10f * side * open; float curl = side * c[Bend] * .62f * f * plant, sw = c[Sweep] + curl - 11 * amp * Sin(th) * open, sp = c[Spread] + amp * (7 * dn - 9 * up);
             Q[b] = Q[Chest] * Mir(Z(dih + e0 + jit) * Y(sw + 61 * f) * X(c[Twist] + bankTwist + amp * (13 * dn - 15 * up) - 16 * f), left); P[b] = P[Chest] + Q[Chest] * (Rest[b] - Rest[Chest]); float w = wingK;
             Join(b + 1, Mir(Z((e1 - e0) + 6 * open * (1 - amp) + 5 * f) * Y(-124 * f - 3), left), w); Join(b + 2, Mir(Z((e2 - e1) + tr * .6f - 7 * open * (1 - amp) - 8 * f) * Y(100 * f + 3), left), w); float tip = e3 - e2 + tr + dn * amp * 5;
             Join(b + 3, Mir(Z(tip * .55f) * Y(44 * f - sp * .8f), left), w); Join(b + 4, Mir(Z(tip * .9f + 3 * f) * Y(5 * f), left), w); Join(b + 5, Mir(Z(tip * .40f - 1.5f * f) * Y(17 * f - sp * .1f), left), w); Join(b + 6, Mir(Z(tip * .75f) * Y(3 * f), left), w); Join(b + 7, Mir(Z(tip * .22f - 3 * f) * Y(-9 * f + sp * .5f), left), w); Join(b + 8, Mir(Z(tip * .55f) * Y(1 * f), left), w); var k = new Vector3(w, w, w); K[b] = Vector3.Lerp(Vector3.one, k, .7f); for (int i = 1; i < 9; i++) K[b + i] = k;
@@ -205,7 +205,7 @@ namespace Bttb
             var fl = tuck[k] * u + reach[k] * r + hold[k] * h + hang[k] * g; float fa = tuckA[k] * u + reachA[k] * r + holdA[k] * h + hangA[k] * g; float dang = (1 - plant) * (g + .25f * u); fl.y += dang * .006f * Sin(t * 3.1f + l); fl.z += dang * .010f * Sin(t * 2.3f + l * 1.7f) - c[Amp] * .004f * Sin(phase * 6.2832f - .6f);
             var bq = Q[par]; var hip = P[par] + bq * Mir(Rest[left ? b - 4 : b] - Rest[par], left); var tf = P[par] + bq * (Mir(fl, left) - Rest[par]); var gt = new Vector3(front ? c[FX] : c[HX], front ? c[FY] : c[HY], front ? c[FZ] : c[HZ]); float fp = legPitch[l];
             if (Do == Mood.Walk) { float q = walk + (l == 0 ? .5f : l == 1 ? 0 : l == 2 ? .75f : .25f); q -= Mathf.Floor(q); const float st = .62f; float amt = Mathf.Clamp01(Mathf.Abs(WalkSpeed) * 9); if (q < st) gt.z += .5f * .143f * amt * (1 - 2 * q / st); else { float v = (q - st) / (1 - st); gt.z += .5f * .143f * amt * (-Mathf.Cos(v * 3.1416f)); gt.y += .026f * amt * Sin(v * 3.1416f); fp += 34 * amt * Sin(v * 3.1416f) * (v < .5f ? 1 : -.3f); } }
-            gt = yaw * Mir(gt + legEx[l], left); if (gt.y < .018f) gt.y = .018f; var goal = Vector3.Lerp(tf, gt, plant); var a0 = Rest[b]; var a1 = Rest[b + 1]; var a2 = Rest[b + 2]; float L1 = (a1 - a0).magnitude, L2 = (a2 - a1).magnitude; var d = goal - hip; float dist = Mathf.Max(1e-4f, d.magnitude), far = Mathf.Clamp(dist, Mathf.Abs(L1 - L2) + .012f, (L1 + L2) * .996f); var dir = d / dist;
+            gt = yaw * Mir(gt + legEx[l], left); if (gt.y < .018f) gt.y = .018f; gt.y -= under; var goal = Vector3.Lerp(tf, gt, plant); var a0 = Rest[b]; var a1 = Rest[b + 1]; var a2 = Rest[b + 2]; float L1 = (a1 - a0).magnitude, L2 = (a2 - a1).magnitude; var d = goal - hip; float dist = Mathf.Max(1e-4f, d.magnitude), far = Mathf.Clamp(dist, Mathf.Abs(L1 - L2) + .012f, (L1 + L2) * .996f); var dir = d / dist;
             var pole = Vector3.Slerp(bq * (front ? new Vector3(left ? -.35f : .35f, 0, -1) : new Vector3(left ? -.3f : .3f, .15f, 1)), yaw * (front ? new Vector3(left ? -.25f : .25f, 0, -1) : new Vector3(left ? -.42f : .42f, .2f, 1)), plant); pole -= dir * Vector3.Dot(pole, dir); if (pole.sqrMagnitude < 1e-6f) pole = bq * Vector3.up; pole.Normalize(); float x = (L1 * L1 - L2 * L2 + far * far) / (2 * far), hgt = Mathf.Sqrt(Mathf.Max(0, L1 * L1 - x * x)); var knee = hip + dir * x + pole * hgt; var end = hip + dir * far; if (far < dist && plant > .5f) end = Vector3.Lerp(end, goal, .5f); // a planted foot is allowed to stretch the leg a little
             var n = Vector3.Cross(dir, pole); var rd = (a2 - a0).normalized; var rp = (a1 - a0) - rd * Vector3.Dot(a1 - a0, rd); var rn = Vector3.Cross(rd, rp.normalized);
             Q[b] = Quaternion.LookRotation(knee - hip, n) * Quaternion.Inverse(Quaternion.LookRotation(a1 - a0, rn)); Q[b + 1] = Quaternion.LookRotation(end - knee, n) * Quaternion.Inverse(Quaternion.LookRotation(a2 - a1, rn)); P[b] = hip; P[b + 1] = knee; P[b + 2] = end; var toeOut = Y(left ? -8 : 8);

@@ -51,7 +51,7 @@ namespace Bttb
         Color Vary(Color c, float by) { float k = 1 + R(-by, by); return new Color(c.r * k * (1 + R(-by, by) * .4f), c.g * k, c.b * k * (1 + R(-by, by) * .4f), c.a); }
 
         // ---- colours (linear)
-        static readonly Color Dust = Lin(0xC9B08A, .5f), Earth = Lin(0x8A6C4C, .55f), Smoke = Lin(0x6E6862, .5f), Steam = Lin(0xF2F0EC, .4f), Stone = Lin(0xB9AFA0, .6f), Water = Lin(0xE9F4F6, .8f), Gold = Lin(0xFFD27A), Warm = Lin(0xFFB765), Leafy = Lin(0x7DA63C), LeafGold = Lin(0xD9A02E), Grassy = Lin(0x93B048), Straw = Lin(0xE3C168), White = Color.white, Cream = Lin(0xF7EFDC), Pollen = Lin(0xFFE39A);
+        static readonly Color Dust = Lin(0xC9B08A, .5f), Earth = Lin(0x8A6C4C, .55f), Smoke = Lin(0x6E6862, .5f), Steam = Lin(0xF2F0EC, .4f), Stone = Lin(0xB9AFA0, .6f), Water = Lin(0xE9F4F6, .8f), Gold = Lin(0xFFD27A), Warm = Lin(0xFFB765), Leafy = Lin(0x6C9438), LeafGold = Lin(0xCF962C), Grassy = Lin(0x84A03E), Straw = Lin(0xE3C168), White = Color.white, Cream = Lin(0xF7EFDC), Pollen = Lin(0xFFE39A);
 
         void Awake()
         {
@@ -78,7 +78,7 @@ namespace Bttb
             if (!ready || G.Sim == null) return; float dt = G.Paused ? 0 : Mathf.Clamp(Time.deltaTime, 0, .05f); frame++; if (float.IsNaN(dt)) dt = 0;
             Cap = Caps[Mathf.Clamp(Look.Tier, 0, 3)]; q = Look.Tier switch { <= 0 => .34f, 1 => .6f, 2 => 1, _ => 1.5f } * (Calm ? .6f : 1); S = Mathf.Clamp(G.S, .05f, 2000); shown += dt;
             cam = G.Cam && G.Cam.C ? G.Cam.C : Camera.main; if (!cam) return; var ct = cam.transform; eye = ct.position; right = ct.right; up = ct.up; fwd = ct.forward; near = cam.nearClipPlane; tanY = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * 1.35f; tanX = tanY * Mathf.Max(.4f, cam.aspect); if (float.IsNaN(eye.x)) return;
-            Vector4 w = Shader.GetGlobalVector(IdWind), sd = Shader.GetGlobalVector(IdSun), wa = Shader.GetGlobalVector(IdWater); var wd = new Vector3(w.x, 0, w.y); if (wd.sqrMagnitude < .01f) wd = new Vector3(.8f, 0, .6f); wind = wd.normalized * ((.35f + Mathf.Clamp(w.z, 0, 3) * .65f) * (float)Sim.SpeedOf(S) * .1f); if (sd.sqrMagnitude > .1f) sunDir = sd; day = Mathf.Clamp01(sunDir.y * 6 + .35f); wet = Mathf.Clamp01(Mathf.Max(Rain, (wa.w - .35f) * 1.8f));
+            Vector4 w = Shader.GetGlobalVector(IdWind), sd = Shader.GetGlobalVector(IdSun), wa = Shader.GetGlobalVector(IdWater); var wd = new Vector3(w.x, 0, w.y); if (wd.sqrMagnitude < .01f) wd = new Vector3(.8f, 0, .6f); wind = wd.normalized * ((.35f + Mathf.Clamp(w.z, 0, 3) * .65f) * (float)Sim.SpeedOf(S) * .1f); if (sd.sqrMagnitude > .1f) sunDir = sd; day = 1 - Look.Night; wet = Mathf.Clamp01(Mathf.Max(Rain, (wa.w - .35f) * 1.8f));
             if (G.Dragon) { var p = G.Dragon.Pos; dStep = dHas ? p - dPos : Vector3.zero; if (dStep.sqrMagnitude > S * S * 64) dStep = Vector3.zero; dPos = p; dHas = true; dVel = G.Dragon.Vel; if (float.IsNaN(dVel.x)) dVel = Vector3.zero; }
             if (dt > 0) { urgent = false; StepAir(dt); Step(dt); StepSolid(dt); }
             quads = 0; DrawAir(dt); DrawBits(); DrawFields(); Flush(); DrawSolid();

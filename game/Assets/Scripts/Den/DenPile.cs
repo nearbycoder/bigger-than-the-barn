@@ -12,9 +12,10 @@ namespace Bttb
     /// </summary>
     public sealed class DenPile
     {
-        public Matrix4x4 To = Matrix4x4.identity, Back = Matrix4x4.identity; public float Scale = 1; public Vector3 Mid = new(0, 0, -.9f);
+        public Matrix4x4 To = Matrix4x4.identity, Back = Matrix4x4.identity; public float Scale = 1; public Vector3 Mid = new(0, 0, -.2f);
         /// <summary>0 a handful .. 1 the bowl is full and spilling out of the mouth.</summary>
-        public float Fill, FillTo; float R = 1, Rz = 1, H = .2f, dentR, dentY = 99; public bool Busy => bodies.Count > 0 || Mathf.Abs(Fill - FillTo) > .002f;
+        public float Fill, FillTo; /// <summary>What the top would be without a dragon on it.</summary>
+        public float Peak => H; float R = 1, Rz = 1, H = .2f, dentR, dentY = 99, few; int fewWas = -1; public bool Busy => bodies.Count > 0 || Mathf.Abs(Fill - FillTo) > .002f;
         sealed class Thing { public Model M; public float Size, K, A, Rad, Yaw; public Quaternion Tilt; public bool Alive, Big; public float Born = -99; public int Lod; }
         sealed class Body { public Transform View; public Thing T; public int Slot, Hits; public Vector3 P, V, W; public Quaternion Q; public float K0, Age, Rest = -1; public Vector3 P0; public Quaternion Q0; public bool Quiet; }
         sealed class Group { public Mesh Mesh; public Matrix4x4[] M = new Matrix4x4[16]; public int N; public void Add(in Matrix4x4 m) { if (N == M.Length) Array.Resize(ref M, N * 2); M[N++] = m; } }
@@ -27,13 +28,14 @@ namespace Bttb
         // ---- shape
         public void Shape(float fill, float dent, float dentTop)
         {
-            Fill = fill; float f = Mathf.Clamp01(fill); R = Mathf.Lerp(.85f, 3.9f, Mathf.Pow(f, .8f)); Rz = R * Mathf.Lerp(.86f, 1.02f, f); H = Mathf.Lerp(.16f, 2.05f, Mathf.Pow(f, .95f)); if (Mathf.Abs(dent - dentR) > .01f || Mathf.Abs(dentTop - dentY) > .01f) dirty = true; dentR = dent; dentY = dentTop;
+            few = Mathf.Clamp01((things.Count - 3) / 14f);
+            Fill = fill; float f = Mathf.Clamp01(fill); R = Mathf.Lerp(.85f, 3.9f, Mathf.Pow(f, .8f)); Rz = R * Mathf.Lerp(.86f, 1.02f, f); H = Mathf.Lerp(.16f, 2.05f, Mathf.Pow(f, .95f)) * few; if (Mathf.Abs(dent - dentR) > .02f || Mathf.Abs(dentTop - dentY) > .02f) { if (dentTop < H + .2f || dentY < H + .2f) dirty = true; dentR = dent; dentY = dentTop; }
         }
         /// <summary>Height of the heap (or the sand) at a place on the floor.</summary>
         public float At(float x, float z)
         {
-            float dx = (x - Mid.x) / R, dz = z - Mid.z; dz /= dz > 0 ? Rz * (1 + .38f * Mathf.Clamp01(Fill * 1.6f - .6f) * Mathf.Exp(-dx * dx * 5)) : Mathf.Min(Rz, 3.2f); float r = Mathf.Sqrt(dx * dx + dz * dz), bowl = -.12f * Mathf.Clamp01(1 - (x * x + z * z) / 7); if (r >= 1) return Mathf.Max(bowl, -.12f);
-            float y = H * Mathf.Pow(1 - Mathf.Pow(r, 1.55f), 1.2f); y *= 1 + .13f * Mathf.Sin(x * 2.3f + 1) * Mathf.Sin(z * 2.9f) * Mathf.Clamp01(r * 2.5f); if (dentR > 0) { float q = Mathf.Sqrt((x - Mid.x) * (x - Mid.x) + (z - Mid.z) * (z - Mid.z)) / dentR; if (q < 1.35f) { float k = Mathf.SmoothStep(1, 0, Mathf.InverseLerp(.75f, 1.35f, q)); y = Mathf.Lerp(y, Mathf.Min(y, dentY), k); } } return Mathf.Max(y + bowl, bowl);
+            float dx = (x - Mid.x) / R, dz = z - Mid.z; dz /= dz > 0 ? Rz * (1 + .38f * Mathf.Clamp01(Fill * 1.6f - .6f) * Mathf.Exp(-dx * dx * 5)) : Mathf.Min(Rz, 3.1f); float r = Mathf.Sqrt(dx * dx + dz * dz), k2 = Mathf.Min(1, (x * x + (z - .4f) * (z - .4f) * 1.1f) / 5.52f), bowl = -.34f * (1 - k2) * (1 - k2); if (r >= 1) return bowl;
+            float y = H * Mathf.Pow(1 - Mathf.Pow(r, 1.55f), 1.2f); y *= 1 + .13f * Mathf.Sin(x * 2.3f + 1) * Mathf.Sin(z * 2.9f) * Mathf.Clamp01(r * 2.5f); if (dentR > 0) { float q = Mathf.Sqrt((x - Mid.x) * (x - Mid.x) + (z - Mid.z) * (z - Mid.z)) / dentR; if (q < 1.35f) { float k = Mathf.SmoothStep(1, 0, Mathf.InverseLerp(.75f, 1.35f, q)); y = Mathf.Lerp(y, Mathf.Min(y, dentY), k); } } return y + bowl * (1 - .85f * Mathf.Clamp01(Fill * 2));
         }
         public Vector3 Top => new(Mid.x, At(Mid.x, Mid.z), Mid.z);
         public Vector3 World(Vector3 p) => To.MultiplyPoint3x4(p);
@@ -60,13 +62,13 @@ namespace Bttb
         public void Throw(ItemKind kind, Transform view, Vector3 from, bool quiet = false)
         {
             if (kind == null) { if (view) UnityEngine.Object.Destroy(view.gameObject); return; } if (!view) { view = Models.Spawn(kind.Model); view.position = from; view.localScale = Vector3.one * (Scale * .01f + (float)kind.H / Mathf.Max(.001f, Models.Get(kind.Model).Size)); }
-            int slot; if (things.Count + bodies.Count < Cap) slot = things.Count + bodies.Count; else { slot = next; next = (next + 1) % Mathf.Max(1, Cap); }
-            while (bodies.Count > 26) Land(bodies[0]); var t = Of(kind.Id, slot); var o = new Body { View = view, T = t, Slot = slot, Q = Quaternion.Inverse(To.rotation) * view.rotation, K0 = view.lossyScale.x / Mathf.Max(1e-5f, Scale), Quiet = quiet };
+            int slot, put; if (things.Count + bodies.Count < Cap) { slot = things.Count + bodies.Count; put = -1; } else { slot = next; next = (next + 1) % Mathf.Max(1, Cap); put = slot; }
+            while (bodies.Count > 26) Land(bodies[0]); var t = Of(kind.Id, slot); var o = new Body { View = view, T = t, Slot = put, Q = Quaternion.Inverse(To.rotation) * view.rotation, K0 = view.lossyScale.x / Mathf.Max(1e-5f, Scale), Quiet = quiet };
             o.P = Back.MultiplyPoint3x4(view.position + view.rotation * (t.M.Bounds.center * view.lossyScale.x)); Pose(t, out var goal, out _, out _); float far = (goal - o.P).magnitude, g = Gravity, time = Mathf.Clamp(.35f + far * .085f, .5f, 1.5f) * Mathf.Sqrt(9 / g); goal = Vector3.Lerp(goal, o.P, .06f); goal.y += t.Size * .3f; o.V = (goal - o.P) / time + Vector3.up * (.5f * g * time); o.V += new Vector3(Rn() - .5f, 0, Rn() - .5f) * .5f; o.W = new Vector3(Rn() - .5f, Rn() - .5f, Rn() - .5f) * 900 / (1 + t.Size * 2); bodies.Add(o);
         }
         /// <summary>Big dens fall slower, as big things do.</summary>
         public float Gravity => 9.5f * Mathf.Pow(Mathf.Max(.1f, Scale) / .45f, -.22f);
-        void Land(Body b) { bodies.Remove(b); if (b.View) UnityEngine.Object.Destroy(b.View.gameObject); b.T.Born = Time.time; if (b.Slot < things.Count) things[b.Slot] = b.T; else things.Add(b.T); dirty = true; }
+        void Land(Body b) { bodies.Remove(b); if (b.View) UnityEngine.Object.Destroy(b.View.gameObject); b.T.Born = Time.time; if (b.Slot >= 0 && b.Slot < things.Count) things[b.Slot] = b.T; else things.Add(b.T); dirty = true; }
         void Bodies(float dt)
         {
             float g = Gravity; for (int i = bodies.Count - 1; i >= 0; i--)
@@ -112,7 +114,7 @@ namespace Bttb
         public void Tick(float dt)
         {
             if (Mathf.Abs(Fill - FillTo) > .0004f) { Shape(Mathf.MoveTowards(Mathf.Lerp(Fill, FillTo, 1 - Mathf.Exp(-1.6f * dt)), FillTo, dt * .003f), dentR, dentY); dirty = true; }
-            Bodies(dt); Coins(dt); dirtyT -= dt; if (dirty && dirtyT <= 0) { dirty = false; dirtyT = .05f; Rebuild(); }
+            Bodies(dt); if (fewWas != things.Count) { fewWas = things.Count; Shape(Fill, dentR, dentY); dirty = true; } Coins(dt); dirtyT -= dt; if (dirty && dirtyT <= 0) { dirty = false; dirtyT = .05f; Rebuild(); }
         }
         public void Dirty() { dirty = true; }
         Group For(Mesh m) { if (!groups.TryGetValue(m, out var g)) { groups[m] = g = new Group { Mesh = m }; list.Add(g); } return g; }
@@ -121,8 +123,8 @@ namespace Bttb
             foreach (var g in list) g.N = 0; int tier = Look.Tier; for (int i = 0; i < things.Count; i++) { var t = things[i]; Pose(t, out var p, out var q, out var k); int lod = t.Size > (tier >= 2 ? .75f : 1.3f) ? 0 : t.Size > .3f || tier >= 2 ? 1 : 2; if (tier == 0) lod = Mathf.Min(2, lod + 1); var mesh = t.M.Lod(lod); if (mesh.vertexCount == 0) continue; For(mesh).Add(To * Mat4(p, q, k, t.M)); }
             if (filler)
             {   // coins in between, and a few good pieces on top
-                var heap = Models.Get("coins"); var good = new[] { Models.Get("goblet"), Models.Get("gem"), Models.Get("crown") }; int n = Mathf.RoundToInt(Mathf.Lerp(2, tier >= 2 ? 95 : tier == 1 ? 60 : 32, Mathf.Pow(Mathf.Clamp01(Fill), 1.1f)));
-                for (int i = 0; i < n; i++) { Spot(i, .43f, .19f, out var p, out var q, out float j); if (heap.Size > 1e-4f) { var m = heap.Lod(tier >= 2 ? 1 : 2); For(m).Add(To * Matrix4x4.TRS(p - Vector3.up * .03f, q, new Vector3(1, .8f, 1) * ((.5f + .4f * j) / heap.Size))); } }
+                var heap = Models.Get("coins"); var good = new[] { Models.Get("goblet"), Models.Get("gem"), Models.Get("crown") }; int n = Mathf.RoundToInt(Mathf.Lerp(2, tier >= 2 ? 95 : tier == 1 ? 60 : 32, Mathf.Pow(Mathf.Clamp01(Fill), 1.1f)) * few);
+                for (int i = 0; i < n; i++) { Spot(i, .43f, .19f, out var p, out var q, out float j); if (heap.Size > 1e-4f) { var m = heap.Lod(tier >= 2 ? 1 : 2); For(m).Add(To * Matrix4x4.TRS(p - Vector3.up * .03f, q, Vector3.one * ((.5f + .4f * j) / heap.Size))); } }
                 for (int i = 0; i < n / 4; i++) { Spot(i + 400, .77f, .61f, out var p, out var q, out float j); var m = good[i % 7 == 3 ? 2 : i % 3 == 0 ? 0 : 1]; if (m.Size < 1e-4f) continue; float s = m == good[1] ? .13f + .07f * j : .22f + .1f * j; For(m.Lod(1)).Add(To * Mat4(p + Vector3.up * (s * .22f), q * Quaternion.Euler(70 * j - 35, j * 720, 40 - 80 * j), s / m.Size, m)); }
                 Bed();
             }
@@ -136,12 +138,15 @@ namespace Bttb
             V(0, 0, 0); for (int j = 0; j < B; j++) for (int i = 0; i < A; i++) V(1 + j * A + i, i * Mathf.PI * 2 / A + (j & 1) * Mathf.PI / A, (j + 1) / (float)B);
             if (!bed) { bed = Models.Make("bed", bedV, bedT); bed.MarkDynamic(); if (Vector3.Dot(Vector3.Cross(bedV[bedT[1]].P - bedV[bedT[0]].P, bedV[bedT[2]].P - bedV[bedT[0]].P), Vector3.up) < 0) { for (int i = 0; i < bedT.Length; i += 3) (bedT[i], bedT[i + 1]) = (bedT[i + 1], bedT[i]); bed.SetTriangles(bedT, 0, false); } } else bed.SetVertexBufferData(bedV, 0, 0, bedV.Length); bed.RecalculateBounds();
         }
+        static MaterialPropertyBlock own; static readonly int IdPI = Shader.PropertyToID("_PI"), IdKind = Shader.PropertyToID("_PKind");
+        /// <summary>What Bttb/Prop wants to know about each thing: its own shade, no mark, no sweep of light, fully there.</summary>
+        static MaterialPropertyBlock Own { get { if (own != null) return own; own = new MaterialPropertyBlock(); var v = new Vector4[500]; for (int i = 0; i < v.Length; i++) v[i] = new Vector4(Mathf.Repeat(i * .618034f, 1), 0, 0, 1); own.SetVectorArray(IdPI, v); own.SetVector(IdKind, Vector4.zero); return own; } }
         public void Draw(Material solid, Material lit, MaterialPropertyBlock mpb, bool lamps)
         {
-            if (!solid) return; if (!solid.enableInstancing) solid.enableInstancing = true; var box = new Bounds(World(new Vector3(0, 2, 0)), Vector3.one * (14 * Scale)); var a = new RenderParams(solid) { worldBounds = box, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true }; var b = new RenderParams(lit) { worldBounds = box, matProps = mpb, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false }; lamps &= lit;
+            if (!solid) return; if (!solid.enableInstancing) solid.enableInstancing = true; var box = new Bounds(World(new Vector3(0, 2, 0)), Vector3.one * (14 * Scale)); var a = new RenderParams(solid) { worldBounds = box, matProps = Own, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true }; var b = new RenderParams(lit) { worldBounds = box, matProps = mpb, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false }; lamps &= lit;
             foreach (var g in list) for (int i = 0; i < g.N; i += 500) { int n = Mathf.Min(500, g.N - i); Graphics.RenderMeshInstanced(a, g.Mesh, 0, g.M, n, i); if (lamps) Graphics.RenderMeshInstanced(b, g.Mesh, 0, g.M, n, i); }
             if (coinsLive > 0) foreach (var g in coinG) if (g != null && g.N > 0 && g.Mesh) { Graphics.RenderMeshInstanced(a, g.Mesh, 0, g.M, g.N); if (lamps) Graphics.RenderMeshInstanced(b, g.Mesh, 0, g.M, g.N); }
-            if (bed) { var one = new RenderParams(Look.WorldMat) { worldBounds = box, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true }; Graphics.RenderMesh(one, bed, 0, To); if (lamps) Graphics.RenderMesh(b, bed, 0, To); }
+            if (bed && few > 0) { var one = new RenderParams(Look.WorldMat) { worldBounds = box, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true }; Graphics.RenderMesh(one, bed, 0, To); if (lamps) Graphics.RenderMesh(b, bed, 0, To); }
         }
         /// <summary>A point on the heap for a sparkle: k picks it, always the same one.</summary>
         public Vector3 Glint(int k) { Spot(k, .13f, .47f, out var p, out _, out float j); p.y += .05f + .12f * j; return p; }

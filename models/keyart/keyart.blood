@@ -56,7 +56,7 @@ impl bloodshot.Painter for Shot {
                 hdri: bloodshot.Environment3D { image: r.sky, linear_filter: true, strength: 1.0 }
                 fog: bloodshot.Fog { density: h[30], height_falloff: h[31], base_y: h[32], start_m: h[33], max_opacity: h[34], color: bloodshot.v3(h[35], h[36], h[37]), sun_inscatter: h[38], anisotropy: h[39] }
             }
-            stage.scene3d.begin(cam, move s)
+            stage.scene3d.begin(cam, s)
             for q in r.things { for k in 0..q.count { stage.scene3d.instance(q.mesh, r.places[q.first + k], q.mat) } }
             let up = bloodshot.v3(0.0, 1.0, 0.0)
             for q in r.lamps {

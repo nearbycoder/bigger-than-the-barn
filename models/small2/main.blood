@@ -1,6 +1,7 @@
 /// Small things worth stealing, second shelf: food, cloth and wood.
 namespace bloodshot.FAMILY
-priv fn make(name: str) -> Option<Model> {
+priv fn make(name: str) -> Option<Model> { for n in ALL { if name == n { return one(n) }; if name == "${n}_l1" { match one(n) { .Some { value } => return .Some(value.lean(0.30, 2200.0, 0.020, "_l1")), .None => return .None } }; if name == "${n}_l2" { match one(n) { .Some { value } => return .Some(value.lean(0.08, 480.0, 0.045, "_l2")), .None => return .None } } }; .None }
+priv fn one(name: str) -> Option<Model> {
     if name == "apple" { return .Some(apple()) }; if name == "pie" { return .Some(pie()) }; if name == "cheese" { return .Some(cheese()) }; if name == "yarn" { return .Some(yarn()) }; if name == "sock" { return .Some(sock()) }
     if name == "teddy" { return .Some(teddy()) }; if name == "boot" { return .Some(boot()) }; if name == "book" { return .Some(book()) }; if name == "jam" { return .Some(jam()) }; if name == "bread" { return .Some(bread()) }
     if name == "cushion" { return .Some(cushion()) }; if name == "hat" { return .Some(hat()) }; if name == "cake" { return .Some(cake()) }; if name == "doll" { return .Some(doll()) }; if name == "crate" { return .Some(crate_()) }

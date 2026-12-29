@@ -4,15 +4,30 @@ using Bttb.Rules;
 
 namespace Bttb
 {
-    /// <summary>Starts everything, in order, and saves. The scene holds nothing but this. OWNER: integrator.</summary>
+    /// <summary>
+    /// Starts everything, in order, and keeps the rules' clock. The scene holds nothing but this. OWNER: integrator.
+    /// Dragon makes its own rig, Story ticks the Store and raises the title, Pilot starts itself from the command line or the address.
+    /// </summary>
+    [DefaultExecutionOrder(-50)]
     public sealed class Game : MonoBehaviour
     {
         void Awake()
         {
-            Application.targetFrameRate = -1; G.Phone = Application.isMobilePlatform; G.Set = Settings.Load(); G.Sim = new Sim(); G.S = (float)G.Sim.Size;
-            T Part<T>(string n) where T : Component { var g = new GameObject(n); g.transform.SetParent(transform, false); return g.AddComponent<T>(); }
-            Look.Boot(); Valley.Load(); G.Look = Part<Look>("Look"); G.Props = Part<Props>("Props"); G.Props.Build(); G.Cam = Part<Cam>("Cam"); G.Dragon = Part<Dragon>("Dragon"); Part<InputReader>("Input"); G.Fx = Part<Fx>("Fx"); G.Folk = Part<Folk>("Folk"); G.Folk.Build(); G.Den = Part<Den>("Den"); G.Den.Build(); G.Hud = Part<Hud>("Hud"); G.Hud.Build(); G.Sound = Part<Sound>("Sound"); G.Sound.Build(); G.Story = Part<Story>("Story"); G.Story.Build();
+            // Playing on after a reload of the scene (tests do that) must begin like a fresh start.
+            Time.timeScale = 1; G.Paused = false; G.Playing = false; G.Title = true; G.In = default; Application.targetFrameRate = -1; G.Phone = Application.isMobilePlatform; G.Set = Settings.Load();
+            G.Sim = Store.Load(); G.S = Mathf.Max(.4f, (float)G.Sim.Size);
+            Do(Valley.Load); Do(Look.Boot);
+            G.Look = Part<Look>("Look"); G.Props = Part<Props>("Props"); Do(G.Props.Build); G.Cam = Part<Cam>("Cam"); Do(() => World.Build(transform)); G.Dragon = Part<Dragon>("Dragon"); Part<InputReader>("Input");
+            G.Fx = Part<Fx>("Fx"); G.Folk = Part<Folk>("Folk"); Do(G.Folk.Build); G.Den = Part<Den>("Den"); Do(G.Den.Build); G.Hud = Part<Hud>("Hud"); Do(G.Hud.Build); G.Sound = Part<Sound>("Sound"); Do(G.Sound.Build); G.Story = Part<Story>("Story"); Do(G.Story.Build);
         }
-        void Update() { if (!G.Paused) G.Sim.Tick(Time.deltaTime, G.Den && G.Den.Inside); G.S = Mathf.Lerp(G.S, (float)G.Sim.Size, 1 - Mathf.Exp(-3 * Time.deltaTime)); }
+        T Part<T>(string n) where T : Component { var g = new GameObject(n); g.transform.SetParent(transform, false); return g.AddComponent<T>(); }
+        /// <summary>One part that cannot start is an error in the log, not a black screen.</summary>
+        static void Do(Action a) { try { a(); } catch (Exception e) { Debug.LogException(e); } }
+
+        void Update()
+        {
+            if (G.Sim == null) return; if (!G.Paused && !G.Title) G.Sim.Tick(Mathf.Min(Time.deltaTime, 1), G.Den && G.Den.Inside);
+            float want = Mathf.Max(.4f, (float)G.Sim.Size); if (float.IsNaN(G.S) || G.S <= 0) G.S = want; G.S = Mathf.Abs(G.S - want) < want * 1e-4f ? want : Mathf.Lerp(G.S, want, 1 - Mathf.Exp(-3 * Time.deltaTime));
+        }
     }
 }

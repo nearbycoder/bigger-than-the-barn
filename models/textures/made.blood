@@ -3,40 +3,45 @@ namespace bloodshot.bttb_textures
 
 pub fn metal(d: str) needs { std.sys.Fs, std.sys.Stdio } {
     let t = paint(|u, v| {
-        let wu = u + 0.012 * gn(u, v, 9i32, 9i32, 301u32); let wv = v + 0.012 * gn(u, v, 9i32, 9i32, 302u32); let c = vo(wu, wv, 13i32, 13i32, 0.85, 0.12, 303u32); let c2 = vo(wu + 0.31, wv + 0.17, 21i32, 21i32, 0.9, 0.2, 304u32)
-        let dish = c.f1 * c.f1; let dish2 = c2.f1 * c2.f1; let st = fb(u, v, 4i32, 4i32, 5u32, 305u32); let st2 = fb(u, v, 9i32, 9i32, 5u32, 306u32); let stain = ss(0.10, 0.55, st + 0.4 * st2); let grain = gn(u, v, 220i32, 220i32, 307u32); let rub = ss(0.05, 0.16, c.e)
-        rgb(0xBCBCBAu32, 0.5 + 0.55 * dish + 0.12 * dish2 + 0.10 * st, 0.34 + 0.22 * stain + 0.05 * grain + 0.07 * st2).dye(0x857E74u32, stain * 0.55).dye(0x8F979Cu32, ss(0.2, 0.6, -st) * 0.35).lit(0.94 + 0.10 * (1.0 - rub) + 0.03 * grain + 0.06 * (of(c.id, 1u32) - 0.5))
+        let wu = u + 0.010 * gn(u, v, 7i32, 7i32, 301u32); let wv = v + 0.010 * gn(u, v, 7i32, 7i32, 302u32); let dish = dents(wu, wv, 12i32, 0.95, 13.0, 303u32); let dish2 = dents(wu, wv, 21i32, 1.0, 11.0, 304u32)
+        let st = fb(u, v, 4i32, 4i32, 5u32, 305u32); let st2 = fb(u, v, 9i32, 9i32, 5u32, 306u32); let stain = ss(0.05, 0.55, st + 0.4 * st2); let grain = gn(u, v, 220i32, 220i32, 307u32); let drops = ss(0.30, 0.55, fb(u, v, 24i32, 24i32, 3u32, 308u32)) * stain
+        rgb(0xBCBCBAu32, 0.5 + 0.95 * dish + 0.30 * dish2 + 0.12 * st, 0.32 + 0.20 * stain + 0.05 * grain + 0.07 * st2 + 0.12 * drops).dye(0x8A8174u32, stain * 0.42).dye(0x9AA3A8u32, ss(0.15, 0.6, -st) * 0.40).dye(0x6E6459u32, drops * 0.35).lit(0.90 + 0.34 * c1(dish) + 0.025 * grain)
     })
-    for i in 0..420 { let long = rk(i, 312u32); let l = 0.015 + 0.12 * long * long * long; let dark = rk(i, 315u32) > 0.7; let k = 0.25 + 0.75 * rk(i, 316u32); let bend = (rk(i, 317u32) - 0.5) * 0.6
-        t.mark(At { u: rk(i, 310u32), v: rk(i, 311u32), a: rk(i, 313u32) * TAU, l, w: 0.006 }, |a, b, was| { let y = (b - bend * a * a) * 6.0; if ab(y) > 1.6 { return was }; let m = ss(1.6, 0.2, ab(y)) * ss(1.0, 0.5, ab(a)) * k; let q = was.lit(1.0 + (if dark { -0.22 } else { 0.24 }) * m); q.set(was.h - 0.035 * m, was.o + 0.16 * m) }) }
-    t.finish(d, "metal", Look { relief: 0.020, even: 0.8, dirt: 0.15 })
+    for i in 0..460 { let long = rk(i, 312u32); let l = 0.012 + 0.11 * long * long * long; let dark = rk(i, 315u32) > 0.7; let k = (0.15 + 0.85 * pw(rk(i, 316u32), 2.0)); let bend = (rk(i, 317u32) - 0.5) * 0.8
+        t.mark(At { u: rk(i, 310u32), v: rk(i, 311u32), a: rk(i, 313u32) * TAU, l, w: 0.006 }, |a, b, was| { let y = (b - bend * a * a) * 7.0; if ab(y) > 1.6 { return was }; let m = ss(1.6, 0.2, ab(y)) * ss(1.0, 0.2, ab(a)) * k; let q = was.lit(1.0 + (if dark { -0.16 } else { 0.16 }) * m); q.set(was.h - 0.022 * m, was.o + 0.14 * m) }) }
+    t.finish(d, "metal", Look { relief: 0.016, even: 0.8, dirt: 0.15 })
 }
 
+/// Six boards to the tile: the game lays the tile 1.2 m wide, so each is 0.2 m.
 pub fn planks(d: str) needs { std.sys.Fs, std.sys.Stdio } {
     let t = paint(|u, v| {
-        let y0 = v * 5.0; let bi = fl(y0); let b = bi.to_i32(); let f = (y0 - bi - 0.5) * 2.0; let r1 = rn(b, 1i32, 321u32); let r2 = rn(b, 2i32, 321u32); let r3 = rn(b, 3i32, 321u32); let r4 = rn(b, 4i32, 321u32); let su = 322u32 + b.to_u32() * 40u32
-        // Growth rings cut lengthways: arches where the heart is near, straight lines where it is not.
-        let mid = (r2 - 0.5) * 1.5; let wob = 0.22 * fb(u, v, 3i32, 5i32, 3u32, su); let y = f + wob - mid; let depth = 0.16 + 0.35 * r3 + 0.22 * gn(u + r4, 0.5, 2i32, 1i32, su + 1u32) + 0.10 * sn(TAU * (u + r1)); let q = sq(y * y + depth * depth) * 7.5 + 0.10 * gn(u, v, 6i32, 60i32, su + 2u32)
-        // Knots push the grain aside and have rings of their own.
-        let knot = 0.0f32; let ring = 0.0f32; let push = 0.0f32
-        for k in 0i32..2i32 { if rn(b, 10i32 + k, 323u32) < 0.62 {
-            let ku = rn(b, 20i32 + k, 323u32); let kf = (rn(b, 30i32 + k, 323u32) - 0.5) * 1.2; let size = 0.10 + 0.12 * rn(b, 40i32 + k, 323u32); let du = fr(u - ku + 0.5) - 0.5; let x = du * 10.0 / 1.35 + 0.02 * gn(u, v, 20i32, 20i32, su); let yy = f - kf + 0.05 * gn(u, v, 14i32, 14i32, su + 7u32); let r = sq(x * x + yy * yy) / size
-            let near = ex(-r * r * 0.16); push += near * 1.6 * (if yy > 0.0 { 1.0 } else { -1.0 }) * (1.0 - ex(-ab(yy) * 6.0)) * 0.55; let kk = ss(1.05, 0.9, r); if kk > knot { knot = kk; ring = r }
+        let y0 = v * 6.0; let bi = fl(y0); let b = bi.to_i32(); let f0 = (y0 - bi - 0.5) * 2.0; let r1 = rn(b, 1i32, 321u32); let r2 = rn(b, 2i32, 321u32); let r3 = rn(b, 3i32, 321u32); let r4 = rn(b, 4i32, 321u32); let su = 322u32 + b.to_u32() * 40u32
+        // Knots: the grain flows round them as water flows round a post, and they have rings of their own.
+        let f = f0; let knot = 0.0f32; let ring = 0.0f32; let halo2 = 0.0f32
+        for k in 0i32..2i32 { if rn(b, 10i32 + k, 323u32) < 0.52 {
+            let ku = rn(b, 20i32 + k, 323u32); let kf = (rn(b, 30i32 + k, 323u32) - 0.5) * 1.1; let size = 0.10 + 0.13 * rn(b, 40i32 + k, 323u32); let x = (fr(u - ku + 0.5) - 0.5) * 12.0 + 0.05 * gn(u, v, 18i32, 18i32, su); let y = f0 - kf + 0.05 * gn(u, v, 16i32, 16i32, su + 7u32)
+            let r = sq(x * x * 0.55 + y * y) / size; let far = sq(x * x * 0.16 + y * y) / size; f -= y / mx(1.0, far * far) * ex(-far * 0.22) * 0.92
+            let kk = ss(1.06, 0.94, r); halo2 = mx(halo2, ss(2.4, 0.9, r)); if kk > knot { knot = kk; ring = r }
         } }
-        let g = fr(q + push); let late = pw(g, 2.2) * (1.0 - ss(0.90, 1.0, g)) * 1.5; let fibre = fb(u, v, 5i32, 170i32, 3u32, su + 3u32); let pore = ss(0.30, 0.75, gn(u, v, 14i32, 210i32, su + 4u32)); let slow = fb(u, v, 3i32, 14i32, 3u32, su + 5u32)
-        let saw = sn(TAU * (u * 38.0 + 0.35 * f + 0.6 * gn(u, v, 5i32, 5i32, su + 6u32))) * ss(-0.1, 0.5, gn(u, v, 4i32, 10i32, su + 8u32))
-        // Cracks open along the grain.
-        let cr = gn(u, v + 0.004 * wob, 3i32, 46i32, su + 9u32); let crack = (1.0 - ss(0.0, 0.035, ab(cr))) * ss(0.12, 0.42, gn(u, v, 4i32, 18i32, su + 10u32))
-        let edge = (1.0 - ab(f)) * 0.1 + 0.0012 * gn(u, v, 10i32, 10i32, su + 11u32); let gap = ss(0.0022, 0.0045, edge); let round = sq(c1((edge - 0.0025) / 0.007))
-        // Boards end somewhere, and are nailed there.
-        let ju = r4; let dj = (fr(u - ju + 0.5) - 0.5); let joint = ss(0.0012, 0.0028, ab(dj)); let jr = sq(c1((ab(dj) - 0.001) / 0.006)); let side = if dj > 0.0 { rn(b, 5i32, 321u32) } else { rn(b, 6i32, 321u32) }
-        let nail = 0.0f32; let halo = 0.0f32; for sy in [-0.55f32, 0.55] { for sx in [-0.022f32, 0.022] { let nx = dj - sx; let ny = (f - sy) * 0.1; let r = sq(nx * nx + ny * ny); nail = mx(nail, ss(0.0052, 0.0042, r)); halo = mx(halo, ss(0.014, 0.004, r)) } }
-        let h = 0.55 + 0.28 * round * jr + 0.07 * (side - 0.5) + 0.05 * f * (r1 - 0.5) * 2.0 - 0.035 * late + 0.045 * fibre - 0.04 * pore + 0.012 * saw - 0.24 * crack + knot * (0.05 - 0.03 * ss(0.85, 1.0, ring))
-        let p = rgb(0xB08A5Cu32, h, 0.80 + 0.06 * fibre).lit(0.90 + 0.22 * (side - 0.5) + 0.12 * slow).dye(0x7C5632u32, late * 0.55).dye(0xC9AC80u32, ss(0.0, 0.6, fibre) * 0.35).dye(0x6A4A2Cu32, pore * 0.40).dye(0x948872u32, ss(0.0, 0.6, slow) * 0.35 * r3).lit(1.0 + 0.015 * saw)
-        p = p.dye(0x55351Du32, knot * (0.62 + 0.25 * sn(ring * 15.0))).dye(0x2E1C10u32, knot * ss(0.82, 1.0, ring) * 0.7).dye(0x352416u32, crack * 0.75).dye(0x4A3828u32, halo * 0.45 * (1.0 - nail))
-        p = p.to(rgb(0x55504Au32, h - 0.03 + 0.03 * nail, 0.55), nail)
-        let k = gap * joint; rgb(0x1E150Eu32, 0.0, 0.95).to(p.lit(0.72 + 0.28 * round * jr), k)
+        // Growth rings cut lengthways: arches where the heart is near, straight lines where it is not.
+        let mid = (r2 - 0.5) * 1.5; let wob = 0.20 * fb(u, v, 3i32, 5i32, 3u32, su); let y = f + wob - mid; let depth = 0.14 + 0.35 * r3 + 0.22 * gn(u + r4, 0.5, 2i32, 1i32, su + 1u32) + 0.10 * sn(TAU * (u + r1)); let q = sq(y * y + depth * depth) * 7.0 + 0.09 * gn(u, v, 6i32, 60i32, su + 2u32)
+        let g = fr(q); let late = pw(g, 2.0) * (1.0 - ss(0.88, 1.0, g)) * 1.5; let fibre = fb(u, v, 5i32, 170i32, 3u32, su + 3u32); let pore = ss(0.30, 0.75, gn(u, v, 14i32, 210i32, su + 4u32)); let slow = fb(u, v, 3i32, 14i32, 3u32, su + 5u32)
+        let saw = sn(TAU * (u * 46.0 + 0.55 * f0 + 0.9 * gn(u, v, 4i32, 5i32, su + 6u32))) * ss(0.0, 0.6, gn(u, v, 3i32, 5i32, su + 8u32))
+        let edge = (1.0 - ab(f0)) / 12.0 + 0.0014 * gn(u, v, 10i32, 10i32, su + 11u32) - 0.004 * ss(0.35, 0.8, gn(u, v, 7i32, 10i32, su + 12u32)); let gap = ss(0.0016, 0.0036, edge); let round = sq(c1((edge - 0.0018) / 0.007))
+        // Most boards end somewhere in the tile, and are nailed there.
+        let dj = if b == 1i32 || b == 4i32 { 0.4 } else { fr(u - r4 + 0.5) - 0.5 }; let joint = ss(0.0010, 0.0026, ab(dj)); let jr = sq(c1((ab(dj) - 0.001) / 0.006))
+        let nail = 0.0f32; let halo = 0.0f32; for sy in [-0.55f32, 0.55] { for sx in [-0.022f32, 0.022] { let nx = dj - sx + 0.002 * sy; let ny = (f0 - sy) / 12.0; let r = sq(nx * nx + ny * ny); nail = mx(nail, ss(0.0046, 0.0036, r)); halo = mx(halo, ss(0.014, 0.004, r + 0.002 * fibre)) } }
+        let h = 0.55 + 0.28 * round * jr + 0.10 * (r1 - 0.5) + 0.05 * f0 * (r2 - 0.5) * 2.0 - 0.04 * late + 0.05 * fibre - 0.04 * pore + knot * (0.06 - 0.05 * ss(0.85, 1.0, ring))
+        let p = rgb(0xB08A5Cu32, h, 0.80 + 0.06 * fibre).dye(0x9A7A58u32, rn(b, 6i32, 321u32) * 0.8).lit(0.92 + 0.36 * (rn(b, 5i32, 321u32) - 0.5) + 0.12 * slow).dye(0x7C5632u32, late * 0.66).dye(0xC9AC80u32, ss(0.0, 0.6, fibre) * 0.35).dye(0x6A4A2Cu32, pore * 0.40).dye(0x948872u32, ss(0.0, 0.6, slow) * 0.40 * r3).lit(1.0 + 0.004 * saw).dye(0x8A5E34u32, halo2 * 0.35)
+        p = p.dye(0x5E3A20u32, knot * (0.66 + 0.20 * sn(ring * 13.0 + 2.0 * gn(u, v, 24i32, 24i32, su + 13u32)))).dye(0x2E1C10u32, knot * ss(0.86, 1.0, ring) * 0.55).dye(0x3A2716u32, knot * ss(0.25, 0.0, ring) * 0.6).dye(0x4A3828u32, halo * 0.50 * (1.0 - nail))
+        p = p.to(rgb(0x4E4A46u32, h - 0.05, 0.55), nail)
+        rgb(0x1E150Eu32, 0.0, 0.95).to(p.lit(0.76 + 0.24 * round * jr), gap * joint)
     })
+    // Cracks open along the grain, most of them near the middle of a board.
+    for i in 0..42 {
+        let b = i % 6; let u = rk(i, 341u32); let v = (b.to_f32() + 0.5 + (rk(i, 342u32) - 0.5) * 0.66) / 6.0; let l = 0.018 + 0.075 * pw(rk(i, 343u32), 2.0); let deep = 0.4 + 0.6 * rk(i, 344u32); let s = 345u32 + i.to_u32()
+        t.mark(At { u, v, a: (rk(i, 346u32) - 0.5) * 0.05, l, w: 0.006 }, |a, y, was| { let w = (1.0 - a * a) * (0.16 + 0.10 * rk(i, 347u32)); let q = y + 0.35 * gn(a * 0.5 + 0.5, 0.5, 5i32, 1i32, s) + 0.12 * gn(a * 0.5 + 0.5, 0.2, 22i32, 1i32, s); let m = ss(w, w * 0.3, ab(q)) * deep; if m <= 0.0 { return was }; was.dye(0x2E1E12u32, m * 0.8).up(-0.20 * m) })
+    }
     t.finish(d, "planks", Look { relief: 0.018, even: 0.35, dirt: 0.4 })
 }
 
@@ -55,7 +60,7 @@ pub fn rooftile(d: str) needs { std.sys.Fs, std.sys.Stdio } {
             p.lit((0.95 + 0.14 * rough - 0.2 * pit) * (0.80 + 0.20 * sq(c1(e / 0.006))) * (0.86 + 0.18 * ss(0.4, 0.9, run)))
         })
     } }
-    t.over(|u, v, p| { let c = vo(u + 0.008 * gn(u, v, 40i32, 40i32, 381u32), v, 13i32, 13i32, 1.0, 0.0, 382u32); let l = ss(0.30, 0.18, c.f1 + 0.14 * fb(u, v, 50i32, 50i32, 3u32, 383u32)) * ss(0.70, 0.84, of(c.id, 1u32)); let k = of(c.id, 2u32); let q = if k > 0.55 { p.dye(0xC3BE9Cu32, l * 0.55) } else { p.dye(0x7A7A40u32, l * 0.6) }; q.up(l * 0.03) })
+    t.over(|u, v, p| { let c = vo(u + 0.008 * gn(u, v, 40i32, 40i32, 381u32), v, 13i32, 13i32, 1.0, 0.0, 382u32); let l = ss(0.34, 0.16, c.f1 + 0.30 * fb(u, v, 34i32, 34i32, 4u32, 383u32)) * ss(0.62, 0.84, of(c.id, 1u32)); let k = of(c.id, 2u32); let q = if k > 0.55 { p.dye(0xB8AE8Eu32, l * 0.34) } else { p.dye(0x7A7444u32, l * 0.45) }; q.up(l * 0.03) })
     t.finish(d, "rooftile", Look { relief: 0.030, even: 0.55, dirt: 0.5 })
 }
 
@@ -68,21 +73,21 @@ pub fn cloth(d: str) needs { std.sys.Fs, std.sys.Stdio } {
         let x = wu * nf; let y = wv * nf; let ix = wr(fl(x).to_i32(), n); let iy = wr(fl(y).to_i32(), n); let ax = fr(x) * 2.0 - 1.0; let ay = fr(y) * 2.0 - 1.0; let over = (ix + iy) % 2i32 == 0i32
         let thx = 0.80 + 0.26 * (rn(ix, 1i32, 395u32) - 0.5) + 0.30 * gn(u, (ix.to_f32() + 0.5) / nf, 1i32, 40i32, 396u32) * 0.0 + 0.26 * gn(v, (ix.to_f32() + 0.5) / nf, 6i32, 40i32, 397u32); let thy = 0.80 + 0.26 * (rn(iy, 2i32, 395u32) - 0.5) + 0.26 * gn(u, (iy.to_f32() + 0.5) / nf, 6i32, 40i32, 398u32)
         let hw = thread(ax, ay, thx, over); let hf = thread(ay, ax, thy, !over); let warp = hw > hf; let h = mx(hw, hf)
-        if h < -0.5 { return rgb(0x8A7F6Cu32, -0.35, 0.98).lit(0.5) }
+        if h < -0.12 { return rgb(0x8A7F6Cu32, -0.12, 0.98).lit(0.62) }
         let along = if warp { y } else { x }; let across = if warp { ax } else { ay }; let id = if warp { hs(ix, 11i32, 399u32) } else { hs(iy, 12i32, 399u32) }; let twist = sn(TAU * (along * 2.0 + across * 0.8 + of(id, 1u32))); let fuzz = gn(u, v, 190i32, 190i32, 400u32); let slow = gn(if warp { v } else { u }, of(id, 2u32), 5i32, 1i32, 401u32)
         rgb(0xD8CDB6u32, h + 0.06 * twist + 0.05 * fuzz, 0.93).lit(0.86 + 0.10 * c1(h) + 0.05 * twist + 0.06 * fuzz + 0.16 * (of(id, 3u32) - 0.5) + 0.08 * slow).dye(0xB9A684u32, ss(0.6, 1.0, of(id, 4u32)) * 0.6)
     })
-    t.finish(d, "cloth", Look { relief: 0.0075, even: 0.8, dirt: 0.5 })
+    t.finish(d, "cloth", Look { relief: 0.0065, even: 0.8, dirt: 0.35 })
 }
 
 pub fn leather(d: str) needs { std.sys.Fs, std.sys.Stdio } {
     let t = paint(|u, v| {
-        let wu = u + 0.02 * fb(u, v, 6i32, 6i32, 3u32, 411u32); let wv = v + 0.02 * fb(u, v, 6i32, 6i32, 3u32, 412u32); let c = vo(wu, wv, 40i32, 44i32, 1.0, 0.35, 413u32); let c2 = vo(wu, wv, 95i32, 95i32, 1.0, 0.3, 414u32)
-        let k = c1(c.e / 0.22); let peb = sq(1.0 - (1.0 - k) * (1.0 - k)); let k2 = sq(c1(c2.e * 2.6)); let big = fb(u, v, 3i32, 3i32, 4u32, 415u32)
-        // Creases gather in places, and fine veins run under the skin.
-        let cu = u + 0.03 * fb(u, v, 5i32, 5i32, 4u32, 416u32); let cv = v + 0.03 * fb(u, v, 5i32, 5i32, 4u32, 417u32); let c3 = vo(cu, cv, 7i32, 5i32, 1.0, 0.2, 418u32); let crease = (1.0 - ss(0.0, 0.035, c3.e)) * ss(-0.25, 0.3, gn(u, v, 6i32, 6i32, 419u32)); let vein = ss(0.80, 0.97, rg(cu, cv, 4i32, 4i32, 2u32, 420u32)) * ss(-0.1, 0.35, gn(u, v, 3i32, 3i32, 421u32))
-        let h = 0.4 + 0.24 * peb * (0.75 + 0.25 * of(c.id, 1u32)) + 0.06 * k2 + 0.22 * big + 0.16 * vein - 0.30 * crease
-        rgb(0x9A6A46u32, h, 0.52 + 0.20 * (1.0 - peb) + 0.14 * crease + 0.08 * big).lit(0.72 + 0.26 * peb + 0.06 * k2 + 0.10 * big + 0.10 * (of(c.id, 2u32) - 0.5)).dye(0x5C3A26u32, c1(crease * 0.8 + vein * 0.25)).dye(0xBE8C60u32, ss(0.1, 0.7, fb(u, v, 5i32, 5i32, 4u32, 422u32)) * 0.45)
+        let wu = u + 0.02 * fb(u, v, 6i32, 6i32, 3u32, 411u32); let wv = v + 0.02 * fb(u, v, 6i32, 6i32, 3u32, 412u32); let c = cells(wu, wv, 46i32, 50i32, 1.0, 0.40, 413u32, 13.0); let c2 = vo(wu, wv, 120i32, 120i32, 1.0, 0.3, 414u32)
+        let k = c1(c.s / 0.30); let peb = 1.0 - (1.0 - k) * (1.0 - k); let k2 = sq(c1(c2.e * 2.6)); let big = fb(u, v, 3i32, 3i32, 4u32, 415u32)
+        // Creases gather in places where the hide has bent, and fine veins run under the skin.
+        let cu = u + 0.045 * fb(u, v, 4i32, 4i32, 4u32, 416u32); let cv = v + 0.045 * fb(u, v, 4i32, 4i32, 4u32, 417u32); let bent = ss(-0.15, 0.45, gn(u, v, 4i32, 4i32, 419u32)); let cr = rg(cu, cv, 5i32, 9i32, 1u32, 418u32); let crease = ss(0.86, 0.99, cr) * bent; let fine = ss(0.86, 0.99, rg(cu, cv, 13i32, 24i32, 1u32, 423u32)) * bent * 0.5; let vein = ss(0.80, 0.99, rg(cu + 0.3, cv, 3i32, 3i32, 2u32, 420u32)) * ss(-0.1, 0.35, gn(u, v, 3i32, 3i32, 421u32))
+        let h = 0.4 + 0.22 * peb * (0.7 + 0.3 * of(c.id, 1u32)) + 0.05 * k2 + 0.26 * big + 0.16 * vein - 0.22 * crease - 0.10 * fine
+        rgb(0x9A6A46u32, h, 0.50 + 0.18 * (1.0 - peb) + 0.12 * crease + 0.08 * big).lit(0.76 + 0.22 * peb + 0.05 * k2 + 0.10 * big + 0.12 * (of(c.id, 2u32) - 0.5)).dye(0x5C3A26u32, c1(crease * 0.55 + fine * 0.4 + vein * 0.18)).dye(0xBE8C60u32, ss(0.1, 0.7, fb(u, v, 5i32, 5i32, 4u32, 422u32)) * 0.45)
     })
     t.finish(d, "leather", Look { relief: 0.018, even: 0.75, dirt: 0.4 })
 }
@@ -92,12 +97,12 @@ pub fn wicker(d: str) needs { std.sys.Fs, std.sys.Stdio } {
     let t = paint(|u, v| {
         let wv = v + 0.0035 * gn(u, v, 6i32, 11i32, 431u32); let wu = u + 0.003 * gn(u, v, 6i32, 6i32, 432u32); let y = wv * ny.to_f32(); let iy = wr(fl(y).to_i32(), ny); let ay = fr(y) * 2.0 - 1.0; let x = wu * nx.to_f32(); let ix = wr(fl(x).to_i32(), nx); let ax = fr(x) * 2.0 - 1.0
         // The rod goes in front of one stake and behind the next; the next row does the opposite.
-        let wave = cs(3.14159265 * (x + 0.5 - 1.0 + (if iy % 2i32 == 0i32 { 0.0 } else { 1.0 }))); let wv2 = if wave > 0.0 { pw(wave, 0.7) } else { -pw(-wave, 0.7) }; let id = hs(iy, 21i32, 433u32); let thick = 0.98 - 0.10 * of(id, 1u32) + 0.07 * gn(u, of(id, 2u32), 8i32, 1i32, 434u32)
+        let wave = cs(3.14159265 * (x + 0.5 - 1.0 + (if iy % 2i32 == 0i32 { 0.0 } else { 1.0 }))); let wv2 = if wave > 0.0 { pw(wave, 0.7) } else { -pw(-wave, 0.7) }; let id = hs(iy, 21i32, 433u32); let thick = 1.0 - 0.20 * of(id, 1u32) + 0.10 * gn(u, of(id, 2u32), 8i32, 1i32, 434u32)
         let r = 1.0 - (ay / thick) * (ay / thick); let hr = if r > 0.0 { 0.5 * sq(r) + 0.42 * wv2 } else { -2.0 }; let sr = 1.0 - (ax / 0.34) * (ax / 0.34); let hs_ = if sr > 0.0 { 0.42 * sq(sr) - 0.02 } else { -2.0 }
         if hr < -1.0 && hs_ < -1.0 { return rgb(0x3A2816u32, -0.55, 0.95) }
         if hr > hs_ {
             let split = fb(u, v, 6i32, 200i32, 3u32, 435u32); let part = ss(0.25, 0.0, ab(ay - 0.25 * (of(id, 3u32) - 0.5))) * ss(0.55, 0.75, of(id, 4u32)); let slow = gn(u, of(id, 5u32), 5i32, 1i32, 436u32); let tone = of(id, 6u32)
-            let p = rgb(0xC09A5Eu32, hr + 0.03 * split - 0.10 * part, 0.66 + 0.08 * split).dye(0x8F6636u32, ss(0.5, 0.0, tone) * 0.7).dye(0xD9BC84u32, ss(0.6, 1.0, tone) * 0.6).dye(0x7E5A34u32, ss(0.1, 0.6, slow) * 0.45)
+            let p = rgb(0xC09A5Eu32, hr + 0.03 * split - 0.10 * part, 0.66 + 0.08 * split).dye(0x8F6636u32, ss(0.5, 0.0, tone) * 0.7).dye(0xD9BC84u32, ss(0.6, 1.0, tone) * 0.6).dye(0x7E5A34u32, ss(0.0, 0.6, slow) * 0.6).dye(0x6E5636u32, ss(0.45, 0.8, fb(u, v, 9i32, 22i32, 3u32, 439u32)) * 0.4)
             return p.lit((0.66 + 0.34 * c1(0.5 + 0.55 * wv2)) * (0.90 + 0.14 * split - 0.3 * part) * (0.80 + 0.20 * sq(mx(r, 0.0))))
         }
         let split = fb(u, v, 200i32, 6i32, 3u32, 437u32); rgb(0x9A7242u32, hs_ + 0.03 * split, 0.7).lit((0.70 + 0.2 * split) * (0.7 + 0.3 * sq(mx(sr, 0.0))) * (0.9 + 0.2 * rn(ix, 3i32, 438u32)))

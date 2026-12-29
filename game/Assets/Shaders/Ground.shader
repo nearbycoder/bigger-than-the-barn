@@ -30,7 +30,7 @@ Shader "Bttb/Ground"
             }
 
             struct S { half3 c; half h; half3 n; half smooth, ao; }; // colour, height of the pattern, how it leans, shine, corners
-            static float2 gx, gy; static float pix; static half away;
+            static float2 gx, gy; static float3 wx, wy; static float pix; static half away;
             /// One pattern at two sizes: the fine one close by, a big turned copy that shows from the air.
             S Pat(float2 p, float layer, float tile, half3 tint, half bump, half smooth)
             {
@@ -42,7 +42,7 @@ Shader "Bttb/Ground"
             /// Rock is papered from the sides, so that cliffs do not smear.
             S Cliff(float3 w, half3 n, float layer, float tile, half3 tint, half bump)
             {
-                half3 k = abs(n); k = max(k - .18, .001); k *= k; k /= k.x + k.y + k.z; S s = (S)0; float3 dx = ddx(w), dy = ddy(w); float2 ox = gx, oy = gy; half4 a = 0; half3 q = 0; half4 b = 0;
+                half3 k = abs(n); k = max(k - .18, .001); k *= k; k /= k.x + k.y + k.z; S s = (S)0; float3 dx = wx, dy = wy; half4 a = 0; half3 q = 0; half4 b = 0;
                 [unroll] for (int i = 0; i < 3; i++)
                 {
                     half m = i == 0 ? k.x : i == 1 ? k.y : k.z; if (m < .04) continue; float2 u = i == 0 ? w.zy : i == 1 ? w.xz : w.xy, ux = i == 0 ? dx.zy : i == 1 ? dx.xz : dx.xy, uy = i == 0 ? dy.zy : i == 1 ? dy.xz : dy.xy;
@@ -56,7 +56,7 @@ Shader "Bttb/Ground"
 
             half4 frag(V i) : SV_Target
             {
-                float3 ws = i.ws; float2 p = ws.xz; gx = ddx(p); gy = ddy(p); pix = max(length(gx), length(gy)); lpix = pix; float3 toEye = _WorldSpaceCameraPos - ws; float dist = length(toEye); half3 v = toEye / max(dist, 1e-3); away = saturate(log2(max(pix, 1e-5) * 90) * .2);
+                float3 ws = i.ws; float2 p = ws.xz; wx = ddx(ws); wy = ddy(ws); gx = wx.xz; gy = wy.xz; pix = max(length(gx), length(gy)); lpix = pix; float3 toEye = _WorldSpaceCameraPos - ws; float dist = length(toEye); half3 v = toEye / max(dist, 1e-3); away = saturate(log2(max(pix, 1e-5) * 90) * .2);
                 float under = max(-ws.y, 0); half3 absorb = 1; if (under > 0 && _WorldSpaceCameraPos.y > 0) { p += LN(p + (_BScale.z * .05) / .23, .23).rg * under * .22 - under * .11; absorb = exp(-under * (1 + 1 / max(v.y, .22)) * half3(.40, .125, .21)); }
                 LMask m = LMasks(p); half4 n1 = LN(p, .0273), n2 = LN(p, .00471), n3 = LN(p + (.37) / .00083, .00083), n0 = LN(p, .19); m.slope = lerp(m.slope, i.far.xy, i.far.z); m.road *= 1 - i.far.z; m.field *= 1 - i.far.z; half3 N0 = normalize(half3(-m.slope.x, 1, -m.slope.y)); half steep = length(m.slope); half rag = (n1.r - .5) + (n0.r - .5) * .6; half h = ws.y;
 
@@ -122,9 +122,7 @@ Shader "Bttb/Ground"
                 s.c *= lerp(1, lerp(.62, .9, s.h), blades * green * saturate(1.3 - steep)); // it is dark down between the blades
                 s.c *= absorb * lerp(1, .8, _BWater.w); s.smooth = saturate(s.smooth + _BWater.w * .18);
                 BSurf b = (BSurf)0; b.albedo = saturate(s.c); b.normal = normalize(N0 + s.n * lerp(1, .55, away)); b.smooth = s.smooth; b.ao = lerp(1, s.ao * m.ao, LAB_AO); b.through = through * .6; b.throughCol = snowy > .5 ? half3(.25, .42, .62) : s.c * half3(1.1, 1.25, .5) * 1.4; b.rim = snowy * .3;
-                #if defined(_SCREEN_SPACE_OCCLUSION)
-                b.ao *= lerp(1, SampleAmbientOcclusion(GetNormalizedScreenSpaceUV(i.cs)), LAB_AO);
-                #endif
+                BScreenAO(i.cs);
                 half3 c = BLight(b, ws, v); return half4(BFogged(c, ws), 1);
             }
             ENDHLSL

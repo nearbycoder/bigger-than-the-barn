@@ -6,7 +6,7 @@ namespace Bttb
     /// <summary>Coming home, giving back, sitting on things, and being hit with brooms.</summary>
     public sealed partial class Dragon
     {
-        float safeHit, tumbleT, homeT; bool deepIn, giving2; Vector3 seat; Quaternion seatRot; string like;
+        float safeHit, tumbleT, homeT; bool deepIn; Vector3 seat; Quaternion seatRot; string like;
         /// <summary>Act 6: the load was put down at this place (Valley place id). The story moves on from here.</summary>
         public event System.Action<string> Gave;
 
@@ -52,7 +52,7 @@ namespace Bttb
         /// <summary>On the pile, facing out.</summary>
         void Resting(float dt)
         {
-            homeT += dt; if (G.Den) { Pos = Vector3.Lerp(Pos, G.Den.PileTop + Vector3.up * (.16f * S), Ease(dt, .12f * tk)); yaw = Mathf.LerpAngle(yaw, YawOf(G.Den.Rot * Vector3.forward), Ease(dt, .3f)); } pitch = 0; Vel = Vector3.zero; speed = 0; High = 0; Rot = Quaternion.Euler(0, yaw, 0); if (Load.Count > 0 && !Giving) Unload(); SinceGrab = Mathf.Max(SinceGrab, 20);
+            homeT += dt; if (G.Den && G.Den.Inside) { pitch = bank = spin = 0; Vel = Vector3.zero; speed = 0; High = 0; yaw = Rot.eulerAngles.y; if (Load.Count > 0 && !Giving) Unload(); SinceGrab = Mathf.Max(SinceGrab, 20); return; } if (G.Den) { Pos = Vector3.Lerp(Pos, G.Den.PileTop + Vector3.up * (.16f * S), Ease(dt, .12f * tk)); yaw = Mathf.LerpAngle(yaw, YawOf(G.Den.Rot * Vector3.forward), Ease(dt, .3f)); } pitch = 0; Vel = Vector3.zero; speed = 0; High = 0; Rot = Quaternion.Euler(0, yaw, 0); if (Load.Count > 0 && !Giving) Unload(); SinceGrab = Mathf.Max(SinceGrab, 20);
         }
         /// <summary>Out of the den with a flourish: one beat, one roll, open sky.</summary>
         public void LeaveDen()
@@ -72,7 +72,7 @@ namespace Bttb
         // ---- sitting on things
         void MaybePerch(float dt)
         {
-            if (!I.Hover || Hovering || wet || ghost > 0 || High - low / S > .52f || speed > .62f * V || I.Steer.y > .3f) { perchT = 0; return; } perchT += dt; if (perchT < .16f * tk) return; float floor = Valley.Floor(Pos.x, Pos.z), top = TopAt(Pos, .12f * S); if (top < floor || top > Pos.y + S * .2f) top = floor; seat = new Vector3(Pos.x, top + (.15f * S), Pos.z); State = Mode.Perch; perchT = 0; Bus.Raise("land", new Vector3(Pos.x, top, Pos.z), S, .8f); if (G.Cam) G.Cam.Shake(.2f * G.Big01); Landed?.Invoke();
+            if (!I.Hover || Hovering || wet || ghost > 0 || High - low / S > .52f || speed > .62f * V || I.Steer.y > .3f) { perchT = 0; return; } perchT += dt; if (perchT < .16f * tk) return; float floor = Valley.Floor(Pos.x, Pos.z), top = TopAt(Pos, .12f * S); if (top < floor || top > Pos.y + S * .2f) top = floor; seat = new Vector3(Pos.x, top + (.155f * S), Pos.z); State = Mode.Perch; perchT = 0; Bus.Raise("land", new Vector3(Pos.x, top, Pos.z), S, .8f); if (G.Cam) G.Cam.Shake(.2f * G.Big01); Landed?.Invoke();
         }
         void Perch(float dt)
         {
@@ -90,7 +90,7 @@ namespace Bttb
         }
         void Tumble(float dt)
         {
-            tumbleT -= dt; Vel.y -= 1.9f * V * dt / Mathf.Sqrt(tk); Vel *= Mathf.Exp(-.7f * dt); var n = Pos + Vel * dt; float f = Valley.Floor(n.x, n.z) + .2f * S; if (n.y < f) { n.y = f; Vel.y = Mathf.Abs(Vel.y) * .45f + .1f * V; Bus.Raise(Valley.Wet(n.x, n.z) ? "splash" : "dust", n - Vector3.up * (S * .2f), S, .8f); } if (TopAt(n, .15f * S) > n.y) { n.x = Pos.x; n.z = Pos.z; Vel.x *= -.4f; Vel.z *= -.4f; } Pos = n; High = (Pos.y - f) / S + .2f;
+            tumbleT -= dt; Vel.y -= 1.9f * V * dt / Mathf.Sqrt(tk); Vel *= Mathf.Exp(-.7f * dt); var n = Pos + Vel * dt; float f = Valley.Floor(n.x, n.z) + .2f * S; if (n.y < f) { n.y = f; Vel.y = Mathf.Abs(Vel.y) * .45f + .1f * V; Bus.Raise(Valley.Wet(n.x, n.z) ? "splash" : "dust", n - Vector3.up * (S * .2f), S, .8f); } if (G.Props && G.Props.Solid(n, .19f * S, out var o)) { n += Limit(o, S * .4f); float d = Vector3.Dot(Vel, o.normalized); if (d < 0) Vel -= o.normalized * (d * 1.4f); } Pos = n; High = (Pos.y - f) / S + .2f;
             pitch = Mathf.Sin(tumbleT * 14 / tk) * 35; Tuck01 = .3f; Flap01 = .6f; Brake01 = .5f; Face(dt, 0); if (tumbleT > 0) return; State = Mode.Fly; speed = .8f * V; pitch = 10; pull = .4f * tk; pullTurns = false; Bus.Raise("flap", Pos, S, 1); if (Rig) Rig.Flap();
         }
     }

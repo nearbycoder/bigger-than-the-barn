@@ -14,10 +14,10 @@ priv fn g_skirt0(q: bloodshot.V3) -> f32 {
 }
 priv fn g_skirt(q: bloodshot.V3) -> f32 {
     let a = std.f32.atan2(q.x, q.z); let t = ramp(0.90, 0.20, q.y); let w = sn(a * 9.0 + 1.1 * sn(a * 2.0 + 0.4) + 0.9 * sn(q.y * 5.0)); let d = g_skirt0(q) - (0.006 + 0.022 * t) * (w - 0.25 * w * w * w) + 0.007 * (1.0 - t) * sn(a * 26.0)
-    d = cut(d, q.y - 0.900, 0.02); d = cut(d, -(q.y - 0.105 - 0.008 * sn(a * 3.0)), 0.006); cut(d, -mx(d + 0.016, q.y - 0.30), 0.003)
+    d = cut(d, q.y - 0.900, 0.02); d = cut(d, -(q.y - 0.105 - 0.008 * sn(a * 3.0)), 0.006); d
 }
 priv fn granny_dress(q: bloodshot.V3, k: K) -> f32 { un(g_bust(q) + crumple(q, 0.0035) * ramp(1.24, 1.10, q.y), g_skirt(q), 0.015) }
-priv fn granny_petticoat(q: bloodshot.V3, k: K) -> f32 { let a = std.f32.atan2(q.x, q.z); let d = oval(q, -0.006, 0.335, 0.300) - 0.013 * sn(a * 21.0) * ramp(0.20, 0.07, q.y); mx(mx(d, -(d + 0.008)), mx(q.y - 0.17, 0.066 - q.y + 0.006 * sn(a * 21.0 + 1.0))) }
+priv fn granny_petticoat(q: bloodshot.V3, k: K) -> f32 { let a = std.f32.atan2(q.x, q.z); let d = oval(q, -0.006, 0.335, 0.300) - 0.013 * sn(a * 21.0) * ramp(0.20, 0.07, q.y); mx(d, mx(q.y - 0.17, 0.066 - q.y + 0.006 * sn(a * 21.0 + 1.0))) }
 priv fn granny_apron(q: bloodshot.V3, k: K) -> f32 {
     let a = std.f32.atan2(q.x, q.z); let low = 0.250 + 0.30 * mx(0.0, ab(a) - 0.40) * mx(0.0, ab(a) - 0.40)
     let s = g_skirt(q); let f = worn(s, 0.013 + 0.003 * sn(a * 19.0) * ramp(0.88, 0.80, q.y), mx(mx((ab(a) - 0.98) * 0.25, low - q.y), mx(q.y - 0.885, -q.z)))
@@ -49,19 +49,19 @@ priv fn granny_hair(q: bloodshot.V3, k: K) -> f32 {
     let c = q.sub(v(0.0, 0.312, -0.066)); un(d, v(v(c.x, 0.0, c.z).length() - 0.060, c.y, 0.0).length() - 0.013, 0.004)
 }
 pub fn granny() -> Model {
-    let m = Model { name: "granny" }; let o = v(0.0, 1.245, 0.0); let x = posed(0.93, v(1.0, 0.0, 0.0), 6.0, o); let k = K { a: 1.10, b: 0.85, c: 0.95, d: 0.55, e: 1.0, g: 0.50 }
-    m.set("body", "cloth", clay(granny_dress, K {}, |q| mn(mn(granny_shawl(q, K {}), granny_apron(q, K {})), 1.0) - 0.004, 0.003, v(-0.44, 0.08, -0.44), v(0.44, 1.32, 0.42), 0.0155, 1500u64), at(0.0, 0.0, 0.0), |q, n| { let r = v(q.x, 0.0, q.z).length(); if q.y < 0.20 { ink(0x4A3A34, 0.72) } else if g_skirt0(q) < -0.004 && q.y < 0.86 { ink(0x2C3850, 0.86) } else { ink(0x55708E, 0.80 + 0.1 * fuzz(q, 7.0)) } })
-    m.set("body", "linen", clay(granny_petticoat, K {}, bare, 0.0, v(-0.38, 0.05, -0.36), v(0.38, 0.18, 0.36), 0.0125, 420u64), at(0.0, 0.0, 0.0), |q, n| ink(0x8A6A48, 0.55 * ramp(0.13, 0.06, q.y)))
-    m.set("body", "linen", clay(granny_apron, K {}, |q| mn(g_bust(q), g_skirt(q)), 0.003, v(-0.36, 0.20, -0.32), v(0.36, 1.12, 0.40), 0.0115, 1150u64), at(0.0, 0.0, 0.0), |q, n| if q.x > 0.04 && q.x < 0.17 && q.y > 0.59 && q.y < 0.735 { ink(0xC0583C, 0.62) } else if q.y < 0.31 { ink(0xC0583C, 0.55) } else { ink(0xB08A58, 0.34 * mx(0.0, fuzz(q, 8.0)) + 0.30 * ramp(0.60, 0.40, q.y)) })
-    m.set("body", "wool", clay(granny_shawl, K {}, g_bust, 0.003, v(-0.27, 0.84, -0.26), v(0.27, 1.30, 0.28), 0.0110, 950u64), at(0.0, 0.0, 0.0), |q, n| if ab(sn(q.y * 26.0 + ab(q.x) * 20.0)) > 0.93 { ink(0xD9A24A, 0.75) } else { ink(0x8E3F52, 0.84 - 0.12 * fuzz(q, 9.0)) })
+    let m = Model { name: "granny" }; let o = v(0.0, 1.245, 0.0); let x = posed(1.00, v(1.0, 0.0, 0.0), 6.0, o); let k = K { a: 1.10, b: 0.85, c: 0.95, d: 0.55, e: 1.7, g: 0.62 }
+    m.set("body", "cloth", clay(granny_dress, K {}, |q| mn(mn(granny_shawl(q, K {}), granny_apron(q, K {})), 1.0), 0.012, v(-0.44, 0.08, -0.44), v(0.44, 1.32, 0.42), 0.0155, 1500u64), at(0.0, 0.0, 0.0), |q, n| { let r = v(q.x, 0.0, q.z).length(); if q.y < 0.20 { ink(0x4A3A34, 0.72) } else if g_skirt0(q) < -0.004 && q.y < 0.86 { ink(0x2C3850, 0.86) } else { ink(0x55708E, 0.80 + 0.1 * fuzz(q, 7.0)) } })
+    m.set("body", "linen", clay(granny_petticoat, K {}, |q| granny_dress(q, K {}), 0.003, v(-0.38, 0.05, -0.36), v(0.38, 0.18, 0.36), 0.0125, 420u64), at(0.0, 0.0, 0.0), |q, n| ink(0x8A6A48, 0.55 * ramp(0.13, 0.06, q.y)))
+    m.set("body", "linen", clay(granny_apron, K {}, |q| mn(g_bust(q), g_skirt(q)), 0.003, v(-0.36, 0.20, -0.32), v(0.36, 1.12, 0.40), 0.0115, 1150u64), at(0.0, 0.0, 0.0), |q, n| ink(0xB08A58, 0.30 * mx(0.0, fuzz(q, 8.0)) + 0.42 * ramp(0.62, 0.28, q.y)))
+    m.set("body", "wool", clay(granny_shawl, K {}, g_bust, 0.003, v(-0.27, 0.84, -0.26), v(0.27, 1.30, 0.28), 0.0110, 1000u64), at(0.0, 0.0, 0.0), |q, n| if n.y < -0.3 { ink(0x4E2030, 0.9) } else { ink(0x8E3F52, 0.88 - 0.14 * fuzz(q, 9.0)) })
     m.set("body", "brass", knob(0.017, v(0.0, 1.056, 0.236)), at(0.0, 0.0, 0.0), |q, n| 0u32)
     // the wooden spoon in her pocket
     let sp = mesh(); cone(mut sp, v(0.085, 0.66, 0.318), v(0.148, 0.840, 0.300), 0.008, 0.009, 8u64); let bowl = mesh(); put(mut bowl, bloodshot.Mesh3D.icosphere(1.0, 2u32), at(0.0, 0.0, 0.0)); put(mut sp, bloodshot.Mesh3D.icosphere(1.0, 2u32), bloodshot.Transform3D { x: v(0.027, -0.009, 0.0), y: v(0.013, 0.038, -0.004), z: v(0.0, 0.0, 0.012), origin: v(0.160, 0.872, 0.297) }); m.set("body", "pine_y", sp, at(0.0, 0.0, 0.0), |q, n| ink(0x7A4A22, 0.3 + 0.4 * ramp(0.86, 0.90, q.y)))
     feet(mut m, "leather", K { a: 0.13, b: 0.052, c: 1.0 }, 260u64, 0.86, 0.105, 0.150, 14.0, 0x3A2A22)
     m.set("head", "skin", head(k, 1500u64), x, |q, n| face(q, k, 0xE8B898, 0.45, 1.0, 0.0)); eyes(mut m, x, 0x4A7896, v(0.0, -0.10, 1.0))
     m.set("head", "wool", clay(granny_hair, K {}, |q| head_f(q, K { a: 1.10, b: 0.85, c: 0.0, d: 0.0 }), 0.006, v(-0.15, 0.08, -0.19), v(0.15, 0.45, 0.15), 0.0072, 950u64), x, |q, n| if fuzz(q, 30.0) > 0.35 { ink(0xF4F2EC, 0.8) } else { ink(0xB9B4AE, 0.80) })
-    m.set("head", "wool", brows(K { a: 0.0085, b: 0.010, c: 0.004, d: 0.012 }), x, |q, n| ink(0xC8C4BE, 0.8))
-    let sg = mesh(); for s in [-1.0f32, 1.0] { let c = v(0.045 * s, 0.158, 0.158); let r: Vec<bloodshot.V3> = []; for i in 0..13 { let a = i.to_f32() / 12.0 * 6.283185; r.push(c.add(v(cs(a) * 0.036, sn(a) * 0.030, -0.010 * ab(cs(a)) * (if cs(a) * s > 0.0 { 1.0 } else { 0.0 }))) ) }; pipe(mut sg, r.view_of(), 0.0032, 0.0032, 5u64, 1u64); pipe(mut sg, [v(0.080 * s, 0.164, 0.146), v(0.118 * s, 0.180, 0.080), v(0.136 * s, 0.186, 0.0)], 0.0030, 0.0030, 5u64, 2u64) }; pipe(mut sg, [v(-0.011, 0.164, 0.158), v(0.0, 0.172, 0.162), v(0.011, 0.164, 0.158)], 0.003, 0.003, 5u64, 2u64); m.set("head", "brass", sg, x, |q, n| 0u32)
+    m.set("head", "wool", brows(K { a: 0.0085, b: 0.020, c: -0.004, d: 0.010 }), x, |q, n| ink(0xC8C4BE, 0.8))
+    let sg = mesh(); for s in [-1.0f32, 1.0] { let c = v(0.045 * s, 0.158, 0.158); let r: Vec<bloodshot.V3> = []; for i in 0..11 { let a = i.to_f32() / 10.0 * 6.283185; r.push(c.add(v(cs(a) * 0.036, sn(a) * 0.030, -0.010 * ab(cs(a)) * (if cs(a) * s > 0.0 { 1.0 } else { 0.0 }))) ) }; pipe(mut sg, r.view_of(), 0.0034, 0.0034, 4u64, 1u64); pipe(mut sg, [v(0.080 * s, 0.164, 0.146), v(0.118 * s, 0.180, 0.080), v(0.136 * s, 0.186, 0.0)], 0.0030, 0.0030, 5u64, 2u64) }; pipe(mut sg, [v(-0.011, 0.164, 0.158), v(0.0, 0.172, 0.162), v(0.011, 0.164, 0.158)], 0.003, 0.003, 5u64, 2u64); m.set("head", "brass", sg, x, |q, n| 0u32)
     let pin = mesh(); pipe(mut pin, [v(-0.115, 0.375, -0.10), v(0.0, 0.352, -0.075), v(0.115, 0.330, -0.05)], 0.0045, 0.0035, 6u64, 1u64); put(mut pin, bloodshot.Mesh3D.icosphere(0.011, 1u32), at(-0.115, 0.375, -0.10)); m.set("head", "red", pin, x, |q, n| 0u32)
     both(mut m, "cloth", sleeve(K { a: 0.092, b: 0.072, c: 0.047, d: 0.0060, e: 0.96, g: 0.035 }, 620u64), at(0.0, 0.0, 0.0), |q, n| if q.y < 0.800 { ink(0xEDE4D0, 0.85) } else { ink(0x55708E, 0.80 + 0.12 * fuzz(q, 9.0)) })
     hands(mut m, 0u32, 1.42, "skin", 560u64, 0xE8B898, 0.45); m
@@ -77,9 +77,9 @@ priv fn b_hem(q: bloodshot.V3) -> f32 { let a = std.f32.atan2(q.x - 0.0, q.z) - 
 priv fn vb_skirt(q: bloodshot.V3, k: K) -> f32 {
     let a = std.f32.atan2(q.x, q.z); let t = ramp(0.95, 0.30, q.y); let w = sn(a * 10.0 + 1.3 * sn(a * 2.0 + 1.4) + 1.2 * sn(q.y * 6.0)); let tuck = ramp(1.0, 0.0, ab(a - 0.75)) * ramp(0.34, 0.80, q.y) * ramp(0.95, 0.70, q.y)
     let d = b_skirt0(q) - (0.006 + 0.024 * t) * (w - 0.25 * w * w * w) + 0.006 * (1.0 - t) * sn(a * 24.0) - 0.030 * tuck - 0.011 * tuck * sn(q.y * 62.0 - ab(a - 0.75) * 9.0)
-    d = cut(d, q.y - 0.955, 0.015); d = cut(d, -(q.y - b_hem(q)), 0.006); cut(d, -mx(d + 0.015, q.y - b_hem(q) - 0.10), 0.003)
+    d = cut(d, q.y - 0.955, 0.015); d = cut(d, -(q.y - b_hem(q)), 0.006); d
 }
-priv fn vb_petti(q: bloodshot.V3, k: K) -> f32 { let a = std.f32.atan2(q.x, q.z); let d = b_skirt0(q) + 0.022 - 0.013 * sn(a * 17.0) * ramp(0.45, 0.12, q.y); d = cut(mx(d, -(d + 0.010)), q.y - 0.52, 0.003); cut(d, -(q.y - 0.135 - 0.008 * sn(a * 17.0)), 0.004) }
+priv fn vb_petti(q: bloodshot.V3, k: K) -> f32 { let a = std.f32.atan2(q.x, q.z); let d = b_skirt0(q) + 0.022 - 0.013 * sn(a * 17.0) * ramp(0.45, 0.12, q.y); d = cut(d, q.y - 0.52, 0.003); cut(d, -(q.y - 0.135 - 0.008 * sn(a * 17.0)), 0.004) }
 priv fn vb_blouse(q: bloodshot.V3, k: K) -> f32 { let m = side(q); let d = b_bust(q) - 0.007 + crumple(q, 0.0045); d = cut(d, q.y - 1.225 + 0.55 * mx(0.0, q.z) - 0.45 * m.x, 0.006); d = cut(d, -(q.y - 0.93), 0.01); un(d, worn(b_bust(q), 0.017 + 0.004 * sn(q.x * 140.0 + q.z * 120.0), ab(q.y - 1.222 + 0.55 * mx(0.0, q.z) - 0.45 * m.x) - 0.010), 0.004) }
 priv fn vb_bodice(q: bloodshot.V3, k: K) -> f32 {
     let m = side(q); let top = 1.110 + 0.30 * mx(0.0, m.x - 0.055) + 0.10 * mx(0.0, -q.z); let gap = if q.z > 0.0 { 0.016 + 0.10 * mx(0.0, q.y - 0.98) - m.x } else { -1.0 }
@@ -98,14 +98,14 @@ priv fn vb_hair(q: bloodshot.V3, k: K) -> f32 {
     d = un(d, cap(m, v(0.106, 0.245, 0.052), v(0.112, 0.135, 0.030), 0.017, 0.010) + comb, 0.012); d
 }
 priv fn vb_plait(q: bloodshot.V3, k: K) -> f32 {
-    let d = 9.0f32; for i in 0..8 { let t = i.to_f32() / 7.0; let c = along([v(-0.050, 1.345, -0.095), v(-0.135, 1.290, -0.035), v(-0.125, 1.180, 0.095), v(-0.105, 1.045, 0.130), v(-0.115, 0.935, 0.122)], t); let s = if i % 2 == 0 { 1.0 } else { -1.0 }; let r = 0.030 - 0.007 * t; let e = c.add(v(0.012 * s, 0.0, 0.004 * s)); let z = q.sub(e); d = un(d, ell(v(z.x * 0.86 + z.y * 0.5 * s, z.y * 0.86 - z.x * 0.5 * s, z.z), v(0.0, 0.0, 0.0), v(r * 0.86, r * 1.25, r * 0.9)) + 0.0014 * sn(z.x * 420.0), 0.005) }
+    let d = 9.0f32; for i in 0..10 { let t = i.to_f32() / 9.0; let c = along([v(-0.050, 1.345, -0.095), v(-0.135, 1.290, -0.035), v(-0.125, 1.180, 0.095), v(-0.105, 1.045, 0.130), v(-0.115, 0.935, 0.122)], t); let s = if i % 2 == 0 { 1.0 } else { -1.0 }; let r = 0.030 - 0.007 * t; let e = c.add(v(0.012 * s, 0.0, 0.004 * s)); let z = q.sub(e); d = un(d, ell(v(z.x * 0.86 + z.y * 0.5 * s, z.y * 0.86 - z.x * 0.5 * s, z.z), v(0.0, 0.0, 0.0), v(r * 0.90, r * 1.75, r * 0.92)) + 0.0014 * sn(z.x * 420.0), 0.005) }
     un(d, cap(q, v(-0.116, 0.900, 0.122), v(-0.122, 0.835, 0.126), 0.014, 0.024) + 0.003 * sn(q.x * 300.0), 0.004)
 }
 priv fn vb_neck(q: bloodshot.V3, k: K) -> f32 { b_bust(q) }
 priv fn vb_shin(q: bloodshot.V3, k: K) -> f32 { cap(side(q), v(0.085, 0.42, -0.01), v(0.090, 0.08, 0.02), 0.052, 0.036) }
 priv fn b_front(y: f32) -> f32 { let z = 0.30f32; for n in 0..40 { z -= b_bust(v(0.0, y, z)) * 0.9 }; z }
 pub fn villager_b() -> Model {
-    let m = Model { name: "villager_b" }; let o = v(0.0, 1.300, 0.0); let x = posed(0.90, v(1.0, 0.0, 0.0), 2.0, o); let k = K { a: 0.98, b: 0.15, c: 0.62, d: 0.30, e: 1.1, g: 0.72 }
+    let m = Model { name: "villager_b" }; let o = v(0.0, 1.300, 0.0); let x = posed(0.97, v(1.0, 0.0, 0.0), 2.0, o); let k = K { a: 0.94, b: 0.0, c: 0.46, d: 0.12, e: 1.4, g: 0.78, n: 1u32 }
     m.set("body", "cloth", clay(vb_skirt, K {}, bare, 0.0, v(-0.42, 0.16, -0.42), v(0.42, 0.98, 0.42), 0.0150, 1350u64), at(0.0, 0.0, 0.0), |q, n| if q.y < b_hem(q) + 0.045 { ink(0x7A3A24, 0.75) } else { ink(0xC98A34, 0.72 + 0.14 * fuzz(q, 7.0)) })
     m.set("body", "linen", clay(vb_petti, K {}, |q| vb_skirt(q, K {}), 0.002, v(-0.40, 0.12, -0.38), v(0.40, 0.54, 0.38), 0.0130, 620u64), at(0.0, 0.0, 0.0), |q, n| ink(0x9A7A50, 0.15 + 0.45 * ramp(0.24, 0.13, q.y)))
     m.set("body", "linen", clay(vb_blouse, K {}, |q| vb_bodice(q, K {}), 0.002, v(-0.24, 0.90, -0.18), v(0.24, 1.36, 0.18), 0.0100, 560u64), at(0.0, 0.0, 0.0), |q, n| ink(0xB0905C, 0.25 * mx(0.0, fuzz(q, 12.0))))
@@ -118,7 +118,7 @@ pub fn villager_b() -> Model {
     m.set("head", "skin", head(k, 1400u64), x, |q, n| face(q, k, 0xE6AE8A, 0.35, 0.9, 0.0)); eyes(mut m, x, 0x5C7A3A, v(0.0, -0.06, 1.0))
     m.set("head", "cloth", clay(vb_scarf, K {}, |q| ell(q, v(0.0, 0.222, -0.022), v(0.121, 0.125, 0.131)), 0.0, v(-0.16, 0.0, -0.22), v(0.16, 0.38, 0.15), 0.0078, 820u64), x, |q, n| ink(0xB23426, 0.90 - 0.14 * fuzz(q, 14.0)))
     m.set("head", "wool", clay(vb_hair, K {}, |q| mn(head_f(q, K { a: 0.98, b: 0.15 }), vb_scarf(q, K {})), 0.005, v(-0.15, 0.10, -0.02), v(0.15, 0.32, 0.14), 0.0070, 340u64), x, |q, n| ink(0xC98F3C, 0.88 + 0.1 * fuzz(q, 40.0)))
-    m.set("head", "wool", brows(K { a: 0.0068, b: 0.004, c: 0.004, d: 0.012 }), x, |q, n| ink(0x9A6828, 0.9))
+    m.set("head", "wool", brows(K { a: 0.0054, b: 0.012, c: 0.004, d: 0.012 }), x, |q, n| ink(0x9A6828, 0.9))
     both(mut m, "linen", sleeve(K { a: 0.082, b: 0.074, c: 0.060, d: 0.0085, e: 0.28, g: 0.030, n: 3u32 }, 560u64), at(0.0, 0.0, 0.0), |q, n| ink(0xB0905C, 0.28 * mx(0.0, fuzz(q, 10.0))))
     both(mut m, "skin", clay(forearm_f, K { a: 0.046, b: 0.036, n: 3u32 }, bare, 0.0, v(0.18, 0.72, -0.08), v(0.38, 1.02, 0.14), 0.0110, 160u64), at(0.0, 0.0, 0.0), |q, n| ink(0xC87860, 0.18))
     hands(mut m, 3u32, 1.30, "skin", 520u64, 0xE6AE8A, 0.35); m

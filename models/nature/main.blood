@@ -16,9 +16,9 @@ priv fn make(name: str) -> Option<Model> {
         if name == "reeds${s}" { return .Some(reeds(name, lv)) }
         if name == "lily${s}" { return .Some(lily(name, lv)) }
         if name == "fern${s}" { return .Some(fern(name, lv)) }
+        if name == "mushroom${s}" { return .Some(mushroom(name, lv)) }
         if name == "wheat${s}" { return .Some(wheat(name, lv)) }
     }
-    if name == "mushroom" { return .Some(mushroom()) }
     if name == "rock_a" { return .Some(rock_a()) }
     if name == "rock_b" { return .Some(rock_b()) }
     if name == "rock_c" { return .Some(rock_c()) }

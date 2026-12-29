@@ -23,7 +23,7 @@ namespace Bttb.Rules
             p.Smash = Has("smash") || Wore("iron"); p.Echo = Has("echo") || Wore("moon"); p.Hum = Wore("moon"); p.StormGrab = Wore("storm"); p.HotClaws = Wore("ember"); p.Weightless = Wore("feather");
             p.Magnet = Has("static2") ? .26 : Has("magnet") ? .13 : 0; p.MagnetRange = Has("static2") ? 4 : 2.5; if (Wore("moss")) { p.Magnet = Math.Max(p.Magnet + .08, .22); p.MagnetRange += 1; }
             p.Jackdaws = Has("jackdaw2") ? 7 : Has("jackdaw1") ? 1 : 0; p.GooseCart = Has("goosecart"); p.Knight = Has("knight"); p.Festival = Has("festival"); p.Ferry = Has("ferryman"); p.HelpMul = Has("bunting") ? 2 : 1;
-            p.Ledge = Has("ledge"); p.SleepMul = Has("nest") ? 3 : 1; p.OfflineHours = Has("quilt") ? 24 : 8; p.SleepGrow = Has("winks"); p.HoardMul = (Has("mirror") ? 2 : 1) * (Has("lake") ? 2 : 1); p.DigWait = Has("sieve") ? 90 : 180; p.Smelter = Has("smelter"); p.Larder = Has("larder");
+            p.Ledge = Has("ledge"); p.SleepMul = Has("nest") ? 3 : 1; p.OfflineHours = Has("quilt") ? 24 : 8; p.SleepGrow = Has("winks"); p.HoardMul = (Has("mirror") ? 2 : 1) * (Has("lake") ? 2 : 1); p.DigWait = Has("sieve") ? 75 : 150; p.Smelter = Has("smelter"); p.Larder = Has("larder");
             p.CookMul = Has("salt") ? 3 : 2; p.FullLoad = Has("doormat"); p.ShelfEach = Has("cabinet") ? .16 : Has("shelf") ? .08 : 0;
             p.Growth = Math.Pow(ShedGrowth, D.Sheds) * (Has("chew") ? 1.33 : 1) * (Has("breakfast") ? 1.5 : 1);
             // A style doubles its flavour (WorthOf) and changes how you fly and live.

@@ -55,6 +55,22 @@ namespace Bttb
             ["knight"] = "~22,12 20,60 50,90 80,60 78,12|22,12 78,12|26,56 74,56|30,46 70,46|50,46 50,22|38,38 38,26|62,38 62,26|~50,90 58,100 76,94 84,80",
             ["festival"] = "~4,86 50,66 96,86|12,82 22,56 34,72|40,68 50,40 60,68|66,72 78,56 88,82|50,36 50,6|34,6 66,6",
             ["ferryman"] = "6,38 94,38 78,14 22,14 6,38|44,38 44,92|44,92 78,48 44,48|~4,6 20,12 36,4 52,12 68,4 84,12 96,6",
+            ["trousers"] = "24,90 76,90 80,10 58,10 50,62 42,10 20,10 24,90|24,80 76,80|~28,72 36,62 34,54|~72,72 64,62 66,54|50,90 50,74",
+            ["span"] = "~50,40 30,66 6,70|~6,70 14,50 24,44|~24,44 36,46 50,40|~50,40 70,66 94,70|~94,70 86,50 76,44|~76,44 64,46 50,40|8,20 92,20|8,20 18,28|8,20 18,12|92,20 82,28|92,20 82,12",
+            ["sieve"] = "c 42 58 32|18,46 66,46|14,58 70,58|18,70 66,70|30,30 30,86|42,26 42,90|54,30 54,86|66,34 92,10|c 34 10 3|c 48 14 3|c 58 6 3",
+            ["winks"] = "~10,58 26,42 42,58|~54,58 70,42 86,58|18,46 14,36|26,42 26,32|34,46 38,36|62,46 58,36|70,42 70,32|78,46 82,36|64,86 82,86 64,70 82,70",
+            ["deadfall"] = "50,6 34,54 50,44 66,54 50,6|~20,94 24,76 34,54|~80,94 76,76 66,54|50,94 50,60|12,72 12,40|88,72 88,40|6,30 12,40 18,30",
+            ["salt"] = "32,8 68,8 74,66 26,66 32,8|~26,66 34,86 50,92 66,86 74,66|c 42 78 2|c 50 82 2|c 58 78 2|~60,34 50,44 40,36 50,28 60,20 50,14 40,20",
+            ["marquee"] = "50,92 50,80|~50,80 34,60 8,52|~50,80 66,60 92,52|8,52 14,12|92,52 86,12|14,12 86,12|~8,52 22,44 36,52 50,44 64,52 78,44 92,52|50,44 38,12|50,44 62,12|50,92 66,88 50,84",
+            ["static2"] = "30,92 54,92 52,48|~52,48 70,36 78,20 62,8 44,14 30,36|30,36 30,92|30,80 54,80|84,92 70,72 84,74 72,54",
+            ["doormat"] = "8,22 92,22 80,62 20,62 8,22|18,30 82,30|~34,54 30,46 38,42|~66,54 70,46 62,42|~40,42 50,36 60,42|10,22 6,14|30,22 30,12|50,22 50,12|70,22 70,12|90,22 94,14",
+            ["chew"] = "24,92 24,60|14,92 14,66 24,58 34,66 34,92|24,58 24,8|~74,92 62,74 66,54 74,50|74,92 74,8|~44,20 50,12 58,20",
+            ["sails"] = "~50,20 26,40 14,74 44,64 50,20|~50,20 74,40 86,74 56,64 50,20|~4,20 16,26 28,20|~72,20 84,26 96,20|~32,86 50,78 68,86|50,20 50,6",
+            ["pocket"] = "14,88 86,88 82,34 50,10 18,34 14,88|14,72 86,72|26,48 74,48 64,32 36,32 26,48|50,48 50,64|c 50 80 3",
+            ["lake"] = "~8,44 28,58 60,60 90,48 86,28 54,18 20,24 8,44|~30,42 44,46 58,42|~42,32 56,36 70,32|c 50 82 10|~40,70 50,66 60,70",
+            ["bunting"] = "~2,90 26,74 50,86|~50,86 74,72 98,90|10,86 15,66 24,76|32,77 38,58 46,83|56,82 62,62 70,74|78,75 86,60 92,85|~2,48 26,30 50,42|~50,42 74,28 98,46|10,42 16,22 24,32|32,32 38,12 46,39|56,38 62,16 70,29|78,30 86,14 92,41",
+            ["breakfast"] = "~50,86 18,74 12,44 34,18 66,20 88,42 80,74 50,86|c 50 50 13|~12,92 16,96 20,92|~40,58 46,60 48,56",
+            ["cabinet"] = "14,8 86,8 86,82 14,82 14,8|~14,82 50,96 86,82|50,8 50,82|14,44 86,44|c 45 40 2|c 55 40 2|c 32 60 8|68,50 68,68|60,68 76,68|28,14 28,30 38,30 38,14|c 68 22 7",
             ["Gleaming"] = "28,80 72,80 92,56 50,8 8,56 28,80|8,56 92,56|34,56 50,8 66,56|28,80 34,56 50,80 66,56 72,80",
             ["Cosy"] = "~50,14 18,44 12,68 30,84 50,66|~50,66 70,84 88,68 82,44 50,14",
             ["Delicious"] = "6,42 94,42 80,16 20,16 6,42|~10,42 24,60 50,68 76,60 90,42|~34,76 30,84 36,92|~50,78 46,86 52,96|~66,76 62,84 68,92|38,48 44,58|52,48 58,58",
@@ -130,8 +146,8 @@ namespace Bttb
         /// <summary>A flat stone with chipped, rounded edges, facing +Z.</summary>
         public void Slab(float w, float h, float thick, float round, in Mat m, int seed, Vector3 at = default, Quaternion? turn = null)
         {
-            var rnd = new System.Random(seed); float R() => (float)rnd.NextDouble(); var q = turn ?? Quaternion.identity; const int n = 32; var rim = new Vector2[n]; for (int i = 0; i < n; i++) { float a = (i + .5f) * Mathf.PI * 2 / n; float c = Mathf.Cos(a), s = Mathf.Sin(a); float e = Mathf.Lerp(9, 2.2f, round / .3f); float k = Mathf.Pow(Mathf.Pow(Mathf.Abs(c), e) + Mathf.Pow(Mathf.Abs(s), e), -1 / e); rim[i] = new Vector2(c * k * w * .5f, s * k * h * .5f) * (1 - .028f * R()); }
-            float bev = Mathf.Min(thick * .5f, .03f + round * .18f); int o = V.Count; void Ring(float shrink, float z, float nz, float dye) { for (int i = 0; i < n; i++) { var d = rim[i].normalized; var p = rim[i] - d * shrink; var k = m; k.C = DenGlyph.Mul(k.C, dye * (.92f + .16f * R())); V.Add(Make(at + q * new Vector3(p.x, p.y, z), q * new Vector3(d.x * (1 - Mathf.Abs(nz)), d.y * (1 - Mathf.Abs(nz)), nz).normalized, k)); } }
+            var rnd = new System.Random(seed); float R() => (float)rnd.NextDouble(); var stuff = m; var q = turn ?? Quaternion.identity; const int n = 32; var rim = new Vector2[n]; for (int i = 0; i < n; i++) { float a = (i + .5f) * Mathf.PI * 2 / n; float c = Mathf.Cos(a), s = Mathf.Sin(a); float e = Mathf.Lerp(9, 2.2f, round / .3f); float k = Mathf.Pow(Mathf.Pow(Mathf.Abs(c), e) + Mathf.Pow(Mathf.Abs(s), e), -1 / e); rim[i] = new Vector2(c * k * w * .5f, s * k * h * .5f) * (1 - .028f * R()); }
+            float bev = Mathf.Min(thick * .5f, .03f + round * .18f); int o = V.Count; void Ring(float shrink, float z, float nz, float dye) { for (int i = 0; i < n; i++) { var d = rim[i].normalized; var p = rim[i] - d * shrink; var k = stuff; k.C = DenGlyph.Mul(k.C, dye * (.92f + .16f * R())); V.Add(Make(at + q * new Vector3(p.x, p.y, z), q * new Vector3(d.x * (1 - Mathf.Abs(nz)), d.y * (1 - Mathf.Abs(nz)), nz).normalized, k)); } }
             float t = thick * .5f; Ring(bev * 3.4f, t, 1, .96f); Ring(bev, t - bev * .15f, .82f, 1.08f); Ring(0, t - bev, .35f, 1.2f); Ring(0, -t + bev, -.35f, .8f); Ring(bev, -t, -.9f, .7f); var mid = m; V.Add(Make(at + q * new Vector3(0, 0, t), q * Vector3.forward, mid)); V.Add(Make(at + q * new Vector3(0, 0, -t), q * Vector3.back, mid));
             for (int i = 0; i < n; i++) { int j = (i + 1) % n; Tri(o + 5 * n, o + i, o + j); Tri(o + 5 * n + 1, o + 4 * n + i, o + 4 * n + j); for (int k = 0; k < 4; k++) { int a = o + k * n; Tri(a + i, a + n + i, a + j); Tri(a + j, a + n + i, a + n + j); } }
         }

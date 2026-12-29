@@ -5,6 +5,10 @@ priv fn make(name: str) -> Option<Model> {
     if name == "barrow" { return .Some(barrow()) }; if name == "scarecrow" { return .Some(scarecrow(0u64)) }; if name == "scarecrow_l1" { return .Some(scarecrow(1u64)) }; if name == "scarecrow_l2" { return .Some(scarecrow(2u64)) }; if name == "skep" { return .Some(skep()) }; if name == "barrel" { return .Some(barrel()) }
     if name == "hay" { return .Some(hay(0u64)) }; if name == "hay_l1" { return .Some(hay(1u64)) }; if name == "hay_l2" { return .Some(hay(2u64)) }; if name == "sheep" { return .Some(sheep()) }; if name == "laundry" { return .Some(laundry()) }
     if name == "weathervane" { return .Some(weathervane()) }; if name == "cow" { return .Some(cow()) }; if name == "pig" { return .Some(pig()) }; if name == "cart" { return .Some(cart()) }; if name == "trough" { return .Some(trough()) }; if name == "plough" { return .Some(plough()) }
+    // from far away the crumbs go first
+    if name == "cart_l2" { return .Some(cart().bare(["straw"]).lighter(0.08, "_l2")) }; if name == "trough_l2" { return .Some(trough().bare(["blades", "leaves_gold", "glass"]).lighter(0.08, "_l2")) }; if name == "plough_l2" { return .Some(plough().bare(["blades"]).lighter(0.08, "_l2")) }
+    if name == "pig_l2" { return .Some(pig().bare(["straw", "pupil"]).lighter(0.08, "_l2")) }; if name == "sheep_l2" { return .Some(sheep().bare(["petal", "pupil", "yellow", "green"]).lighter(0.08, "_l2")) }; if name == "cow_l2" { return .Some(cow().bare(["blades"]).lighter(0.08, "_l2")) }
+    if name == "laundry_l2" { return .Some(laundry().bare(["pine_y"]).lighter(0.08, "_l2")) }; if name == "barrow_l2" { return .Some(barrow().bare(["straw"]).lighter(0.08, "_l2")) }; if name == "pumpkin_l2" { return .Some(pumpkin().bare(["green", "horn"]).lighter(0.08, "_l2")) }
     .None
 }
 priv const ALL: [str; 16] = ["pumpkin", "churn", "hen", "barrow", "scarecrow", "skep", "barrel", "hay", "sheep", "laundry", "weathervane", "cow", "pig", "cart", "trough", "plough"]
