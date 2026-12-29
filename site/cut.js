@@ -1,2 +1,2 @@
 // Made by site/build.mjs: size of each cut-out in pixels, pixels per metre, and where the ground is.
-window.BTTB_CUT = {};
+window.BTTB_CUT = {"barn":{"w":600,"h":459,"ppm":28.049,"ground":408.36,"cx":311.65},"spoon":{"w":724,"h":1300,"ppm":7682.7,"ground":633.83,"cx":407.32},"flap-0":{"w":360,"h":520,"ppm":397.04,"ground":278.95,"cx":170.73,"cy":278.95,"len":397.04},"dragon-sit":{"w":540,"h":482,"ppm":641.74,"ground":460.54,"cx":294.04}};

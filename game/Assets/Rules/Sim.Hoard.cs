@@ -61,13 +61,15 @@ namespace Bttb.Rules
         /// <summary>Seconds until the pile can be dug again (0 = now); Dig gives three finds to choose from.</summary>
         public double DigIn => Clean(D.DigAt - D.PlaySeconds, 0, P.DigWait, 0);
         public Find[] Dig() { if (!P.Dig || DigIn > 0) return Array.Empty<Find>(); D.DigAt = D.PlaySeconds + P.DigWait; return Three(P.DigWait < 150 ? 1.4 : 1); }
+        /// <summary>The finds nobody has seen for longest: when they have nearly all been, the early ones are forgotten and can be found again.</summary>
+        List<FindDef> Lost() { if (Content.Finds.Count - D.Dug.Count < 6) D.Dug.RemoveRange(0, Math.Max(0, D.Dug.Count - Content.Finds.Count / 3)); return Content.Finds.FindAll(f => !D.Dug.Contains(f.Id)); }
         Find[] Three(double k)
         {
-            var left = Content.Finds.FindAll(f => !D.Dug.Contains(f.Id)); if (left.Count < 3) { D.Dug.Clear(); left = new List<FindDef>(Content.Finds); }
+            var left = Lost();
             var r = new Find[3]; for (int i = 0; i < 3; i++) { int j = (int)(Roll() * left.Count); var f = left[j]; left.RemoveAt(j); r[i] = new Find { Id = f.Id, Name = f.Name, Line = f.Line, Model = f.Model, Glint = Math.Max(2, Math.Round(Usual * 30 * k * f.K)) }; } return r;
         }
-        /// <summary>One of the finds, in something you brought home. None comes twice that way.</summary>
-        void Turnup() { var left = Content.Finds.FindAll(f => !D.Dug.Contains(f.Id)); if (left.Count < 4) return; var f = left[(int)(Roll() * left.Count)]; double g = Math.Max(2, Math.Round(Usual * 30 * f.K)); Earn(g); D.Dug.Add(f.Id); Tell(EvKind.Dug, f.Id, g, 1); }
+        /// <summary>One of the finds, in something you brought home.</summary>
+        void Turnup() { var left = Lost(); var f = left[(int)(Roll() * left.Count)]; double g = Math.Max(2, Math.Round(Usual * 30 * f.K)); Earn(g); D.Dug.Add(f.Id); Tell(EvKind.Dug, f.Id, g, 1); }
         /// <summary>Takes one of the three finds offered by Return or Dig.</summary>
         public void TakeFind(Find f) { if (string.IsNullOrEmpty(f.Id)) return; double g = Clean(f.Glint, 0, Math.Max(100, Usual * 600), 0); Earn(g); if (!D.Dug.Contains(f.Id)) D.Dug.Add(f.Id); Tell(EvKind.Dug, f.Id, g); }
     }

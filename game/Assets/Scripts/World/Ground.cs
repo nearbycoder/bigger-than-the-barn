@@ -13,13 +13,13 @@ namespace Bttb
         static int Id(string n) => Shader.PropertyToID(n);
         static readonly int HeightId = Id("_LHeight"), SlopeId = Id("_LSlope"), GroundId = Id("_LGround"), CropsId = Id("_LCrops"), FlowId = Id("_LFlow"), StampId = Id("_LStamp"), WavesId = Id("_LWaves"), SunTexId = Id("_LSunTex"), SunOnId = Id("_LSunOn"), MapId = Id("_LMap"), MapBId = Id("_LMapB"), EyeId = Id("_LEye"), CellId = Id("_LCell"), MotherId = Id("_LMother");
         const float Reach = 9000; const int StampN = 1024; readonly Transform root; readonly Material bake; readonly CommandBuffer cb = new() { name = "Land" };
-        RenderTexture slope, waves, sun; Texture2D slopeCpu, height, stamp, flow; byte[] marks; int cells; Mesh[] middle = new Mesh[4], ring = new Mesh[4]; readonly List<Transform> level = new(); int scarStamp = -1; Vector3 sunAt; float sunNext;
+        RenderTexture slope, waves, sun; Texture2D slopeCpu, height, stamp, flow; byte[] marks; int cells; Mesh[] middle = new Mesh[4], ring = new Mesh[4]; readonly List<Transform> level = new(); int scarStamp = -1; Vector3 sunAt; float sunNext, stampNext; readonly List<Vector4> shown = new(); /* the scars in the map */
         /// <summary>Houses and other things grass must not grow through: middle x, z, half sizes · cos, sin of the turn, soft edge.</summary>
         public readonly List<Vector4> Boxes = new(), Turns = new();
 
         public Ground(Transform parent)
         {
-            root = new GameObject("Ground").transform; root.SetParent(parent, false); var s = Refs.Find("Hidden/Bttb/LandBake"); if (s) bake = new Material(s) { hideFlags = HideFlags.DontSave };
+            root = new GameObject("Ground").transform; root.SetParent(parent, false); var s = Refs.Find("Hidden/Bttb/LandBake"); if (s && s.isSupported) bake = new Material(s) { hideFlags = HideFlags.DontSave };
             Houses(); River(); Globals(); Bake(); Stamp(); Retier();
         }
         void Globals()
@@ -50,7 +50,7 @@ namespace Bttb
         /// <summary>Hills throw their shadows across the valley: redrawn whenever the sun has moved a little.</summary>
         void Shade()
         {
-            if (!sun || !bake) return; var d = Look.SunDir; if (d.sqrMagnitude < .5f) return; float moved = Vector3.Angle(d, sunAt); if (moved < .25f || Time.unscaledTime < sunNext && moved < 6) return;
+            if (!sun || !bake) return; var d = Look.SunDir; if (d.sqrMagnitude < .5f) return; float moved = sunAt == default ? 180 : Vector3.Angle(d, sunAt); /* the angle to nothing is 0 */ if (moved < .25f || Time.unscaledTime < sunNext && moved < 6) return;
             sunNext = Time.unscaledTime + .12f; sunAt = d; Shader.SetGlobalVector(DirId, new Vector4(d.x, d.y, d.z, 0)); Paint(sun, 1); Shader.SetGlobalTexture(SunTexId, sun); Shader.SetGlobalVector(SunOnId, new Vector4(1, 0, 0, 0));
         }
         static readonly int DirId = Id("_BSunDir");
@@ -71,8 +71,8 @@ namespace Bttb
         void Stamp()
         {
             const float per = 4096f / StampN; if (!stamp) { stamp = new Texture2D(StampN, StampN, TextureFormat.RG16, false, true) { name = "LandStamp", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; marks = new byte[StampN * StampN * 2]; for (int i = 0; i < Boxes.Count; i++) { var b = Boxes[i]; if (Mathf.Max(b.z, b.w) > 40) continue; Mark(b.x, b.y, b.z, b.w, Turns[i].x, Turns[i].y, 3 + .25f * Mathf.Min(b.z, b.w), 0); } }
-            else for (int i = 1; i < marks.Length; i += 2) marks[i] = 0;
-            foreach (var q in Props.Scars) Mark(q.x, q.y, q.z * .85f, q.z * .85f, 1, 0, 1.5f + q.z * .35f, 1, q.w); stamp.SetPixelData(marks, 0); stamp.Apply(false, false); Shader.SetGlobalTexture(StampId, stamp); scarStamp = Props.ScarStamp;
+            foreach (var q in shown) { float r = q.z * 1.6f + 6; int x0 = Mathf.Max(0, (int)((q.x - r + 2048) / per)), x1 = Mathf.Min(StampN - 1, (int)((q.x + r + 2048) / per)), z0 = Mathf.Max(0, (int)((q.y - r + 2048) / per)), z1 = Mathf.Min(StampN - 1, (int)((q.y + r + 2048) / per)); for (int j = z0; j <= z1; j++) for (int i = x0; i <= x1; i++) marks[(j * StampN + i) * 2 + 1] = 0; } shown.Clear(); shown.AddRange(Props.Scars); stampNext = Time.unscaledTime + .2f;
+            foreach (var q in shown) Mark(q.x, q.y, q.z * .85f, q.z * .85f, 1, 0, 1.5f + q.z * .35f, 1, q.w); stamp.SetPixelData(marks, 0); stamp.Apply(false, false); Shader.SetGlobalTexture(StampId, stamp); scarStamp = Props.ScarStamp;
             void Mark(float x, float z, float hx, float hz, float c, float s, float soft, int channel, float k = 1)
             {
                 float r = Mathf.Sqrt(hx * hx + hz * hz) + soft + per; int x0 = Mathf.Max(0, (int)((x - r + 2048) / per)), x1 = Mathf.Min(StampN - 1, (int)((x + r + 2048) / per)), z0 = Mathf.Max(0, (int)((z - r + 2048) / per)), z1 = Mathf.Min(StampN - 1, (int)((z + r + 2048) / per));
@@ -111,7 +111,7 @@ namespace Bttb
         }
         public void Frame(Vector3 eye, float S)
         {
-            if (slope && !slope.IsCreated() || waves && !waves.IsCreated() || sun && !sun.IsCreated()) Bake(); if (scarStamp != Props.ScarStamp) Stamp(); Shade();
+            if (slope && !slope.IsCreated() || waves && !waves.IsCreated() || sun && !sun.IsCreated()) Bake(); if (scarStamp != Props.ScarStamp && Time.unscaledTime >= stampNext) Stamp(); Shade();
             float over = Mathf.Max(0, eye.y - Valley.Floor(eye.x, eye.z)), want = Mathf.Log(Mathf.Max(.25f, Mathf.Max(over * .01f, S * .018f)), 2), b = Mathf.Floor(want), cell = Mathf.Pow(2, b);
             Shader.SetGlobalVector(EyeId, new Vector4(eye.x, eye.y, eye.z, Look.Tier)); Shader.SetGlobalVector(CellId, new Vector4(cell, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.15f, .92f, want - b)), cells, 0)); bool more = true;
             for (int k = 0; k < level.Count; k++)

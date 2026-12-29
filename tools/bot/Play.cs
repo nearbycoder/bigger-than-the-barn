@@ -66,8 +66,8 @@ sealed class Play
         if (cand.Count == 0) { R.Dry++; Pass(6 * p.Slow, false); return load; }
         // the few best starting points: which makes the best round trip?
         int first = -1; double most = -1; for (int j = 0; j < 5; j++) { if (tops[j] < 0) continue; double sum = 0, time = 0; Land.P at = me; int n = 0, i = tops[j]; near.Clear(); while (i >= 0 && n < Math.Min(slots, 6)) { sum += worth[L[i].K.Index]; time += grab + Far(L[i], at) / v; at = new Land.P(L[i].X, L[i].Z); near.Add(i); n++; i = n < Math.Min(slots, 6) ? Next(at, v, grab, near) : -1; } if (!lob) time += Land.Dist(at, den) / v; double s = sum / time * (1 + (rng.NextDouble() - .5) * p.Pick); if (s > most) { most = s; first = tops[j]; } }
-        int streak = 0, tries = 0, pick = first, misses = 0; double heavy = 0; near.Clear(); int real = 0;
-        while (real < slots && tries++ < slots * 3 + 3 && pick >= 0)
+        double out0 = t; /* nobody stays out for ever with something in their claws */ int streak = 0, tries = 0, pick = first, misses = 0; double heavy = 0; near.Clear(); int real = 0;
+        while (real < slots && tries++ < slots * 3 + 3 && pick >= 0 && (real == 0 || t - out0 < 140))
         {
             var th = L[pick]; var k = th.K; Pass((Far(th, me) / v + grab * (S.P.Again && streak > 0 ? .8 : 1) + (k.H > lift ? (.55 + 1.1 * Math.Max(0, k.H / lift - 1)) * Math.Sqrt(Tk) : 0)) * p.Slow, false); me = new Land.P(th.X, th.Z); R.Grabs++;
             if (rng.NextDouble() > p.Hit) { streak = 0; if (++misses % 2 == 0) near.Add(pick); else continue; }

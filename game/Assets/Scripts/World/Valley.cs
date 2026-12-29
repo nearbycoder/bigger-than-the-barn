@@ -25,14 +25,14 @@ namespace Bttb
         /// <summary>Middle of the river from the north-west gorge to the lake, then on to the south-east gorge. y holds the half width there.</summary>
         public static Vector3[] River = Array.Empty<Vector3>();
 
-        static float[] H;
+        static float[] H; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Fresh() { Places.Clear(); H = null; } // the editor may keep this class between two plays, but not the textures
         /// <summary>Safe to call at any time and more than once.</summary>
         public static void Load()
         {
             if (Places.Count > 0) return;
             try { ReadHeights(); ReadMaps(); ReadSpots(); } catch (Exception e) { Debug.LogException(e); }
             if (H == null) { H = new float[Side * Side]; for (int i = 0; i < H.Length; i++) H[i] = 6; Debug.LogError("Valley: no Resources/World/heights. Run tools/valley.py"); }
-            if (!HeightMap) { HeightMap = new Texture2D(Side, Side, TextureFormat.RFloat, false, true) { name = "ValleyHeight", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; HeightMap.SetPixelData(H, 0); HeightMap.Apply(false, false); }
+            if (!HeightMap) { HeightMap = new Texture2D(Side, Side, TextureFormat.RFloat, false, true) { name = "ValleyHeight", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; HeightMap.SetPixelData(H, 0); HeightMap.Apply(false, true); }
             if (Places.Count == 0) foreach (var (id, x, z, r) in new[] { ("farmhouse", 0f, 0f, 60f), ("sill", -1.25f, -3.1f, 2f), ("barn", 62f, 28f, 40f), ("farmyard", 20f, -14f, 90f), ("town", 460f, -80f, 170f), ("castle", -720f, 680f, 170f), ("lake", 560f, -900f, 450f), ("den0", -42f, -34f, 8f), ("den1", 150f, -330f, 40f), ("den2", -120f, 900f, 300f), ("mother", 150f, 1400f, 650f) }) Places[id] = new Place { Id = id, Pos = new Vector3(x, Height(x, z), z), Radius = r };
         }
         public static bool Has(string id) => Places.ContainsKey(id);
