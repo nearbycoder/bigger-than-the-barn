@@ -26,3 +26,97 @@ pub fn Model.tight(m: Model, name: str) -> Model {
     }
     o
 }
+
+// ------------------------------------------------------------------ lighter copies that stay whole
+/// One loose piece of a part, its corners joined.
+priv struct Scrap { mesh: bloodshot.Mesh3D, part: u64, size: f32, thin: f32, leaf: bool, tone: Vec<u32> = [], lit: Vec<bloodshot.V3> = [] }
+priv fn upmost(a: Vec<u32>, i: u32) -> u32 { let k = i; while a[k.to_u64()] != k { k = a[k.to_u64()] }; k }
+priv fn scraps(q: Part, at_: u64, mut out: Vec<Scrap>) {
+    let n = q.mesh.positions.len(); let nt = q.mesh.indices.len() / 3; if n == 0 || nt == 0 { return }; let none = 0xFFFFFFFFu32; let (lo, hi) = leanbox(q.mesh); let s = hi.sub(lo); let size = 16u64; while size < n * 2 { size *= 2 }
+    let slot = Vec.filled<u32>(size, none); let ka = Vec.filled<u32>(n, 0u32); let kb = Vec.filled<u32>(n, 0u32); let id = Vec.filled<u32>(n, none)
+    for i in 0..n { let p = q.mesh.positions[i]; ka[i] = grain(p.x, lo.x, s.x) | (grain(p.y, lo.y, s.y) << 16u32); kb[i] = grain(p.z, lo.z, s.z); let h = ka[i].wrapping_mul(0x9E3779B1u32) ^ kb[i].wrapping_mul(0x85EBCA6Bu32); h = h ^ (h >> 15u32); let k = h.to_u64() & (size - 1)
+        while slot[k] != none { let j = slot[k].to_u64(); if ka[j] == ka[i] && kb[j] == kb[i] { break }; k = (k + 1) & (size - 1) }; if slot[k] == none { slot[k] = i.to_u32() }; id[i] = slot[k] }
+    let up = Vec.filled<u32>(n, 0u32); for i in 0..n { up[i] = i.to_u32() }
+    for t in 0..nt { let a = upmost(up, id[q.mesh.indices[t * 3].to_u64()]); let b = upmost(up, id[q.mesh.indices[t * 3 + 1].to_u64()]); let lo_ = if a < b { a } else { b }; let c = upmost(up, id[q.mesh.indices[t * 3 + 2].to_u64()]); let l2 = if lo_ < c { lo_ } else { c }; up[a.to_u64()] = l2; up[b.to_u64()] = l2; up[c.to_u64()] = l2 }
+    // the triangles of each piece, one after another
+    let who = Vec.filled<u32>(n, none); let many = 0u64; let count: Vec<u64> = []; let mine = Vec.filled<u32>(nt, 0u32)
+    for t in 0..nt { let r = upmost(up, id[q.mesh.indices[t * 3].to_u64()]).to_u64(); if who[r] == none { who[r] = many.to_u32(); many += 1; count.push(0) }; mine[t] = who[r]; count[who[r].to_u64()] += 1 }
+    let from: Vec<u64> = []; let sum = 0u64; for c in count { from.push(sum); sum += c }; let fill: Vec<u64> = []; for c in from { fill.push(c) }; let list = Vec.filled<u32>(nt, 0u32); for t in 0..nt { let w = mine[t].to_u64(); list[fill[w]] = t.to_u32(); fill[w] += 1 }
+    let small = 0u64; for c in count { if c <= 4 { small += 1 } }; let leafy = small >= 24; let dyed = q.dye.len() == n; let now = Vec.filled<u32>(n, none); let mark = Vec.filled<u32>(n, none)
+    for w in 0..many {
+        let g = mesh(); let tone: Vec<u32> = []; let lit: Vec<bloodshot.V3> = []; let leaf = leafy && count[w] <= 4; let vol = 0.0f32; let area = 0.0f32
+        for k in from[w]..(from[w] + count[w]) { let t = list[k].to_u64(); for j in 0..3 { let o = q.mesh.indices[t * 3 + j].to_u64(); let c = if leaf { o } else { id[o].to_u64() }; if mark[c] != w.to_u32() { mark[c] = w.to_u32(); now[c] = g.positions.len().to_u32(); g.positions.push(q.mesh.positions[c]); g.normals.push(v(0.0, 1.0, 0.0)); g.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); if leaf { lit.push(q.mesh.normals[c]); tone.push(if dyed { q.dye[c] } else { 0u32 }) } }; g.indices.push(now[c]) } }
+        let c0 = g.positions[0]; let i = 0u64; let open = 0.0f32; let vs = v(0.0, 0.0, 0.0); while i + 2 < g.indices.len() { let a = g.positions[g.indices[i].to_u64()].sub(c0); let b = g.positions[g.indices[i + 1].to_u64()].sub(c0); let d = g.positions[g.indices[i + 2].to_u64()].sub(c0); let x = b.sub(a).cross(d.sub(a)); area += x.length() * 0.5; vs = vs.add(x.mul(0.5)); vol += a.dot(b.cross(d)) / 6.0; i += 3 }
+        open = vs.length() / mx(1.0e-9, area); let (a, b) = leanbox(g); let thin = if open < 0.02 && vol > 0.0 { 2.0 * vol / mx(1.0e-9, area) } else { 1.0e6 }
+        out.push(Scrap { mesh: move g, part: at_, size: b.sub(a).length(), thin: thin, leaf: leaf, tone: move tone, lit: move lit })
+    }
+}
+/// Looks at a model from all round and counts, for every triangle, the points where nothing stands in front of it. Only the body is judged: what turns or opens always counts as seen, and hides nothing.
+pub fn Model.seen(m: Model, res: u64, views: u64) -> Vec<Vec<u32>> {
+    let out: Vec<Vec<u32>> = []; let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9)
+    for q in m.parts { out.push(Vec.filled<u32>(q.mesh.indices.len() / 3, if q.node == "body" { 0u32 } else { 1000u32 })); if q.mesh.positions.len() == 0 { continue }; let (a, b) = leanbox(q.mesh); lo = v(mn(lo.x, a.x), mn(lo.y, a.y), mn(lo.z, a.z)); hi = v(mx(hi.x, b.x), mx(hi.y, b.y), mx(hi.z, b.z)) }
+    let c = lo.add(hi).mul(0.5); let r = mx(1.0e-6, hi.sub(lo).length() * 0.5); let n = res.to_f32(); let far = 1.0e9f32; let none = 0xFFFFFFFFu32
+    for k in 0..views {
+        let d = ball(k, views); let s = (if std.f32.abs(d.y) > 0.9 { v(1.0, 0.0, 0.0) } else { v(0.0, 1.0, 0.0) }).cross(d).unit(); let u = d.cross(s); let zb = Vec.filled<f32>(res * res, far); let wp = Vec.filled<u32>(res * res, none); let wt = Vec.filled<u32>(res * res, none)
+        for pi in 0..m.parts.len() { if m.parts[pi].node != "body" { continue }
+            let xs: Vec<f32> = []; let ys: Vec<f32> = []; let zs: Vec<f32> = []; for a in m.parts[pi].mesh.positions { let e = a.sub(c); xs.push((e.dot(s) / r * 0.5 + 0.5) * n); ys.push((e.dot(u) / r * 0.5 + 0.5) * n); zs.push(-e.dot(d)) }
+            let nt = m.parts[pi].mesh.indices.len() / 3
+            for t in 0..nt { let a = m.parts[pi].mesh.indices[t * 3].to_u64(); let b = m.parts[pi].mesh.indices[t * 3 + 1].to_u64(); let e = m.parts[pi].mesh.indices[t * 3 + 2].to_u64(); let x0 = xs[a]; let y0 = ys[a]; let x1 = xs[b]; let y1 = ys[b]; let x2 = xs[e]; let y2 = ys[e]; let ar = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if ar <= 1.0e-5 { continue }
+                let far_ = mx(std.f32.abs(x1 - x0) + std.f32.abs(y1 - y0), mx(std.f32.abs(x2 - x1) + std.f32.abs(y2 - y1), std.f32.abs(x0 - x2) + std.f32.abs(y0 - y2))); let tol = -0.30 * far_; let px0 = mx(0.0, mn(x0, mn(x1, x2)) - 0.5).to_u64(); let py0 = mx(0.0, mn(y0, mn(y1, y2)) - 0.5).to_u64(); let px1 = mn(n - 1.0, mx(x0, mx(x1, x2)) + 0.5).to_u64(); let py1 = mn(n - 1.0, mx(y0, mx(y1, y2)) + 0.5).to_u64(); let z0 = zs[a]; let z1 = zs[b]; let z2 = zs[e]; let zmin = mn(z0, mn(z1, z2)); let zmax = mx(z0, mx(z1, z2))
+                let py = py0; while py <= py1 { let fy = py.to_f32() + 0.5; let px = px0; while px <= px1 { let fx = px.to_f32() + 0.5; let w0 = (x2 - x1) * (fy - y1) - (y2 - y1) * (fx - x1); let w1 = (x0 - x2) * (fy - y2) - (y0 - y2) * (fx - x2); let w2 = ar - w0 - w1
+                    if w0 >= tol && w1 >= tol && w2 >= tol { let z = mx(zmin, mn(zmax, (w0 * z0 + w1 * z1 + w2 * z2) / ar)); let g = py * res + px; if z < zb[g] { zb[g] = z; wp[g] = pi.to_u32(); wt[g] = t.to_u32() } }; px += 1 }; py += 1 }
+            } }
+        for g in 0..(res * res) { if wp[g] != none { let a = wp[g].to_u64(); let b = wt[g].to_u64(); out[a][b] = out[a][b] + 1u32 } }
+    }
+    out
+}
+priv fn Model.keep(m: Model, yes: Vec<Vec<bool>>) -> Model { let o = Model { name: m.name.clone() }; for i in 0..m.parts.len() { let g = mesh(); put(mut g, m.parts[i].mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for x in m.parts[i].dye { d.push(x) }; let l: Vec<u32> = []; for t in 0..(g.indices.len() / 3) { if yes[i][t] { l.push(g.indices[t * 3]); l.push(g.indices[t * 3 + 1]); l.push(g.indices[t * 3 + 2]) } }; if l.len() == 0 { continue }; g.indices = move l; o.parts.push(Part { node: m.parts[i].node.clone(), mat: m.parts[i].mat.clone(), mesh: move g, dye: move d }) }; o }
+/// Takes away what nobody can see from anywhere outside: the backs of stones in a wall, tiles under tiles. For the lighter copies only (lv 1 or 2); lv 0 stays as it is.
+pub fn Model.pared(m: Model, name: str, lv: u64) -> Model {
+    if lv == 0 { return m.tight(name) }; let see = m.seen(if lv == 1 { 640u64 } else { 320u64 }, if lv == 1 { 60u64 } else { 50u64 }); let yes: Vec<Vec<bool>> = []; for a in see { let l: Vec<bool> = []; for x in a { l.push(x > 0u32) }; yes.push(move l) }; m.keep(yes).tight(name)
+}
+priv fn Scrap.twin(a: Scrap) -> Scrap { let g = mesh(); put(mut g, a.mesh, at(0.0, 0.0, 0.0)); let to: Vec<u32> = []; for x in a.tone { to.push(x) }; let li: Vec<bloodshot.V3> = []; for x in a.lit { li.push(x) }; Scrap { mesh: move g, part: a.part, size: a.size, thin: a.thin, leaf: a.leaf, tone: move to, lit: move li } }
+/// A copy for further away with about `want` triangles. Each loose piece is thinned on its own and never bent further than the eye can tell (e metres, raised up to `top`), so nothing tears; what is hidden goes; then the pieces that show least go, but never more than a share `lose` of what is seen. Of leaves and straws one in a few stays, made bigger, so the mass and the colour remain.
+pub fn Model.afar(m: Model, name: str, want: u64, e0: f32, top: f32, lose: f32, lv: u64) -> Model {
+    let kept: Vec<Scrap> = []; let all: Vec<Scrap> = []; for i in 0..m.parts.len() { scraps(m.parts[i], i, mut all) }
+    // what is never seen at all need not be thinned either
+    let see0 = m.pieces(all).seen(if lv == 1 { 340u64 } else { 200u64 }, 44u64); for i in 0..all.len() { let sum = 0u32; for x in see0[i] { sum += x }; if sum > 0u32 { kept.push(all[i].twin()) } }
+    // big panels keep a few points in their middle: baked shade sits at the corners and must not run across the whole wall
+    let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9); for a in kept { let (p, q) = leanbox(a.mesh); lo = v(mn(lo.x, p.x), mn(lo.y, p.y), mn(lo.z, p.z)); hi = v(mx(hi.x, q.x), mx(hi.y, q.y), mx(hi.z, q.z)) }; let span = hi.sub(lo).length()
+    let e = e0
+    for pass in 0..8 {
+        let next: Vec<Scrap> = []; let sum = 0u64
+        for i in 0..kept.len() {
+            let nt = kept[i].mesh.indices.len() / 3; let size = kept[i].size
+            if kept[i].leaf { let mt = m.parts[kept[i].part].mat; let k = mn(if mt == "leaves" || mt == "blades" || mt == "petal" || mt == "needles" || mt == "green" { 2.6f32 } else { 1.7 }, 4.5 * e / mx(1.0e-6, size)); if k <= 1.05 { sum += nt; next.push(kept[i].twin()); continue }; if rnd(i * 7 + pass * 131 + kept[i].part * 17) * k * k > 1.0 { continue }; let c = kept[i].twin(); let (a, b) = leanbox(c.mesh); let mid = a.add(b).mul(0.5); for j in 0..c.mesh.positions.len() { c.mesh.positions[j] = mid.add(c.mesh.positions[j].sub(mid).mul(k * 0.97)) }; c.size = size * k; sum += nt; next.push(move c); continue }
+            if nt <= 8 { sum += nt; next.push(kept[i].twin()); continue }
+            let g = mesh(); let r = mn(e, 0.55 * kept[i].thin); let d = kept[i].mesh.decimated(bloodshot.DecimateSpec { target_tris: 4u32, crease_deg: if lv == 1 { 63.0 } else { 80.0 }, preserve_border: true, max_error: .Some(r * r * 2.0), border_weight: 1.0 }); if d.indices.len() >= 6 { put(mut g, d, at(0.0, 0.0, 0.0)) } else { put(mut g, kept[i].mesh, at(0.0, 0.0, 0.0)) }
+            let (a, b) = leanbox(g); let w = b.sub(a); let mid = w.x + w.y + w.z - mx(w.x, mx(w.y, w.z)) - mn(w.x, mn(w.y, w.z)); if mid > 0.12 * span { g = dice(g, span * (if lv == 1 { 0.13 } else { 0.18 })) }; sum += g.indices.len() / 3; next.push(Scrap { mesh: move g, part: kept[i].part, size: size, thin: kept[i].thin, leaf: false })
+        }
+        kept = move next; if sum.to_f32() * 0.62 <= want.to_f32() || e * 1.32 > top { break }; e *= 1.32
+    }
+    // away with the hidden faces, then with the pieces that matter least
+    let see = m.pieces(kept).seen(if lv == 1 { 340u64 } else { 200u64 }, if lv == 1 { 54u64 } else { 44u64 }); let shows: Vec<f32> = []; let tris: Vec<u64> = []; let total = 0.0f32
+    for i in 0..kept.len() { let w = 0.0f32; let l: Vec<u32> = []; for t in 0..(kept[i].mesh.indices.len() / 3) { if see[i][t] > 0u32 { w += see[i][t].to_f32(); for j in 0..3 { l.push(kept[i].mesh.indices[t * 3 + j]) } } }; tris.push(l.len() / 3); kept[i].mesh.indices = move l; shows.push(w); if w < 900.0 * 44.0 || m.parts[kept[i].part].node == "body" { total += w } }
+    let bar = 0.0f32; for step in 0..40 { let b = total * 0.00002 * std.f32.pow(1.28, step.to_f32()); let gone = 0.0f32; let left = 0u64; for i in 0..kept.len() { if shows[i] < b { gone += shows[i] } else { left += tris[i] } }; if gone > total * lose { break }; bar = b; if left <= want { break } }
+    let o = Model { name: name.clone() }
+    for i in 0..m.parts.len() {
+        let g = mesh(); let d: Vec<u32> = []; let dyed = m.parts[i].dye.len() == m.parts[i].mesh.positions.len() && m.parts[i].dye.len() > 0; let tree = bloodshot.KdTree3D.build(m.parts[i].mesh.positions.view_of())
+        for k in 0..kept.len() { if kept[k].part != i || tris[k] == 0 || shows[k] < bar { continue }; let f = g.positions.len()
+            if kept[k].leaf { put(mut g, kept[k].mesh, at(0.0, 0.0, 0.0)); for j in 0..kept[k].lit.len() { g.normals[f + j] = kept[k].lit[j]; if dyed { d.push(kept[k].tone[j]) } }; continue }
+            let c = kept[k].mesh.creased_normals(40.0); put(mut g, c, at(0.0, 0.0, 0.0)); if dyed { for j in f..g.positions.len() { let (a, far) = tree.nearest(g.positions[j]); d.push(if far >= 0.0 && a.to_u64() < m.parts[i].dye.len() { m.parts[i].dye[a.to_u64()] } else { 0u32 }) } } }
+        if g.indices.len() > 0 { o.parts.push(Part { node: m.parts[i].node.clone(), mat: m.parts[i].mat.clone(), mesh: move g, dye: move d }) }
+    }
+    o.tight(name)
+}
+/// The loose pieces as a model of their own, one part each, so they can be looked at one by one.
+priv fn Model.pieces(m: Model, l: Vec<Scrap>) -> Model { let o = Model { name: "pieces" }; for a in l { let g = mesh(); put(mut g, a.mesh, at(0.0, 0.0, 0.0)); o.parts.push(Part { node: m.parts[a.part].node.clone(), mat: "x", mesh: move g }) }; o }
+/// The full model (lv 0), or its copy for the middle distance (1: about 30 %) or for far away (2: about 8 %).
+pub fn Model.step(m: Model, name: str, lv: u64) -> Model {
+    if lv == 0 { return m.tight(name) }; let n = 0u64; for q in m.parts { n += q.mesh.indices.len() / 3 }; let w = (n.to_f32() * (if lv == 1 { 0.28 } else { 0.08 })).to_u64(); let few = if lv == 1 { 420u64 } else { 170 }; if w < few { w = few }; m.stepto(name, lv, if w > n { n } else { w })
+}
+/// The same with the number of triangles given.
+pub fn Model.stepto(m: Model, name: str, lv: u64, want: u64) -> Model {
+    let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9); for q in m.parts { if q.mesh.positions.len() == 0 { continue }; let (a, b) = leanbox(q.mesh); lo = v(mn(lo.x, a.x), mn(lo.y, a.y), mn(lo.z, a.z)); hi = v(mx(hi.x, b.x), mx(hi.y, b.y), mx(hi.z, b.z)) }
+    let d = hi.sub(lo).length(); if lv == 1 { m.afar(name, want, d * 0.0018, d * 0.0044, 0.02, 1) } else { m.afar(name, want, d * 0.0045, d * 0.0100, 0.05, 2) }
+}
