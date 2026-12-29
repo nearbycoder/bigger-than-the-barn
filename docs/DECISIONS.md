@@ -24,3 +24,4 @@
 - **Medium and far copies of 230 models were made again from the fine model** (`tools/relod.py`), because the old ones had holes. They, a brighter night and the den name that no longer covers the slates on upright screens are in the source, but not yet in the 1.0.0 downloads or the page.
 - **The Android package is cleaned of folder names and signed again** (`tools/android.sh scrub`), and the .NET files of the desktop builds are cleaned in both encodings.
 - **1.0.0 was not replaced for the last polish.** The fixes that matter were in it already; a file that works is worth more than a newer one nobody has run.
+- **The phone half of the page has ASTC textures by name** (kit 613e3d0). Counted in the browser: every compressed upload is ASTC 6x6, except one small DXT1. The kit's counter says 16 of 18 because it does not count texture arrays.
