@@ -3,6 +3,7 @@
 #   tools/proof.sh            all twelve from the built game -> docs/graphics/NN-name-{on,off}.jpg and docs/GRAPHICS.md with the measured difference
 #   tools/proof.sh 6 9        only these        tools/proof.sh --editor ...   from the editor        SIZE=1600x900
 # Exit 1 when a technique makes less than LEAST (0.35) percent of difference: then it cannot be seen and does not count.
+. "$(dirname "$0")/os.sh"
 set -uo pipefail; T="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$T/.." && pwd)"; O="$R/build/shots/proof"; D="$R/docs/graphics"; mkdir -p "$O" "$D"; SIZE="${SIZE:-1600x900}"; ED=0; W=(); for a in "$@"; do case "$a" in --editor) ED=1;; *) W+=("$a");; esac; done
 trim() { sed 's/^[[:space:]]*//;s/[[:space:]]*$//'; }; S="until ready; tier 3;"; BAD=0
 while IFS='|' read -r n f t w c; do n="$(echo "$n" | trim)"; [ -z "$n" ] || [ "${n:0:1}" = "#" ] && continue; [ ${#W[@]} -gt 0 ] && [[ ! " ${W[*]} " == *" $n "* ]] && continue; f="$(printf %02d "$n")-$(echo "$f" | trim)"; c="$(echo "$c" | trim)"; S="$S log == $f; follow; $c; ui 0; wait 1.2; freeze; wait .4; shot $f-on; lab $n 0; wait .5; shot $f-off; lab $n 1; freeze 0; ui 1;"; done < "$T/qa/proof.txt"

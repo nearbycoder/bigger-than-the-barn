@@ -3,8 +3,9 @@
 #   tools/bot.sh [--seeds 5] [--player careful] [--all]     --all prints every event of the first run
 #   tools/bot.sh --write                                    also writes docs/BALANCE.md
 #   tools/bot.sh --tune                                     prints the prices that would make each upgrade come on time
+. "$(dirname "$0")/os.sh"
 set -e
-R="$(cd "$(dirname "$0")/.." && pwd)"; V=$(awk '/m_EditorVersion:/{print $2}' "$R/game/ProjectSettings/ProjectVersion.txt" 2>/dev/null || true); D="${DOTNET_DIR:-$HOME/Unity/Hub/Editor/${V:-7000.0.0b2}/Editor/Data/DotNetSdk}"
+R="$(cd "$(dirname "$0")/.." && pwd)"; V=$(awk '/m_EditorVersion:/{print $2}' "$R/game/ProjectSettings/ProjectVersion.txt" 2>/dev/null || true); D="${DOTNET_DIR:-$(unity_data "${V:-7000.0.0b2}")/DotNetSdk}"
 [ -x "$D/dotnet" ] || { echo "no .NET SDK at $D (set DOTNET_DIR)"; exit 2; }
 ARGS=(); for a in "$@"; do if [ "$a" = --write ]; then ARGS+=(--md "$R/docs/BALANCE.md"); else ARGS+=("$a"); fi; done
 FILES=(); while IFS= read -r f; do FILES+=("$f"); done < <(find "$R/tools/bot" "$R/game/Assets/Rules" -name '*.cs' | sort)

@@ -64,7 +64,8 @@ namespace Bttb
         {
             float dt = Mathf.Min(Time.deltaTime, .05f); if (dt <= 1e-6f || G.Paused || G.Sim == null) return;
             S = Mathf.Max(.05f, G.S); V = SpeedAt(S); tk = Tk(S); if (lastV > 0 && lastV != V) { float k = V / lastV; speed *= k; push *= k; rise *= k; Vel *= k; } lastV = V;
-            I = G.Playing ? G.In : default; if (!G.Playing) stale = true; else if (stale) { if (G.In.Swoop && !(G.In.SwoopDown && State != Mode.Den)) I.Swoop = false; else stale = false; } // what was held before the wings were ours does not count SinceGrab += dt; bonkT -= dt; dustT -= dt; skimT -= dt; leafT -= dt; windT -= dt; ghost -= dt; failT -= dt; safeHit -= dt; want -= dt; flapT -= dt;
+            I = G.Playing ? G.In : default; if (!G.Playing) stale = true; else if (stale) { if (G.In.Swoop && !(G.In.SwoopDown && State != Mode.Den)) I.Swoop = false; else stale = false; } // what was held before the wings were ours does not count
+            SinceGrab += dt; bonkT -= dt; dustT -= dt; skimT -= dt; leafT -= dt; windT -= dt; ghost -= dt; failT -= dt; safeHit -= dt; want -= dt; flapT -= dt;
             if (!(Pos.x > -9e4f && Pos.x < 9e4f && Pos.y > -9e4f && Pos.y < 9e4f && Pos.z > -9e4f && Pos.z < 9e4f)) { var d = Valley.At("farmhouse").Pos; Place(d + Vector3.up * 12, 0); }
             if (I.SwoopDown) want = .28f;
             // the moment claws close, everything about the dragon holds its breath

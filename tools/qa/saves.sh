@@ -2,7 +2,8 @@
 # Save tests with the built game, in a private home, never the real saves:   tools/qa/saves.sh [--game <file>]
 #   write, load again, damaged save, both copies damaged, a save from a newer version, a save from an older one, export and import.
 # Each run is a fresh start of the game. Exit 0 when every one passes. Pictures and logs: build/shots/saves/<step>
-set -uo pipefail; T="$(cd "$(dirname "$0")/.." && pwd)"; R="$(cd "$T/.." && pwd)"; O="$R/build/shots/saves"; X=("$@"); BAD=0; mkdir -p "$O/home"; H="$O/home"; rm -rf "$H/unity3d"; export XDG_CONFIG_HOME="$H"
+. "$(dirname "$0")/../os.sh"
+set -uo pipefail; T="$(cd "$(dirname "$0")/.." && pwd)"; R="$(cd "$T/.." && pwd)"; O="$R/build/shots/saves"; X=("$@"); BAD=0; mkdir -p "$O/home"; H="$O/home"; rm -rf "$H/unity3d" "$H/Library"; export XDG_CONFIG_HOME="$H"; [ -z "$MAC" ] || { export CFFIXED_USER_HOME="$H"; mkdir -p "$H/Library/Application Support" "$H/Library/Preferences"; }
 run() { local n="$1" s="$2"; "$T/play.sh" "$s" "$O/$n" --size 960x540 --limit 300 "${X[@]}" -- -save > "$O/$n.txt" 2>&1; local c=$?; if [ $c = 0 ]; then echo "good  $n"; else echo "BAD   $n (exit $c, $O/$n.txt)"; grep -aE "FAIL|expected|PILOT|no Linux build|no report" "$O/$n.txt" | head -5 | sed 's/^/      /'; BAD=1; fi; [ $c = 2 ] && exit 2; return 0; }
 need() { if eval "$2"; then echo "good  $1"; else echo "BAD   $1"; BAD=1; fi; }
 # header KIT1|version|sequence|time|crc of "version|sequence|time|json", then the json
