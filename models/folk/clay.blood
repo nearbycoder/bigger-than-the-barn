@@ -36,8 +36,8 @@ pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 pub fn oval(q: bloodshot.V3, cz: f32, rx: f32, rz: f32) -> f32 { (v(q.x / rx, 0.0, (q.z - cz) / rz).length() - 1.0) * mn(rx, rz) }
 /// A ring lying flat.
 pub fn ring(q: bloodshot.V3, y: f32, cz: f32, rx: f32, rz: f32, t: f32) -> f32 { v(oval(q, cz, rx, rz), q.y - y, 0.0).length() - t }
-/// Cloth worn over something: t thick, only where region is below zero.
-pub fn worn(d: f32, t: f32, region: f32) -> f32 { cut(mx(d - t, -(d + 0.006)), region, 0.004) }
+/// Cloth worn over something: t thick, only where inside is below zero.
+pub fn worn(d: f32, t: f32, inside: f32) -> f32 { cut(mx(d - t, -(d + 0.006)), inside, 0.004) }
 /// Long soft folds that run down and across, with a finer crumple on top.
 pub fn crumple(q: bloodshot.V3, amp: f32) -> f32 {
     let a = sn(q.y * 30.0 + ab(q.x) * 26.0 + 2.6 * sn(q.x * 8.0 + q.z * 6.0 + 1.0) + 1.4 * sn(q.y * 11.0)); let b = sn(q.x * 44.0 + 2.2 * sn(q.y * 9.0 + q.z * 6.0)) * cs(q.y * 14.0 + q.z * 17.0)

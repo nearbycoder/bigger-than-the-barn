@@ -46,3 +46,6 @@ Sound and Fx to `Bus.Cue`; Cam shakes on big cues; Hud shows `Bus.Line`; Story l
 
 ## Autopilot and test hooks (Dev/Pilot.cs)
 Started by `-test "<script>"` on desktop or `?test=<script>` on the web. Script words end with `;`. It prints `TEST ready`, `TEST shot <name>`, `TEST report {json}`, `TEST done` with Debug.Log, which `tools/webtest.mjs` understands. `Pilot` steers by writing `G.In` like a player.
+
+## Added 10:25: the kit's autopilot
+`game/Assets/Kit/Runtime/Test` (namespace `Kit.Test`, class `Autopilot`) with `tools/play.sh`, `tools/shot.sh`, `tools/webtest.mjs`: waiting, clicking, shots, films, speed, reports. Read `docs/kit/tests.md`. `Dev/Pilot.cs` registers this game's words with `Autopilot.Watch` and `Autopilot.Step` and brings the player that knows how to fly; it does not reinvent the rest.

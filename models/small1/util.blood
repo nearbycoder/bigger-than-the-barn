@@ -46,3 +46,5 @@ pub fn sprig(mut petal: bloodshot.Mesh3D, mut mid: bloodshot.Mesh3D, mut green: 
     dot2(mut mid, x, y, s * 0.24, s * 0.24, 0.0, 7u64, z + 0.018)
     for (d, l) in [(-58.0f32, 1.0f32), (-122.0, 1.0), (28.0, 0.7), (158.0, 0.7)] { let r = d * 0.0174533; let q = r + 0.3; ink2(mut green, [pt(x + cs(r) * s * 0.6, y + sn(r) * s * 0.6), pt(x + cs(r) * s * 1.35 * l, y + sn(r) * s * 1.2 * l), pt(x + cs(q) * s * 2.0 * l, y + sn(q) * s * 1.55 * l)], s * 0.10, 0.008); dot2(mut green, x + cs(q) * s * 2.2 * l, y + sn(q) * s * 1.7 * l, s * 0.52, s * 0.22, d + 25.0, 8u64, 0.012); dot2(mut green, x + cs(r - 0.25) * s * 1.55 * l, y + sn(r - 0.25) * s * 1.3 * l, s * 0.40, s * 0.17, d - 40.0, 8u64, 0.011) }
 }
+/// The same skin seen from within.
+pub fn inside_out(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D { let o = mesh(); let i = 0u64; while i + 2 < m.indices.len() { let a = m.indices[i].to_u64(); let b = m.indices[i + 1].to_u64(); let c = m.indices[i + 2].to_u64(); smooth3(mut o, m.positions[a], m.positions[c], m.positions[b], m.normals[a].mul(-1.0), m.normals[c].mul(-1.0), m.normals[b].mul(-1.0)); i += 3 }; o }

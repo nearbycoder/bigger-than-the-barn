@@ -1,0 +1,171 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+using Bttb.Rules;
+using Auto = global::Kit.Test.Autopilot;
+
+namespace Bttb
+{
+    /// <summary>
+    /// The autopilot: plays the real game from a script, on the command line (-test "...") or in the address (?test=...). The kit's Autopilot reads the script, clicks, waits, photographs and reports;
+    /// this teaches it the words of this game (docs/TESTING.md). Pilot.Brain.cs is the player it plays. Does nothing at all in an ordinary game.
+    /// </summary>
+    [DefaultExecutionOrder(-90)]
+    public sealed partial class Pilot : MonoBehaviour
+    {
+        static Pilot me; static readonly CultureInfo C = CultureInfo.InvariantCulture; static Pilot I { get { if (me) return me; var g = new GameObject("Pilot") { hideFlags = HideFlags.DontSave }; DontDestroyOnLoad(g); g.AddComponent<PilotEye>(); return me = g.AddComponent<Pilot>(); } }
+        /// <summary>A script is running: nobody real is playing.</summary>
+        public static bool On => Auto.On;
+
+        // ---- start: before the scene, so that errors while the game wakes up count too
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Boot()
+        {
+            me = null; Words(); string s = Auto.Arg("-test") ?? FromAddress(); if (string.IsNullOrEmpty(s)) return; if (s.StartsWith("@")) { try { s = File.ReadAllText(s.Substring(1)); } catch (Exception e) { Debug.LogError("PILOT no script: " + e.Message); return; } }
+            // Saves: a test never touches a real game. -save lets it (for the save tests, which bring their own empty folder).
+            I.keep = Array.IndexOf(Environment.GetCommandLineArgs(), "-save") >= 0 || (Application.absoluteURL ?? "").Contains("save=1"); Application.runInBackground = true; var dir = Auto.Arg("-shots"); if (!string.IsNullOrEmpty(dir)) Auto.OutDir = dir; Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", "PILOT script: " + s.Replace('\n', ' ')); Auto.Run(Translate(s));
+        }
+        static string FromAddress() { string u = Application.absoluteURL; int q = string.IsNullOrEmpty(u) ? -1 : u.IndexOf('?'); if (q < 0) return null; foreach (var p in u.Substring(q + 1).Split('#')[0].Split('&')) if (p.StartsWith("test=")) return Uri.UnescapeDataString(p.Substring(5).Replace('+', ' ')); return null; }
+        /// <summary>Short forms of this game into the kit's own words.</summary>
+        public static string Translate(string s)
+        {
+            string R(string t, string a, string b) => Regex.Replace(t, @"(^|[;\n{])(\s*)" + a + @"(?=\s*(;|\n|\}|$))", "$1$2" + b);
+            s = R(s, @"until\s+ready", "until ready 180"); s = R(s, @"until\s+act\s+(\d+)", "playto act>=$3"); s = R(s, @"until\s+shed\s+(\d+)", "playto sheds>=$3"); s = R(s, @"until\s+credits", "playto credits"); s = R(s, @"until\s+size\s+([\d.]+)", "playto size>=$3"); s = R(s, @"size\s+([\d.]+)", "grow $3");
+            s = R(s, @"shot\s+(\S+)", "still; shot $3; unstill"); return s;
+        }
+
+        static bool ready, credits, told; static double t0; bool keep; Sim heardOf; static readonly Dictionary<string, int> cues = new(); static readonly List<string> stuck = new(); static int bought, grabs, deliveries;
+        static bool Ready => G.Sim != null && G.Dragon && G.Cam && G.Cam.C && G.Hud && G.Story && G.Den && Time.frameCount > 5;
+        void Update()
+        {
+            if (heardOf != G.Sim && G.Sim != null) { if (heardOf != null) heardOf.On -= Heard; heardOf = G.Sim; heardOf.On += Heard; Bus.Cue -= Cued; Bus.Cue += Cued; HookDragon(); }
+            if (!keep && On) Store.Off = true; if (!told && Ready) { told = true; ready = true; t0 = Time.realtimeSinceStartupAsDouble; Say($"ready {Time.realtimeSinceStartup:0.0} s, {G.Props.Count} props, {Screen.width}x{Screen.height}, tier {Look.Tier}"); FpsMeter.Clear(); }
+            if (holdHour >= 0) Look.Hour = holdHour; Think();
+        }
+        void Heard(Ev e) { if (e.Kind == EvKind.Ended) credits = true; if (e.Kind == EvKind.Bought) bought++; }
+        void Cued(string c, Vector3 at, float size, float k) { if (c == "credits") credits = true; cues[c] = cues.TryGetValue(c, out var n) ? n + 1 : 1; }
+        Dragon hooked; void HookDragon() { if (!G.Dragon || hooked == G.Dragon) return; hooked = G.Dragon; hooked.Grabbed += _ => grabs++; hooked.Delivered += _ => { deliveries++; lastHome = Time.time; }; }
+        static void Say(string s) => Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", "TEST " + s);
+        static float F(string s) => float.Parse(s, NumberStyles.Float, C);
+        static string Q(string s) => "\"" + (s ?? "").Replace("\\", "/").Replace("\"", "'").Replace("\n", " ") + "\"";
+        static string List(IEnumerable<string> l) { var b = new StringBuilder("["); foreach (var s in l) { if (b.Length > 1) b.Append(','); b.Append(Q(s)); } return b.Append(']').ToString(); }
+
+        /// <summary>Calls a public method of a part by name, for parts that may or may not have it. False: it has none.</summary>
+        static bool Call(object o, string name, params object[] a) { if (o == null || o is UnityEngine.Object u && !u) return false; foreach (var m in o.GetType().GetMethods()) { if (m.Name != name) continue; var p = m.GetParameters(); if (p.Length < a.Length) continue; bool fits = true; for (int i = 0; i < p.Length && fits; i++) fits = i < a.Length ? a[i] == null || p[i].ParameterType.IsInstanceOfType(a[i]) : p[i].HasDefaultValue; if (!fits) continue; var all = new object[p.Length]; for (int i = 0; i < p.Length; i++) all[i] = i < a.Length ? a[i] : p[i].DefaultValue; m.Invoke(o, all); return true; } return false; }
+
+        // ---- the words
+        static void Words()
+        {
+            ready = credits = told = false; cues.Clear(); stuck.Clear(); bought = grabs = deliveries = 0;
+            Auto.OnSpeed = Speed; Auto.OnSkip = s => { for (double left = s; left > 0; left -= 1) G.Sim.Tick(Math.Min(1, left), false); };
+            Auto.Watch("ready", () => ready); Auto.Watch("credits", () => credits); Auto.Watch("size", () => G.Sim?.Size ?? 0); Auto.Watch("act", () => G.Sim?.D.Act ?? 0); Auto.Watch("sheds", () => G.Sim?.D.Sheds ?? 0); Auto.Watch("glint", () => G.Sim?.D.Glint ?? 0); Auto.Watch("perSecond", () => G.Sim?.GlintPerSecond(false) ?? 0);
+            Auto.Watch("minutes", () => (G.Sim?.D.PlaySeconds ?? 0) / 60); Auto.Watch("owned", () => G.Sim?.D.Owned.Count ?? 0); Auto.Watch("give", () => G.Sim?.D.GiveStage ?? 0); Auto.Watch("title", () => G.Title); Auto.Watch("playing", () => G.Playing); Auto.Watch("paused", () => G.Paused); Auto.Watch("busy", () => G.Story && G.Story.Busy); Auto.Watch("inside", () => G.Den && G.Den.Inside);
+            Auto.Watch("load", () => G.Dragon ? G.Dragon.Load.Count : 0); Auto.Watch("marked", () => G.Dragon && G.Dragon.Target >= 0); Auto.Watch("target", () => G.Dragon && G.Dragon.Target >= 0 ? G.Props.ModelOf(G.Dragon.Target) : ""); Auto.Watch("mode", () => G.Dragon ? G.Dragon.State.ToString() : ""); Auto.Watch("pos", () => G.Dragon ? G.Dragon.Pos.ToString("0.0", C) : "");
+            Auto.Watch("goal", () => G.Sim?.Goal.Text ?? ""); Auto.Watch("grabs", () => grabs); Auto.Watch("deliveries", () => deliveries); Auto.Watch("bought", () => bought); Auto.Watch("props", () => G.Props ? G.Props.Count : 0); Auto.Watch("drawn", () => Props.Drawn); Auto.Watch("triangles", () => Props.Triangles); Auto.Watch("tier", () => Look.Tier); Auto.Watch("hour", () => Look.Hour); Auto.Watch("doing", () => me ? me.doing : "");
+            Auto.Watch("saved", () => Store.HasSave); Auto.Watch("recovered", () => Store.Recovered); Auto.Watch("why", () => Store.Why); Auto.Watch("away", () => Store.AwaySeconds); Auto.Watch("skin", () => G.Sim?.D.Skins.Count > 0 ? G.Sim.D.Skins[^1] : ""); Auto.Watch("fps", () => FpsMeter.Fps); Auto.Watch("frame", FpsMeter.Json); Auto.Watch("stuckTimes", () => stuck.Count); Auto.Watch("stuck", () => List(stuck)); Auto.Watch("milestones", () => List(me ? me.miles : new List<string>()));
+            Auto.Watch("cues", () => { var b = new StringBuilder("{"); foreach (var c in cues) { if (b.Length > 1) b.Append(','); b.Append(Q(c.Key)).Append(':').Append(c.Value); } return b.Append('}').ToString(); }); Auto.Watch("den", () => G.Den ? G.Den.Mouth : Vector3.zero);
+
+            Auto.Step("new", New); Auto.Step("continue", Continue); Auto.Step("title", _ => Reload()); Auto.Step("reload", _ => Reload());
+            Auto.Step("play", Play); Auto.Step("playto", PlayTo); Auto.Step("soak", Soak); Auto.Step("off", _ => { I.brain = false; InputReader.PilotOn = false; }); Auto.Step("clumsy", a => I.clumsy = a.Length > 0 ? F(a[0]) : 1);
+            Auto.Step("steer", a => { I.brain = false; I.byHand = new Vector2(F(a[0]), F(a[1])); InputReader.PilotOn = true; }); Auto.Step("act_", a => I.pulse = a[0]);
+            foreach (var w in new[] { "flap", "roar", "lob", "swoop", "fire", "hover", "ok", "back" }) { var word = w; Auto.Step(w, a => I.Pulse(word, a.Length > 0 ? F(a[0]) : .3f)); }
+            Auto.Step("give", a => { if (G.Sim == null) return; G.Sim.D.Glint += double.Parse(a[0], NumberStyles.Float, C); }); Auto.Step("grow", a => SetSize(F(a[0]))); Auto.Step("own", a => { if (a[0] == "all") { foreach (var u in Content.Upgrades) if (u.Or == null || !G.Sim.Has(u.Or)) Own(u.Id); } else foreach (var id in a) Own(id); }); Auto.Step("disown", a => { foreach (var id in a) G.Sim.Refund(id); }); Auto.Step("style", a => G.Sim.SetStyle((HoardStyle)Enum.Parse(typeof(HoardStyle), a[0], true)));
+            Auto.Step("act", Act); Auto.Step("shed", a => Shed(a[0])); Auto.Step("hoard", a => Hoard((int)F(a[0]))); Auto.Step("wake", _ => { G.Sim.Wake(); }); Auto.Step("credits", _ => { if (G.Hud) G.Hud.Credits(); });
+            Auto.Step("goto", Goto); Auto.Step("den", _ => { G.Dragon.LandInDen(); }); Auto.Step("leave", _ => { G.Dragon.LeaveDen(); });
+            Auto.Step("look", a => PilotEye.I.Set(string.Join(",", a))); Auto.Step("follow", _ => { PilotEye.I.Free(); if (G.Cam) G.Cam.SnapNow(); }); Auto.Step("freeze", a => PilotEye.I.Freeze(a.Length == 0 || a[0] != "0"));
+            Auto.Step("hour", a => { float h = F(a[0]); I.holdHour = h; if (h >= 0) Look.Hour = h; }); Auto.Step("mood", a => Look.Mood(a[0], a.Length > 1 ? F(a[1]) : 0)); Auto.Step("lab", Lab); Auto.Step("tier", a => Look.SetTier((int)F(a[0]))); Auto.Step("ui", a => { if (G.Hud && G.Hud.Root != null) G.Hud.Root.style.display = a[0] == "0" ? DisplayStyle.None : DisplayStyle.Flex; });
+            Auto.Step("still", _ => Still(true)); Auto.Step("unstill", a => Still(false)); Auto.Step("save", _ => { bool off = Store.Off; Store.Off = false; if (!Store.Save()) Debug.LogError("PILOT the game could not be saved"); Store.Off = off; }); Auto.Step("export", ExportImport); Auto.Step("text", a => Resize(F(a[0]))); Auto.Step("fpsclear", _ => FpsMeter.Clear()); Auto.Step("pick", a => { if (!Press(a.Length > 0 ? string.Join(" ", a) : null)) Debug.LogError("PILOT nothing to press called " + string.Join(" ", a)); });
+        }
+
+        // ---- time. Fast means many small steps, not big ones: every frame moves the game the same short bit, pictures are left out.
+        static float speed = 1; static int skip = 1; public static float GameSpeed => speed;
+        static void Speed(float x)
+        {
+            speed = Mathf.Max(0, x); if (x <= 1) { Time.captureDeltaTime = 0; Time.timeScale = x; skip = 1; OnDemandRendering.renderFrameInterval = 1; Application.targetFrameRate = -1; FpsMeter.Clear(); return; }
+            float step = x <= 8 ? 1 / 30f : x <= 14 ? .04f : .05f; Time.timeScale = 1; Time.captureDeltaTime = step; QualitySettings.vSyncCount = 0; Application.targetFrameRate = Mathf.CeilToInt(x / step); skip = Application.platform == RuntimePlatform.WebGLPlayer ? 4 : Mathf.Clamp((int)(x * 1.5f), 2, 30); OnDemandRendering.renderFrameInterval = skip;
+        }
+        static IEnumerator Still(bool on) { OnDemandRendering.renderFrameInterval = on ? 1 : skip; if (on) for (int i = 0; i < 4; i++) yield return null; }
+
+        // ---- coming and going
+        static IEnumerator Until(Func<bool> f, float seconds, string what) { double end = Time.realtimeSinceStartupAsDouble + seconds; while (!f()) { if (Time.realtimeSinceStartupAsDouble > end) { Debug.LogError("PILOT waited in vain: " + what); yield break; } yield return null; } }
+        static IEnumerator New(string[] a)
+        {
+            yield return Until(() => Ready, 60, "the game to be ready"); credits = false; Store.Reset(); yield return null; Begin(); yield return Until(() => G.Playing || G.Story.Busy, 25, "a new game to begin"); if (a.Length > 0 && a[0] == "skip") yield return Skip();
+        }
+        static IEnumerator Continue(string[] a) { yield return Until(() => Ready, 60, "the game to be ready"); Begin(); yield return Until(() => G.Playing || G.Den.Inside, 25, "the game to go on"); }
+        static void Begin() { if (G.Title) G.Story.Begin(); }
+        /// <summary>Gets through a scene as an impatient player would.</summary>
+        static IEnumerator Skip() { double end = Time.realtimeSinceStartupAsDouble + 40; while (G.Story.Busy && Time.realtimeSinceStartupAsDouble < end) { I.Pulse("ok", .05f); for (int i = 0; i < 12; i++) yield return null; } }
+        static IEnumerator Reload() { ready = told = false; PilotEye.I.Free(); G.Title = true; G.Playing = false; G.Paused = false; Time.timeScale = 1; I.brain = false; InputReader.PilotOn = false; SceneManager.LoadScene(0); yield return null; yield return null; yield return Until(() => Ready, 90, "the game after a reload"); }
+        static IEnumerator Goto(string[] a)
+        {
+            string id = a[0]; Vector3 at; float r; if (id == "den") { at = G.Den.Mouth; r = 2; } else { var p = Valley.At(id); if (p.Id == null) { Debug.LogError("PILOT no place called " + id); yield break; } at = p.Pos; r = p.Radius; }
+            float yaw = a.Length > 1 ? F(a[1]) : 20, back = Mathf.Max(G.S * 9, r * .8f), up = a.Length > 2 ? F(a[2]) * G.S : G.S * 5; var q = at - Quaternion.Euler(0, yaw, 0) * Vector3.forward * back; q.y = Mathf.Max(Mathf.Max(Valley.Floor(q.x, q.z), at.y), G.Props.TopAt(q, G.S)) + up; if (G.Den.Inside) { G.Dragon.LeaveDen(); yield return null; yield return null; } G.Dragon.Place(q, yaw); if (G.Cam) G.Cam.SnapNow(); yield return null; yield return null;
+        }
+
+        // ---- cheats: put the game in a state the rules could have reached
+        static void Own(string id) { var u = Content.Up(id); if (u == null) { Debug.LogError("PILOT no upgrade called " + id); return; } var s = G.Sim; if (s.Has(id)) return; if (u.Needs != null) Own(u.Needs); if (u.Or != null && s.Has(u.Or)) s.Refund(u.Or); double had = s.D.Glint; s.D.Glint = Math.Max(had, s.Cost(id) + 1); bool ok = s.Buy(id); s.D.Glint = had; if (!ok) { s.D.Owned.Add(id); s.Refresh(); } if (G.Dragon.Rig) G.Dragon.Rig.Wear(id, true); }
+        /// <summary>Sheds as often as a dragon of this size would have, with the first of the two skins each time.</summary>
+        static void Skins(int sheds) { var s = G.Sim; while (s.D.Sheds < sheds) { var c = s.ShedChoices; int was = s.D.Sheds; if (c.Count == 0) break; s.Shed(c[s.D.Sheds % c.Count].Id); if (s.D.Sheds == was) { s.D.Sheds++; break; } if (G.Dragon.Rig) G.Dragon.Rig.SetSkin(s.D.Skins[^1]); } if (s.D.Sheds > sheds) { s.D.Sheds = sheds; while (s.D.Skins.Count > sheds + 1) s.D.Skins.RemoveAt(s.D.Skins.Count - 1); if (G.Dragon.Rig) G.Dragon.Rig.SetSkin(s.D.Skins[^1]); } int den = Math.Min(2, sheds); if (s.D.Den != den) s.D.Den = den; s.Refresh(); }
+        static void SetSize(float m)
+        {
+            m = Mathf.Clamp(m, .4f, 420); int sheds = m > 100 ? 3 : m > 25 ? 2 : m > 6 ? 1 : 0; if (G.Sim.D.Act < 7) { Skins(Mathf.Max(G.Sim.D.Act == 6 ? 3 : 0, sheds)); if (G.Sim.D.Act < 6) { int act = m >= 100 ? 5 : m >= 25 ? 4 : m >= 6 ? 3 : m >= 1.4f ? 2 : 1; if (act > G.Sim.D.Act) G.Sim.D.Act = act; } }
+            G.Sim.SetSize(m); if (Math.Abs(G.Sim.Size - m) > m * .02) G.Sim.D.Mass = Math.Pow(m / Sim.Hatch, 3) - 1; G.S = (float)G.Sim.Size; Rebuild(); float floor = Mathf.Max(Valley.Floor(G.Dragon.Pos.x, G.Dragon.Pos.z), G.Props.TopAt(G.Dragon.Pos, m * .5f)); var p = G.Dragon.Pos; p.y = Mathf.Max(p.y, floor + m * 3); if (!G.Den.Inside) G.Dragon.Place(p, G.Dragon.Rot.eulerAngles.y); if (G.Cam) G.Cam.SnapNow();
+        }
+        static void Rebuild() { if (!Call(G.Den, "Refresh")) Call(G.Den, "Move"); }
+        static void Act(string[] a)
+        {
+            int n = Mathf.Clamp((int)F(a[0]), 1, 7); var d = G.Sim.D; float[] at = { 0, .55f, 2.2f, 9, 38, 160, 420, 6 }; int[] sheds = { 0, 0, 0, 1, 2, 3, 3, 3 }; string[] mood = { "", "windowsills", "farmyard", "market", "castle", "mountain", "giving", "summer" }; Skins(sheds[n]);
+            // what a player would have bought by then
+            foreach (var u in Content.Upgrades) if (u.Act < Math.Min(n, 6) && !(u.Or != null && G.Sim.Has(u.Or))) { d.Act = Math.Max(d.Act, u.Act); Own(u.Id); } if (n == 6) { d.Act = 5; SetSize(at[n]); G.Sim.Wake(); Call(G.Story, "Resume"); } else { d.Act = n; SetSize(at[n]); d.Act = n; } if (d.Pile.Count < 30) Hoard(40 + n * 30);
+            Look.Mood(mood[n], 0); d.Glint = Math.Max(d.Glint, 100 * Math.Pow(12, n - 1));
+        }
+        static void Hoard(int n) { var s = G.Sim; var pool = new List<ItemKind>(); foreach (var k in Content.Items) if (k.Act <= s.D.Act && k.H < s.Size * 1.2 && k.H > s.Size * .03) pool.Add(k); if (pool.Count == 0) return; var r = new System.Random(5); while (s.D.Pile.Count < Math.Min(400, n)) { var k = pool[r.Next(pool.Count)]; s.D.Pile.Add(k.Id); s.D.HoardWorth += k.Worth; s.D.Hoard[k.Id] = s.D.Hoard.TryGetValue(k.Id, out var c) ? c + 1 : 1; } Rebuild(); }
+        static void Shed(string id) { var k = Content.Skins.Find(x => x.Id == id); if (k == null) { Debug.LogError("PILOT no skin called " + id); return; } Skins(Math.Max(0, k.Shed - 1)); if (k.Shed > 0) G.Sim.Shed(id); if (G.Dragon.Rig) G.Dragon.Rig.SetSkin(id); G.S = (float)G.Sim.Size; Rebuild(); }
+        static readonly string[] LabWords = { "noise", "normal", "rough", "occlusion", "shadows", "subsurface", "reflection", "caustics", "rim", "fog", "bloom", "aces" };
+        /// <summary>lab 7 0, lab reflection 0, lab all 1. Numbers are those of the brief: 1 noise .. 12 tone mapping.</summary>
+        static void Lab(string[] a) { bool on = a.Length < 2 || a[1] != "0"; if (a[0] == "all") { for (int i = 0; i < Look.On.Length; i++) Look.Lab(i, on); return; } int k = int.TryParse(a[0], out int n) ? n - 1 : Array.FindIndex(LabWords, w => w == a[0]); if (k < 0 || k >= Look.On.Length) { Debug.LogError("PILOT no technique " + a[0]); return; } Look.Lab(k, on); }
+        static void Resize(float size) { G.Set.TextSize = size; G.Set.Save(); }
+        /// <summary>The save as text, taken in again, must be the same game.</summary>
+        static void ExportImport(string[] a)
+        {
+            string before = G.Sim.Write(), text = Store.Export(); double glint = G.Sim.D.Glint, size = G.Sim.Size; int owned = G.Sim.D.Owned.Count; if (string.IsNullOrEmpty(text)) { Debug.LogError("PILOT export gave nothing"); return; } if (Store.Import(text.Substring(0, text.Length / 2))) Debug.LogError("PILOT half a save was taken in"); if (Store.Import("hello")) Debug.LogError("PILOT nonsense was taken in as a save");
+            bool off = Store.Off; Store.Off = true; if (!Store.Import("  > " + text.Insert(text.Length / 3, "\n> ") + "\n")) Debug.LogError("PILOT its own save was refused: " + Store.Why); Store.Off = off; if (Math.Abs(G.Sim.Size - size) > 1e-6 * size || G.Sim.D.Owned.Count != owned || Math.Abs(G.Sim.D.Glint - glint) > 1 + glint * .01) Debug.LogError($"PILOT the save came back different: size {size} {G.Sim.Size}, owned {owned} {G.Sim.D.Owned.Count}, glint {glint} {G.Sim.D.Glint}"); else Say($"export ok, {text.Length} letters");
+        }
+        /// <summary>Presses a button of the game's own screens: the one with these words, name or class, or (null) the first choice on offer.</summary>
+        static bool Press(string what)
+        {
+            if (!G.Hud || G.Hud.Root == null) return false; Button hit = null; G.Hud.Root.Query<Button>().ForEach(b => { if (hit != null || !Seen(b)) return; if (what == null ? b.ClassListContains("choice") : b.name == what || b.ClassListContains(what) || Has(b, what)) hit = b; }); if (hit == null) return false; using (var e = NavigationSubmitEvent.GetPooled()) { e.target = hit; hit.SendEvent(e); } return true;
+        }
+        static bool Has(VisualElement e, string words) { bool yes = false; e.Query<TextElement>().ForEach(t => { if (!yes && t.text != null && t.text.IndexOf(words, StringComparison.OrdinalIgnoreCase) >= 0) yes = true; }); return yes; }
+        static bool Seen(VisualElement e) { if (e.panel == null || !e.enabledInHierarchy || !(e.worldBound.width > 1)) return false; for (var p = e; p != null; p = p.parent) if (p.resolvedStyle.display == DisplayStyle.None || p.resolvedStyle.visibility == Visibility.Hidden || p.resolvedStyle.opacity < .05f) return false; return true; }
+        float holdHour = -1; readonly List<string> miles = new();
+    }
+
+    /// <summary>
+    /// A camera for photographs. look x,y,z,yaw,pitch,fov stands in the valley; look @right,up,ahead,yaw,pitch,fov is measured from the dragon in its own lengths, and yaw 180 looks back at it.
+    /// Moves after Cam (100) and before anything draws (200).
+    /// </summary>
+    [DefaultExecutionOrder(150)]
+    public sealed class PilotEye : MonoBehaviour
+    {
+        public static PilotEye I; bool on, body; Vector3 at; float yaw, pitch, fov = 50; float near, far; void Awake() => I = this;
+        public void Set(string s) { body = s.StartsWith("@"); var v = Array.ConvertAll(s.TrimStart('@').Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries), x => float.Parse(x, NumberStyles.Float, CultureInfo.InvariantCulture)); at = new Vector3(v[0], v[1], v[2]); yaw = v.Length > 3 ? v[3] : 0; pitch = v.Length > 4 ? v[4] : 0; fov = v.Length > 5 ? v[5] : 50; if (!on && G.Cam && G.Cam.C) { near = G.Cam.C.nearClipPlane; far = G.Cam.C.farClipPlane; } on = true; }
+        public void Free() { if (on && G.Cam && G.Cam.C) { G.Cam.C.nearClipPlane = near; G.Cam.C.farClipPlane = far; } on = false; Freeze(false); }
+        /// <summary>Holds the world still, water and wind too, so that two pictures differ only in what was switched.</summary>
+        public void Freeze(bool still) { if (still) { Time.captureDeltaTime = 0; Time.timeScale = 0; } else if (Time.timeScale == 0) Time.timeScale = 1; }
+        void LateUpdate()
+        {
+            if (!on || !G.Cam || !G.Cam.C || !G.Dragon) return; var c = G.Cam.C; Vector3 p = at; float y = yaw; if (body) { float h = G.Dragon.Rot.eulerAngles.y; p = G.Dragon.Pos + Quaternion.Euler(0, h, 0) * at * G.S; y += h; } if (p.y < Valley.Floor(p.x, p.z) + .05f) p.y = Valley.Floor(p.x, p.z) + .05f;
+            c.transform.SetPositionAndRotation(p, Quaternion.Euler(-pitch, y, 0)); c.fieldOfView = fov; c.nearClipPlane = body ? Mathf.Max(.02f, G.S * .05f) : Mathf.Clamp(G.S * .1f, .05f, 2); c.farClipPlane = Mathf.Max(far, 6000);
+        }
+    }
+}

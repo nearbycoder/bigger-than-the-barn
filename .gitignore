@@ -19,3 +19,4 @@ node_modules/
 /game/nuget.config
 *.slnx
 /game/Directory.Build.*
+/docs/kit/

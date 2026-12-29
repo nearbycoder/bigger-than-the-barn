@@ -1,11 +1,210 @@
+/// What it wears. All of it was somebody else's. Each piece sits where it sits on the rest-pose dragon; hang it on the bone named in its comment.
 namespace bloodshot.FAMILY
-pub fn colander() -> Model { Model { name: "colander" } }
-pub fn goggles() -> Model { Model { name: "goggles" } }
-pub fn scarf() -> Model { Model { name: "scarf" } }
-pub fn bags() -> Model { Model { name: "bags" } }
-pub fn collar() -> Model { Model { name: "collar" } }
-pub fn cape() -> Model { Model { name: "cape" } }
-pub fn tailvane() -> Model { Model { name: "tailvane" } }
-pub fn crownhat() -> Model { Model { name: "crownhat" } }
-pub fn taillamp() -> Model { Model { name: "taillamp" } }
-pub fn plates() -> Model { Model { name: "plates" } }
+
+priv const PI2: f32 = 6.2831853
+priv fn lin(r: [f32], w: f32) -> f32 { let x = mx(0.0, mn(0.99999, w)) * (r.len - 1).to_f32(); let k = x.to_u64(); r[k] + (r[k + 1] - r[k]) * (x - k.to_f32()) }
+/// A tube of cloth or rope through points: rx wide, ry thick. g(round, along) paints it.
+pub fn Skin.tube(mut s: Skin, pts: [bloodshot.V3], rx: [f32], ry: [f32], wide: bloodshot.V3, sides: u64, steps: u64, g: (f32, f32) -> u32) {
+    s.grid(sides, steps, false, 0.0, |a: f32, w: f32| { let p = along(pts, w); let d = along(pts, mn(1.0, w + 0.01)).sub(along(pts, mx(0.0, w - 0.01))).unit(); let x = wide.sub(d.mul(wide.dot(d))).unit(); let y = d.cross(x); p.add(x.mul(lin(rx, w) * cs(a * PI2))).add(y.mul(lin(ry, w) * sn(a * PI2))) }, g)
+}
+/// Three-strand rope.
+pub fn Skin.rope(mut s: Skin, pts: [bloodshot.V3], r: f32, wide: bloodshot.V3, steps: u64, turns: f32) {
+    s.grid(9, steps, false, 0.0, |a: f32, w: f32| { let p = along(pts, w); let d = along(pts, mn(1.0, w + 0.01)).sub(along(pts, mx(0.0, w - 0.01))).unit(); let x = wide.sub(d.mul(wide.dot(d))).unit(); let y = d.cross(x); let k = r * (1.0 + 0.24 * cs(3.0 * a * PI2 - turns * PI2 * w)); p.add(x.mul(k * cs(a * PI2))).add(y.mul(k * sn(a * PI2))) }, |a: f32, w: f32| { let k = cs(3.0 * a * PI2 - turns * PI2 * w); if k < 0.0 { ink(0x5A3C1C, 0.85) } else { ink(0xC49A5A, 0.80) } })
+}
+/// On the skin of the dragon, looking in at c from the angle a round the axis (0 is the top, half a turn is underneath or in front).
+pub fn on_skin(c: bloodshot.V3, axis: bloodshot.V3, a: f32, off: f32) -> bloodshot.V3 { let up = v(0.0, axis.z, -axis.y).unit(); let sd = v(1.0, 0.0, 0.0); let e = up.mul(cs(a)).add(sd.mul(sn(a))); let t = 0.15f32; for i in 0..60 { let d = whole(c.add(e.mul(t))); if d < 0.0003 { break }; t -= d * 0.9; if t < 0.005 { break } }; c.add(e.mul(t + off)) }
+priv fn neck_ring(c: bloodshot.V3, axis: bloodshot.V3, off: f32, from: f32, n: u64) -> Vec<bloodshot.V3> { let o: Vec<bloodshot.V3> = []; for i in 0..(n + 1) { o.push(on_skin(c, axis, from + PI2 * i.to_f32() / n.to_f32(), off)) }; o }
+/// A leather strap over the back at z, from angle -a to a.
+priv fn belt(mut s: Skin, z: f32, a: f32, wide: f32, off: f32) {
+    let pts: Vec<bloodshot.V3> = []; let n = 26u64; for i in 0..(n + 1) { pts.push(on_skin(v(0.0, -0.005, z), v(0.0, 0.0, 1.0), -a + 2.0 * a * i.to_f32() / n.to_f32(), off)) }; let q = pts.view_of()
+    s.tube(q, [wide, wide], [0.0016, 0.0016], v(0.0, 0.0, 1.0), 8, 40, |a: f32, w: f32| { let k = std.f32.abs(cs(a * PI2)); if k > 0.8 { ink(0x22140C, 0.60) } else { ink(0xA8703C, 0.16 + 0.14 * sn(w * 61.0)) } })
+}
+/// A lid, a plate, a bell: turned on a lathe, stood on a point along any axis.
+priv fn frame(p: bloodshot.V3, up: bloodshot.V3) -> bloodshot.Transform3D { let y = up.unit(); let r = if std.f32.abs(y.x) > 0.8 { v(0.0, 0.0, 1.0) } else { v(1.0, 0.0, 0.0) }; let x = r.sub(y.mul(r.dot(y))).unit(); bloodshot.Transform3D { x, y, z: x.cross(y), origin: p } }
+
+/// Bone: head.
+pub fn colander() -> Model {
+    let m = Model { name: "colander" }; let s = skin(); let fr = frame(v(0.0, 0.1900, 0.2720), v(0.0, 1.0, -0.13)); let R = 0.0740f32; let H = 0.0560f32
+    // the bowl: rows of cells, each with a hole punched in it
+    let rows = [0.12f32, 0.28, 0.45, 0.62, 0.79, 0.93]; let cols = [28u64, 24, 20, 14, 8]
+    for sd in [1.0f32, -1.0] {
+
+        for j in 0..5 { let n = cols[j]; for i in 0..n {
+            let shift = if j % 2 == 0 { 0.0 } else { 0.5 }; let ca = (i.to_f32() + 0.5 + shift) / n.to_f32(); let ct = (rows[j] + rows[j + 1]) * 0.5; let da = 0.5 / n.to_f32(); let dt = (rows[j + 1] - rows[j]) * 0.5
+            let o: Vec<bloodshot.V3> = []; let on: Vec<bloodshot.V3> = []; let h: Vec<bloodshot.V3> = []; let hn: Vec<bloodshot.V3> = []
+            for k in 0..8 { let c = [1.0f32, 1.0, 0.0, -1.0, -1.0, -1.0, 0.0, 1.0][k]; let e = [0.0f32, 1.0, 1.0, 1.0, 0.0, -1.0, -1.0, -1.0][k]; let (p, q) = dome_at(ca + c * da, ct + e * dt, R, H, sd); o.push(p); on.push(q); let g = k.to_f32() * 0.7853982; let rr = R * cs(ct * 1.5708); let (p2, q2) = dome_at(ca + 0.0052 * cs(g) / (rr * PI2), ct + 0.0052 * sn(g) / 0.108, R, H, sd); h.push(p2); hn.push(q2) }
+            for k in 0..8 { let l = (k + 1) % 8; if sd > 0.0 { smooth3(mut s.m, o[k], o[l], h[l], on[k], on[l], hn[l]); smooth3(mut s.m, o[k], h[l], h[k], on[k], hn[l], hn[k]) } else { smooth3(mut s.m, o[k], h[l], o[l], on[k], hn[l], on[l]); smooth3(mut s.m, o[k], h[k], h[l], on[k], hn[k], hn[l]) } }
+        } }
+    }
+    // solid band above the rim, the crown, the foot ring it used to stand on
+    let b = mesh(); let pr: Vec<bloodshot.Profile3D> = []; for i in 0..4 { let t = 0.12 * i.to_f32() / 3.0; pr.push(p(R * cs(t * 1.5708), H * sn(t * 1.5708))) }; pr.push(p(R * cs(0.19) - 0.0014, H * sn(0.19))); for i in 0..4 { let t = 0.12 * (3 - i).to_f32() / 3.0; pr.push(p(R * cs(t * 1.5708) - 0.0014, H * sn(t * 1.5708))) }
+    put(mut b, lathe_raw(pr.view_of(), 36), at(0.0, 0.0, 0.0))
+    let tp: Vec<bloodshot.Profile3D> = []; for i in 0..4 { let t = 0.92 + 0.08 * i.to_f32() / 3.0; tp.push(p(mx(0.0001, R * cs(t * 1.5708)), H * sn(t * 1.5708))) }; put(mut b, lathe_raw(tp.view_of(), 20), at(0.0, 0.0, 0.0))
+    put(mut b, lathe([p(0.0275, H * 0.90), p(0.0285, H + 0.0060), p(0.0268, H + 0.0068), p(0.0256, H + 0.0055), p(0.0250, H * 0.90)], 24), at(0.0, 0.0, 0.0))
+    let rim: Vec<bloodshot.V3> = []; for i in 0..33 { let a = PI2 * i.to_f32() / 32.0; rim.push(v(sn(a) * (R + 0.0012), 0.0, cs(a) * (R + 0.0012))) }; let rs: Vec<f32> = []; for i in 0..33 { rs.push(0.0030) }; hose(mut b, rim.view_of(), rs.view_of(), 8, 1)
+    for x in [-1.0f32, 1.0] { hose(mut b, [v(x * 0.0730, 0.004, 0.018), v(x * 0.0850, 0.006, 0.016), v(x * 0.0920, 0.007, 0.0), v(x * 0.0850, 0.006, -0.016), v(x * 0.0730, 0.004, -0.018)], [0.0030, 0.0030, 0.0032, 0.0030, 0.0030], 7, 3); for z in [-0.018f32, 0.018] { bolt(mut b, v(x * 0.0725, 0.005, z), v(x, 0.1, 0.0), 0.0040) } }
+    put(mut s.m, b, at(0.0, 0.0, 0.0)); let o = mesh(); put(mut o, s.m, fr)
+    m.dyed("body", "tin", move o, |q, n| { let f = fuzz(q, 70.0); if n.y < -0.1 { ink(0x2A2C30, 0.55) } else if f > 0.42 { ink(0x8A5630, 0.45) } else if n.y > 0.8 { ink(0xFFF6E0, 0.18) } else { ink(0x4A5058, 0.26 + 0.22 * f) } }); m
+}
+priv fn dome_at(a: f32, t: f32, r: f32, h: f32, side: f32) -> (bloodshot.V3, bloodshot.V3) { let k = t * 1.5708; let n = v(sn(a * PI2) * cs(k) / r, sn(k) / h, cs(a * PI2) * cs(k) / r).unit(); let q = v(sn(a * PI2) * cs(k) * r, sn(k) * h, cs(a * PI2) * cs(k) * r); if side > 0.0 { (q, n) } else { (q.sub(n.mul(0.0014)), n.mul(-1.0)) } }
+
+/// Bone: head. Node "glass" is the lenses, to be drawn see-through.
+pub fn goggles() -> Model {
+    let m = Model { name: "goggles" }; let w = mesh(); let g = skin(); let g2 = skin()
+    for x in [-1.0f32, 1.0] {
+        let c = v(x * 0.0315, 0.1505, 0.3745); let n = v(x * 0.20, 0.22, 1.0).unit(); let a = v(0.0, 1.0, 0.0).cross(n).unit(); let b = n.cross(a); let R = 0.0245f32
+        let ring: Vec<bloodshot.V3> = []; let rs: Vec<f32> = []; for i in 0..29 { let t = PI2 * i.to_f32() / 28.0; ring.push(c.add(a.mul(cs(t) * R)).add(b.mul(sn(t) * R))); rs.push(0.0021) }; hose(mut w, ring.view_of(), rs.view_of(), 8, 1)
+        for k in [false, true] { g.grid(24, 3, k, 0.0004, |t: f32, r: f32| c.add(a.mul(cs(t * PI2) * R * r)).add(b.mul(sn(t * PI2) * R * r)).add(n.mul(0.0030 * (1.0 - r * r))), |t: f32, r: f32| ink(0xFFFFFF, 0.25 * r)) }
+        // the arms, one of them mended
+        let e = c.add(a.mul(x * R)); hose(mut w, [e, v(x * 0.0660, 0.1540, 0.3560), v(x * 0.0765, 0.1580, 0.3180), v(x * 0.0720, 0.1620, 0.2750), v(x * 0.0650, 0.1560, 0.2480), v(x * 0.0610, 0.1420, 0.2400)], [0.0019, 0.0019, 0.0018, 0.0017, 0.0020, 0.0026], 7, 3); bolt(mut w, e, v(x, 0.0, 0.3), 0.0032)
+        // little pads on the nose
+        put(mut w, bloodshot.Mesh3D.icosphere(1.0, 1u32), bloodshot.Transform3D { x: v(0.0018, 0.0, 0.0), y: v(0.0, 0.0048, 0.0), z: v(0.0, 0.0, 0.0030), origin: v(x * 0.0125, 0.1420, 0.3710) })
+    }
+    hose(mut w, [v(-0.0090, 0.1550, 0.3790), v(-0.0050, 0.1605, 0.3790), v(0.0, 0.1622, 0.3785), v(0.0050, 0.1605, 0.3790), v(0.0090, 0.1550, 0.3790)], [0.0021, 0.0023, 0.0024, 0.0023, 0.0021], 7, 3)
+    let tape = mesh(); hose(mut tape, [v(0.0700, 0.1555, 0.3420), v(0.0735, 0.1568, 0.3320), v(0.0760, 0.1578, 0.3220)], [0.0032, 0.0038, 0.0031], 8, 2)
+    m.dyed("body", "brass", move w, |q, n| if n.y < 0.0 { ink(0x4A2E12, 0.42) } else { ink(0xFFE9B0, 0.14 + 0.10 * fuzz(q, 200.0)) }); m.dyed("body", "linen", move tape, |q, n| ink(0x9A8A6A, 0.35 + 0.3 * sn(q.z * 1400.0))); m.skin("glass", "glass", move g); m
+}
+
+priv fn sock(w: f32, n: f32) -> u32 { let k = w * n; let i = k.to_u32() % 4u32; let f = k - std.f32.floor(k); let edge = if f < 0.04 || f > 0.96 { 0.0 } else { 0.0 }; if i == 0u32 { ink(0xB8322A, 0.90 + edge) } else if i == 1u32 { ink(0xF3E6C4, 0.90) } else if i == 2u32 { ink(0x2F5A86, 0.90) } else { ink(0xF3E6C4, 0.90) } }
+/// Bone: neck1. A striped sock.
+pub fn scarf() -> Model {
+    let m = Model { name: "scarf" }; let s = skin(); let c = v(0.0, 0.0640, 0.1800); let ax = v(0.0, 0.602, 0.798); let ring = neck_ring(c, ax, 0.0055, 0.65, 24); let r = ring.view_of()
+    s.tube(r, [0.0150, 0.0165, 0.0150, 0.0170, 0.0150], [0.0072, 0.0078, 0.0070, 0.0080, 0.0072], ax, 12, 96, |a: f32, w: f32| sock((w * 96.0 + 0.5).to_u32().to_f32() / 96.0, 24.0))
+    let k = ring[0]; let g = k.sub(c).unit(); let kn = k.add(g.mul(0.004))
+    // the knot
+    s.tube([kn.add(v(-0.012, 0.006, 0.010)), kn.add(g.mul(0.010)).add(v(0.0, 0.004, 0.002)), kn.add(v(0.012, -0.004, -0.012))], [0.0075, 0.0150, 0.0085], [0.0060, 0.0110, 0.0070], v(1.0, 0.4, 0.3), 12, 10, |a: f32, w: f32| ink(0xB8322A, 0.90))
+    // the toe end and the open end, streaming back
+    let e1 = [kn.add(v(0.002, 0.003, -0.006)), v(0.0560, 0.1130, 0.1080), v(0.0660, 0.1080, 0.0600), v(0.0640, 0.1010, 0.0180), v(0.0780, 0.0930, -0.0120), v(0.0960, 0.0920, -0.0250)]
+    s.tube(e1, [0.0080, 0.0150, 0.0165, 0.0185, 0.0165, 0.0010], [0.0055, 0.0062, 0.0066, 0.0085, 0.0070, 0.0010], v(1.0, 0.25, 0.3), 12, 64, |a: f32, w: f32| if w > 0.86 { ink(0xB8322A, 0.9) } else { sock((w * 64.0 + 0.5).to_u32().to_f32() / 64.0, 15.0) })
+    let e2 = [kn.add(v(-0.004, 0.004, -0.004)), v(0.0290, 0.1330, 0.1120), v(0.0330, 0.1290, 0.0680), v(0.0230, 0.1190, 0.0300), v(0.0290, 0.1180, -0.0060)]
+    s.tube(e2, [0.0075, 0.0140, 0.0155, 0.0160, 0.0175], [0.0052, 0.0058, 0.0062, 0.0066, 0.0088], v(1.0, -0.15, 0.1), 12, 56, |a: f32, w: f32| if w > 0.84 { ink(if sn(a * PI2 * 9.0) > 0.0 { 0xF3E6C4u32 } else { 0xCDBB90u32 }, 0.95) } else { sock((w * 56.0 + 0.5).to_u32().to_f32() / 56.0, 13.0) })
+    s.grid(12, 2, true, 0.0, |a: f32, w: f32| { let q = v(0.0290, 0.1180, -0.0060); q.add(v(0.0170 * cs(a * PI2) * (1.0 - w * 0.96), 0.0082 * sn(a * PI2) * (1.0 - w * 0.96), 0.014 * mn(1.0, w * 1.5))) }, |a: f32, w: f32| ink(0x2A1C18, 0.25 + 0.7 * w))
+    m.skin("body", "wool", move s); m
+}
+
+@derive(Copy)
+pub enum Bit { Boot, Sole }
+@derive(Copy)
+pub struct Shoe { pub k: Bit }
+impl bloodshot.SdfField for Shoe {
+    fn dist(f: Shoe, q: bloodshot.V3) -> f32 {
+        let last = v(q.x * (1.0 + 0.10 * ramp(0.0, -0.02, q.z)), 0.0, q.z)
+        match f.k {
+            .Boot => {
+                let lean = v(q.x - 0.003 * ramp(0.03, 0.08, q.y), q.y, q.z + 0.10 * mx(0.0, q.y - 0.03))
+                let sh = v(lean.x, 0.0, (lean.z + 0.004) * 0.88).length() - 0.0165 - 0.0030 * ramp(0.040, 0.084, q.y) + 0.0009 * sn(q.y * 330.0 + q.x * 90.0) * ramp(0.075, 0.03, q.y); sh = cut(sh, q.y - 0.084 - 0.10 * q.z, 0.002); sh = cut(sh, -(q.y - 0.006), 0.003)
+                let d = un(sh, cap(q, v(0.0, 0.0145, -0.006), v(0.0, 0.0135, 0.0360), 0.0150, 0.0145), 0.014); d = un(d, ell(q, v(0.0, 0.0150, 0.0400), v(0.0170, 0.0125, 0.0165)), 0.006); d = d + 0.0009 * sn(q.z * 420.0) * ramp(0.006, 0.02, q.z) * ramp(0.040, 0.028, q.z) * ramp(0.012, 0.02, q.y)
+                d = un(d, mx(sh - 0.0014, std.f32.abs(q.y - 0.080 - 0.10 * q.z) - 0.0042), 0.001); d = cut(d, 0.0045 - q.y, 0.001)
+                cut(d, -mx(v(lean.x, 0.0, (lean.z + 0.004) * 0.88).length() - 0.0158, 0.045 - q.y), 0.001)
+            },
+            .Sole => { let o = un(v(q.x, 0.0, q.z + 0.006).length() - 0.0160, un(v(q.x, 0.0, q.z - 0.038).length() - 0.0185, cap(v(q.x, 0.0, q.z), v(0.0, 0.0, 0.0), v(0.0, 0.0, 0.034), 0.0125, 0.0160), 0.01), 0.01); let up = mx(o, std.f32.abs(q.y - 0.0025) - 0.0028); let heel = mx(mx(o, q.z - 0.006), std.f32.abs(q.y + 0.002) - 0.005); mn(up, heel) },
+        }
+    }
+}
+/// Bone: pelvis.
+pub fn bags() -> Model {
+    let m = Model { name: "bags" }; let b = carve(Shoe { k: .Boot }, v(-0.026, 0.0, -0.034), v(0.026, 0.094, 0.064), 0.0021, 1500); let so = carve(Shoe { k: .Sole }, v(-0.026, -0.012, -0.034), v(0.026, 0.010, 0.064), 0.0021, 360)
+    let z = -0.1720f32; let x0 = side_x(-0.012, z); let bo = mesh(); let sl = mesh(); let st = skin(); let br = mesh()
+    for k in [-1.0f32, 1.0] {
+        let t = turn(v(0.0, 0.0, 1.0), -7.0 * k, v(k * (x0 + 0.0255), -0.0760 - 0.004 * k, z - 0.004)); let u = turn(v(0.0, 1.0, 0.0), 14.0 * k, v(0.0, 0.0, 0.0)); let l = mesh(); put(mut l, b, u); put(mut bo, l, t); let l2 = mesh(); put(mut l2, so, u); put(mut sl, l2, t)
+        // laces, undone
+        let lc = mesh(); for i in 0..4 { let y = 0.034 + i.to_f32() * 0.011; let zz = 0.0145 + 0.0012 * i.to_f32() - 0.10 * (y - 0.03); hose(mut lc, [v(-0.0085, y, zz - 0.0015), v(0.0, y + 0.0035, zz + 0.0030), v(0.0085, y + 0.007, zz - 0.0015)], [0.0012, 0.0012, 0.0012], 5, 2); hose(mut lc, [v(0.0085, y, zz - 0.0015), v(0.0, y + 0.0035, zz + 0.0040), v(-0.0085, y + 0.007, zz - 0.0015)], [0.0012, 0.0012, 0.0012], 5, 2) }
+        let l3 = mesh(); put(mut l3, lc, u); put(mut br, l3, t)
+        // the strap goes down to a loop at the back of the boot top
+        let top = xf(t, v(0.0, 0.074, 0.0)); let a = on_skin(v(0.0, -0.005, z), v(0.0, 0.0, 1.0), 1.25 * k, 0.0026); st.tube([a, mix3(a, top, 0.5).add(v(k * 0.004, 0.003, 0.0)), top.add(v(0.0, 0.0, 0.0)), top.add(v(0.0, -0.012, 0.0))], [0.0065, 0.0065, 0.0065, 0.0060], [0.0016, 0.0016, 0.0018, 0.0016], v(0.0, 0.0, 1.0), 8, 12, |a: f32, w: f32| ink(0x3A2212, 0.40)); bolt(mut br, mix3(a, top, 0.35).add(v(k * 0.003, 0.004, 0.0)), v(k, 0.6, 0.0), 0.0030)
+    }
+    belt(mut st, z, 1.32, 0.0065, 0.0026)
+    m.dyed("body", "leather", move bo, |q, n| { let f = fuzz(q, 110.0); let y = q.y + 0.076; if y < 0.016 { ink(0x9A8258, 0.40 + 0.20 * f) } else if f > 0.40 { ink(0xC08850, 0.40) } else if y > 0.070 { ink(0x2A180E, 0.35) } else { ink(0x8A5A30, 0.25 + 0.20 * f) } }); m.dyed("body", "leather", move sl, |q, n| ink(0x1C120C, 0.62)); m.dyed("body", "linen", move br, |q, n| ink(0xB08A50, 0.45)); m.skin("body", "leather", move st); m
+}
+
+/// Bone: neck1. Node "bell" swings about (0, -0.0170, 0.1740), axis X.
+pub fn collar() -> Model {
+    let m = Model { name: "collar" }; let s = skin(); let c = v(0.0, 0.0380, 0.1420); let ax = v(0.0, 0.602, 0.798); let ring = neck_ring(c, ax, 0.0045, 0.0, 28); s.rope(ring.view_of(), 0.0062, ax, 120, 26.0)
+    let low = ring[14]; let k = v(0.0, low.y - 0.002, low.z + 0.004); let ring2 = neck_ring(v(0.0, 0.0300, 0.1370), ax, 0.0045, 0.0, 28)
+    s.rope([k.add(v(-0.010, 0.004, 0.0)), k.add(v(-0.004, 0.0, 0.006)), k.add(v(0.006, -0.002, 0.006)), k.add(v(0.011, 0.003, 0.0))], 0.0068, v(0.0, 1.0, 0.2), 18, 5.0)
+    for x in [-1.0f32, 1.0] { s.rope([k.add(v(x * 0.004, 0.0, 0.004)), k.add(v(x * 0.012, -0.006, 0.010)), k.add(v(x * 0.018, -0.020, 0.008)), k.add(v(x * 0.021, -0.036, 0.004))], 0.0034, v(0.0, 0.2, 1.0), 16, 5.0) }
+    m.skin("body", "cloth", move s)
+    let y = k.y - 0.014; let b = lathe([p(0.0010, 0.0), p(0.0085, -0.0006), p(0.0125, -0.0040), p(0.0140, -0.0100), p(0.0150, -0.0104), p(0.0150, -0.0128), p(0.0146, -0.0132), p(0.0166, -0.0230), p(0.0200, -0.0340), p(0.0212, -0.0350), p(0.0216, -0.0375), p(0.0222, -0.0380), p(0.0262, -0.0450), p(0.0300, -0.0500), p(0.0302, -0.0522), p(0.0285, -0.0526), p(0.0245, -0.0480), p(0.0190, -0.0380), p(0.0140, -0.0220), p(0.0110, -0.0060), p(0.0010, -0.0040)], 32); let bb = mesh(); put(mut bb, b, at(0.0, y, k.z + 0.001))
+    let lp: Vec<bloodshot.V3> = []; let lr: Vec<f32> = []; for i in 0..13 { let a = PI2 * i.to_f32() / 12.0; lp.push(v(0.0, y + 0.0065 + 0.0072 * cs(a), k.z + 0.001 + 0.0065 * sn(a))); lr.push(0.0026) }; hose(mut bb, lp.view_of(), lr.view_of(), 7, 1)
+    m.dyed("bell", "brass", move bb, |q, n| { let f = fuzz(q, 90.0); let d = y - q.y; if v(q.x, 0.0, q.z - k.z - 0.001).unit().dot(n) < -0.1 { ink(0x1E140C, 0.72) } else if f > 0.30 { ink(0x4E8A70, 0.42) } else if d > 0.044 { ink(0xFFE0A0, 0.25) } else { ink(0x6A4420, 0.44 + 0.18 * f) } })
+    let cl = mesh(); rod(mut cl, v(0.0, y - 0.006, k.z), v(0.0, y - 0.048, k.z), 0.0020); put(mut cl, bloodshot.Mesh3D.icosphere(0.0070, 1u32), at(0.0, y - 0.0520, k.z)); m.dyed("bell", "iron", move cl, |q, n| ink(0x1A1412, 0.3)); m
+}
+
+/// How tall a back plate is there.
+pub fn plate_h(z: f32) -> f32 { 0.0085 + 0.0285 * ramp(0.24, 0.06, z) * ramp(-0.50, -0.02, z) + 0.004 * ramp(0.10, 0.20, z) }
+priv fn top_y(x: f32, z: f32) -> f32 { let y = 0.16f32; for i in 0..60 { let d = whole(v(x, y, z)); if d < 0.0004 { break }; y -= d * 0.9; if y < -0.02 { break } }; y }
+priv const CAPE_LONG: f32 = 0.42
+priv fn cape_at(ys: [f32], nx: u64, nz: u64, u: f32, w: f32) -> bloodshot.V3 {
+    let c = u * 2.0 - 1.0; let z = 0.158 - CAPE_LONG * w; let wd = 0.036 + 0.018 * ramp(0.0, 0.16, w) + 0.022 * ramp(0.12, 0.60, w) + 0.050 * ramp(0.58, 1.0, w); let x = c * wd; let fl = ramp(0.50, 1.0, w)
+    let gx = mx(0.0, mn(0.9999, (x + 0.13) / 0.26)) * nx.to_f32(); let gz = mx(0.0, mn(0.9999, w)) * nz.to_f32(); let i = gx.to_u64(); let j = gz.to_u64(); let fx = gx - i.to_f32(); let fz = gz - j.to_f32(); let row = nx + 1
+    let y = mix1(mix1(ys[j * row + i], ys[j * row + i + 1], fx), mix1(ys[(j + 1) * row + i], ys[(j + 1) * row + i + 1], fx), fz)
+    let ax_ = std.f32.abs(x); let ridge = plate_h(z) * 0.92 * mx(0.0, 1.0 - pw(ax_ / 0.032, 0.80)) * (0.88 + 0.12 * cs(z * 140.0)) * ramp(1.02, 0.80, w)
+    let fold = 0.0060 * fl * sn(c * 9.5 + 1.0 + w * 2.0) + 0.0020 * sn(c * 7.0 + w * 9.0) * ramp(0.05, 0.3, w); v(x + 0.004 * fl * sn(w * 14.0), y + ridge + fold + 0.0060 + 0.012 * fl * fl, z)
+}
+/// Bone: chest. A tablecloth, still set for tea. The far end is free: let it flutter from z = -0.02 back. Node "cloth"; the knot is node "body".
+pub fn cape() -> Model {
+    let m = Model { name: "cape" }; let nx = 52u64; let nz = 60u64; let ys: Vec<f32> = []
+    for j in 0..(nz + 1) { let w = j.to_f32() / nz.to_f32(); let z = 0.158 - CAPE_LONG * w; for i in 0..(nx + 1) { let x = -0.13 + 0.26 * i.to_f32() / nx.to_f32(); let ax_ = std.f32.abs(x); let free = 0.058 - 0.30 * ax_ - 0.010 * ramp(-0.02, -0.26, z); let t = top_y(x, z); ys.push(-un(-t, -free, 0.018)) } }
+    let q = ys.view_of(); let nu = 26u64; let nv = 46u64; let s = skin()
+    for flip in [false, true] { for j in 0..nv { for i in 0..nu {
+        let u0 = i.to_f32() / nu.to_f32(); let u1 = (i + 1).to_f32() / nu.to_f32(); let w0 = j.to_f32() / nv.to_f32(); let w1 = (j + 1).to_f32() / nv.to_f32(); let k = s.m.positions.len().to_u32()
+        for (u, w) in [(u0, w0), (u1, w0), (u1, w1), (u0, w1)] { let e = 0.012f32; let n = cape_at(q, nx, nz, u, mn(1.0, w + e)).sub(cape_at(q, nx, nz, u, mx(0.0, w - e))).cross(cape_at(q, nx, nz, mn(1.0, u + e), w).sub(cape_at(q, nx, nz, mx(0.0, u - e), w))).unit(); if n.y < 0.0 { n = n.mul(-1.0) }; let o = if flip { n.mul(-1.0) } else { n }; s.m.positions.push(cape_at(q, nx, nz, u, w).add(o.mul(0.0006))); s.m.normals.push(o); s.m.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }
+        let edge = i == 0 || i == nu - 1 || j == nv - 1; let a = (i / 2) % 2 == 0; let b = (j / 2) % 2 == 0; let c = if edge { 0xF4EAD2u32 } else if a && b { 0xB01E1Eu32 } else if a || b { 0xD8776Cu32 } else { 0xF4EAD2u32 }
+        for h in 0..4 { let sh = if fuzz(s.m.positions[(k + h.to_u32()).to_u64()], 38.0) < -0.35 { 0.86 } else { 0.95 }; s.dye.push(ink(c, sh)) }
+        // seen from above, +x is u and -z is w: u x w points up when turned this way
+        if flip { for h in [0u32, 2, 1, 0, 3, 2] { s.m.indices.push(k + h) } } else { for h in [0u32, 1, 2, 0, 2, 3] { s.m.indices.push(k + h) } }
+    } } }
+    m.skin("cloth", "linen", move s)
+    let t = skin(); let ax = v(0.0, 0.520, 0.854); let ring = neck_ring(v(0.0, 0.0420, 0.1500), ax, 0.0040, 0.0, 24); t.tube(ring.view_of(), [0.0075, 0.0110, 0.0085, 0.0090, 0.0085, 0.0110, 0.0075], [0.0045, 0.0045, 0.0055, 0.0060, 0.0055, 0.0045, 0.0045], ax, 10, 72, |a: f32, w: f32| if ((w * 72.0).to_u32() / 2u32) % 2u32 == 0u32 { ink(0xB01E1E, 0.95) } else { ink(0xE8B0A0, 0.95) })
+    let k = ring[12].add(v(0.0, -0.002, 0.004)); t.tube([k.add(v(-0.010, 0.002, 0.0)), k.add(v(0.0, -0.001, 0.007)), k.add(v(0.010, 0.002, 0.0))], [0.0060, 0.0100, 0.0060], [0.0050, 0.0080, 0.0050], v(0.0, 1.0, 0.3), 10, 8, |a: f32, w: f32| ink(0xB01E1E, 0.95))
+    for x in [-1.0f32, 1.0] { t.tube([k.add(v(x * 0.004, 0.0, 0.004)), k.add(v(x * 0.018, -0.010, 0.008)), k.add(v(x * 0.030, -0.026, 0.004))], [0.0050, 0.0110, 0.0150], [0.0040, 0.0030, 0.0016], v(1.0, 0.7 * x, 0.0), 10, 10, |a: f32, w: f32| if ((w * 10.0).to_u32()) % 2u32 == 0u32 { ink(0xB01E1E, 0.95) } else { ink(0xE8B0A0, 0.95) }) }
+    m.skin("body", "linen", move t); m
+}
+
+/// Bone: tail4 (z = -0.44). Node "vane" spins about the axis Y through (0, 0, -0.4500).
+pub fn tailvane() -> Model {
+    let m = Model { name: "tailvane" }; let z = -0.4500f32; let r = tail_r(z); let s = skin(); let w: Vec<bloodshot.V3> = []; for i in 0..49 { let a = PI2 * i.to_f32() / 12.0; let zz = z + 0.0140 - 0.0280 * i.to_f32() / 48.0; let rr = tail_r(zz) + 0.0024; w.push(v(sn(a) * rr, cs(a) * rr, zz)) }; s.rope(w.view_of(), 0.0032, v(0.0, 0.0, 1.0), 110, 20.0)
+    s.rope([v(-0.010, r + 0.004, z + 0.006), v(0.0, r + 0.010, z), v(0.011, r + 0.004, z - 0.006)], 0.0034, v(0.0, 1.0, 0.0), 14, 3.0); m.skin("body", "cloth", move s)
+    let i = mesh(); let y0 = r - 0.002; cone(mut i, v(0.0, y0, z), v(0.0, y0 + 0.0780, z), 0.0034, 0.0022, 8); put(mut i, bloodshot.Mesh3D.icosphere(0.0056, 1u32), at(0.0, y0 + 0.0560, z)); put(mut i, bloodshot.Mesh3D.icosphere(0.0046, 1u32), at(0.0, y0 + 0.0180, z))
+    for a in 0..4 { let q = a.to_f32() * 1.5708; let d = v(sn(q), 0.0, cs(q)); let c = v(0.0, y0 + 0.0380, z); rod(mut i, c, c.add(d.mul(0.0260)), 0.0015); put(mut i, bloodshot.Mesh3D.icosphere(0.0036, 1u32), at(c.x + d.x * 0.0275, c.y, c.z + d.z * 0.0275)) }
+    m.dyed("body", "iron", move i, |q, n| if fuzz(q, 160.0) > 0.0 { ink(0x8A4A2A, 0.45) } else { ink(0x15161A, 0.3) })
+    // the cockerel, cut from sheet and beaten a little round
+    let pts = [pt(0.046, 0.034), pt(0.053, 0.031), pt(0.0465, 0.0275), pt(0.046, 0.021), pt(0.041, 0.018), pt(0.040, 0.011), pt(0.032, 0.001), pt(0.020, -0.006), pt(0.010, -0.0075), pt(0.007, -0.016), pt(0.013, -0.020), pt(-0.008, -0.020), pt(-0.002, -0.016), pt(-0.001, -0.0075), pt(-0.012, -0.004), pt(-0.024, 0.006), pt(-0.036, 0.008), pt(-0.049, 0.004), pt(-0.042, 0.014), pt(-0.055, 0.017), pt(-0.046, 0.024), pt(-0.057, 0.032), pt(-0.045, 0.034), pt(-0.049, 0.044), pt(-0.036, 0.041), pt(-0.024, 0.031), pt(-0.013, 0.019), pt(0.002, 0.0155), pt(0.016, 0.020), pt(0.025, 0.032), pt(0.026, 0.040), pt(0.024, 0.046), pt(0.029, 0.0445), pt(0.031, 0.051), pt(0.035, 0.0455), pt(0.039, 0.050), pt(0.041, 0.043), pt(0.045, 0.040)]
+    let sl = soft(pts, 0.003); let c = slab(sl.view_of(), 0.0050, 0.0014); let o = mesh(); put(mut o, c, turn(v(0.0, 1.0, 0.0), -90.0 + 42.0, v(0.0, y0 + 0.0780 + 0.019, z)))
+    m.dyed("vane", "copper", move o, |q, n| { let f = fuzz(q, 95.0); if f > 0.10 { ink(0x5AA08A, 0.62) } else if f < -0.35 { ink(0x5A2C16, 0.45) } else { ink(0xF0B070, 0.20) } }); m
+}
+
+/// Bone: head. It hangs over the left horn.
+pub fn crownhat() -> Model {
+    let m = Model { name: "crownhat" }; let hs = HORN; let c = along(hs, 0.44); let d = along(hs, 0.50).sub(along(hs, 0.38)).unit(); let up = d.mul(0.72).add(v(0.10, 0.70, 0.0)).unit(); let fr = frame(c.sub(v(0.0, 0.0085, 0.0)).sub(up.mul(0.010)), up); let R = 0.0245f32; let o = mesh()
+    // a band, five points with balls on, all of it hammered
+    let nu = 40u64; for sd in [true, false] { let g = skin(); g.grid(nu, 6, !sd, 0.0007, |a: f32, w: f32| { let k = a * 5.0; k = k - std.f32.floor(k); let pk = pw(1.0 - std.f32.abs(k * 2.0 - 1.0), 1.15); let h = 0.0125 + 0.0175 * pk; let r = R * (0.94 + 0.16 * w * h / 0.03); v(sn(a * PI2) * r, h * w, cs(a * PI2) * r) }, |a: f32, w: f32| 0u32); put(mut o, g.m, at(0.0, 0.0, 0.0)) }
+    for (y, r) in [(0.0004f32, 0.0019f32), (0.0098, 0.0014)] { let q: Vec<bloodshot.V3> = []; let rr: Vec<f32> = []; for i in 0..25 { let a = PI2 * i.to_f32() / 24.0; let k = R * (0.94 + 0.16 * y / 0.03) + 0.0006; q.push(v(sn(a) * k, y, cs(a) * k)); rr.push(r) }; hose(mut o, q.view_of(), rr.view_of(), 7, 1) }
+    let je = mesh(); for i in 0..5 { let a = PI2 * (i.to_f32() + 0.5) / 5.0; let k = R * 1.10; put(mut o, bloodshot.Mesh3D.icosphere(0.0034, 1u32), at(sn(a) * k, 0.0318, cs(a) * k)); let b = PI2 * i.to_f32() / 5.0; let kk = R * 0.975 + 0.0008; put(mut je, bloodshot.Mesh3D.icosphere(0.0026, 1u32), at(sn(a) * kk, 0.0052, cs(a) * kk)); put(mut o, bloodshot.Mesh3D.icosphere(0.0016, 0u32), at(sn(b) * kk, 0.0052, cs(b) * kk)) }
+    let w = mesh(); put(mut w, o, fr); let j = mesh(); put(mut j, je, fr); m.dyed("body", "gold", move w, |q, n| { let f = fuzz(q, 170.0); if f < -0.1 { ink(0x7A4A14, 0.45) } else { ink(0xFFEEB0, 0.18) } }); m.dyed("body", "glaze", move j, |q, n| ink(0xB0182A, 0.92)); m
+}
+
+/// Bone: tail6 (z = -0.54). Flame centre (0, -0.0660, -0.6180), node "flame". Node "glass" is the panes.
+pub fn taillamp() -> Model {
+    let m = Model { name: "taillamp" }; let z = -0.6180f32; let y = -0.0900f32; let i = mesh(); let s = skin(); let w: Vec<bloodshot.V3> = []; for k in 0..37 { let a = PI2 * k.to_f32() / 12.0; let zz = -0.4660 - 0.0190 * k.to_f32() / 36.0; let rr = mx(tail_r(zz), 0.0110) + 0.0022; w.push(v(sn(a) * rr, cs(a) * rr, zz)) }; s.rope(w.view_of(), 0.0030, v(0.0, 0.0, 1.0), 84, 15.0); m.skin("body", "cloth", move s)
+    hose(mut i, [v(0.0, -0.0125, -0.4600), v(0.0, -0.0130, -0.5000), v(0.0, -0.0120, -0.5600), v(0.0, -0.0060, -0.6000), v(0.0, 0.0060, -0.6160), v(0.0, 0.0085, -0.6250), v(0.0, 0.0010, -0.6290)], [0.0024, 0.0027, 0.0027, 0.0025, 0.0022, 0.0020, 0.0018], 7, 3)
+    // bail, hat, cage, foot
+    let h: Vec<bloodshot.V3> = []; let hr: Vec<f32> = []; for k in 0..13 { let a = 3.14159 * k.to_f32() / 12.0; h.push(v(0.0175 * cs(a), y + 0.0620 + 0.0310 * sn(a), z)); hr.push(0.0013) }; hose(mut i, h.view_of(), hr.view_of(), 6, 1)
+    let cp = mesh(); put(mut cp, lathe([p(0.0230, 0.0520), p(0.0235, 0.0535), p(0.0180, 0.0590), p(0.0120, 0.0670), p(0.0095, 0.0680), p(0.0095, 0.0720), p(0.0110, 0.0730), p(0.0070, 0.0790), p(0.0001, 0.0800)], 20), at(0.0, y, z)); put(mut cp, lathe([p(0.0001, 0.0), p(0.0200, 0.0), p(0.0212, 0.0020), p(0.0212, 0.0080), p(0.0180, 0.0110), p(0.0060, 0.0115), p(0.0001, 0.0115)], 20), at(0.0, y, z)); put(mut cp, lathe([p(0.0155, 0.0520), p(0.0230, 0.0520)], 20), at(0.0, y, z))
+    for k in 0..6 { let a = PI2 * k.to_f32() / 6.0; hose(mut i, [v(sn(a) * 0.0190, y + 0.0090, z + cs(a) * 0.0190), v(sn(a) * 0.0212, y + 0.0310, z + cs(a) * 0.0212), v(sn(a) * 0.0190, y + 0.0540, z + cs(a) * 0.0190)], [0.0013, 0.0013, 0.0013], 5, 2) }
+    let hp: Vec<bloodshot.V3> = []; let hq: Vec<f32> = []; for k in 0..21 { let a = PI2 * k.to_f32() / 20.0; hp.push(v(sn(a) * 0.0210, y + 0.0310, z + cs(a) * 0.0210)); hq.push(0.0012) }; hose(mut i, hp.view_of(), hq.view_of(), 5, 1)
+    m.dyed("body", "iron", move i, |q, n| if fuzz(q, 150.0) > 0.25 { ink(0x8A4A2A, 0.45) } else { ink(0x101216, 0.30) }); m.dyed("body", "brass", move cp, |q, n| if fuzz(q, 120.0) > 0.0 { ink(0x5A3614, 0.50) } else if n.y > 0.5 { ink(0x2A1C10, 0.35) } else { ink(0xFFE0A0, 0.15) })
+    let g = skin(); for f in [false, true] { g.grid(18, 4, f, 0.0003, |a: f32, t: f32| { let r = 0.0168 + 0.0020 * sn(3.14159 * mx(0.0, mn(1.0, t))); v(sn(a * PI2) * r, y + 0.0110 + 0.0420 * t, z + cs(a * PI2) * r) }, |a: f32, t: f32| ink(0x3A2A1A, 0.35 * ramp(0.7, 1.0, t))) }; m.skin("glass", "glass", move g)
+    let fl = skin(); fl.grid(9, 7, false, 0.0, |a: f32, t: f32| { let r = 0.0068 * pw(sn(3.14159 * pw(mx(0.0, mn(1.0, t)), 0.62)), 0.9) + 0.0001; v(sn(a * PI2) * r + 0.0016 * t * t, y + 0.0130 + 0.0290 * t, z + cs(a * PI2) * r) }, |a: f32, t: f32| if t < 0.30 { ink(0xFFF2B0, 0.6) } else { ink(0xFF7A1E, 0.75 * t) }); m.skin("flame", "flame", move fl); m
+}
+
+/// Bone: chest. Lids off six pans, overlapping like scales, on two straps.
+pub fn plates() -> Model {
+    let m = Model { name: "plates" }; let s = skin(); belt(mut s, 0.0400, 1.72, 0.0060, 0.0026); belt(mut s, -0.0060, 1.72, 0.0060, 0.0026)
+    for (z, y, r, k, mat) in [(0.0480f32, -0.0060f32, 0.0265f32, 0.0085f32, "copper"), (0.0100, -0.0180, 0.0315, 0.0115, "tin"), (-0.0320, -0.0100, 0.0265, 0.0155, "iron")] { for x in [-1.0f32, 1.0] {
+        let px = side_x(y, z); let c = v(px, y, z); let g = grad(c); let n = v(1.0, g.y * 0.6, (g.z - 0.10) * 0.6).unit(); let lid = lathe([p(r - 0.0010, -0.0020), p(r, 0.0), p(r - 0.0004, 0.0018), p(r - 0.0036, 0.0022), p(r - 0.0050, 0.0036), p(r * 0.62, 0.0078), p(r * 0.28, 0.0098), p(r * 0.10, 0.0102)], 28); let kn = lathe([p(0.0030, 0.0095), p(0.0026, 0.0125), p(0.0058, 0.0145), p(0.0062, 0.0168), p(0.0040, 0.0186), p(0.0001, 0.0190)], 12)
+        let f = frame(v(x * (c.x - 0.0030 + k * 0.4), c.y, c.z), v(n.x * x, n.y, n.z)); let o = mesh(); put(mut o, lid, f); m.dyed("body", mat, move o, |q, w| { let h = fuzz(q, 85.0); let rr = q.sub(c).length(); if h > 0.34 { ink(0x2A1A12, 0.45) } else if h < -0.40 { ink(0xFFF0D0, 0.22) } else { ink(0x5A4030, 0.16 + 0.12 * h) } }); let b = mesh(); put(mut b, kn, f); m.dyed("body", if k > 0.012 { "brass" } else { "wood_x" }, move b, |q, w| ink(0x2A180E, 0.35))
+    } }
+    m.skin("body", "leather", move s); m
+}
+priv fn xf(t: bloodshot.Transform3D, p: bloodshot.V3) -> bloodshot.V3 { t.x.mul(p.x).add(t.y.mul(p.y)).add(t.z.mul(p.z)).add(t.origin) }

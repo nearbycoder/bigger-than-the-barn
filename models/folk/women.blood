@@ -63,7 +63,7 @@ pub fn granny() -> Model {
     m.set("head", "wool", brows(K { a: 0.0085, b: 0.010, c: 0.004, d: 0.012 }), x, |q, n| ink(0xC8C4BE, 0.8))
     let sg = mesh(); for s in [-1.0f32, 1.0] { let c = v(0.045 * s, 0.158, 0.158); let r: Vec<bloodshot.V3> = []; for i in 0..13 { let a = i.to_f32() / 12.0 * 6.283185; r.push(c.add(v(cs(a) * 0.036, sn(a) * 0.030, -0.010 * ab(cs(a)) * (if cs(a) * s > 0.0 { 1.0 } else { 0.0 }))) ) }; pipe(mut sg, r.view_of(), 0.0032, 0.0032, 5u64, 1u64); pipe(mut sg, [v(0.080 * s, 0.164, 0.146), v(0.118 * s, 0.180, 0.080), v(0.136 * s, 0.186, 0.0)], 0.0030, 0.0030, 5u64, 2u64) }; pipe(mut sg, [v(-0.011, 0.164, 0.158), v(0.0, 0.172, 0.162), v(0.011, 0.164, 0.158)], 0.003, 0.003, 5u64, 2u64); m.set("head", "brass", sg, x, |q, n| 0u32)
     let pin = mesh(); pipe(mut pin, [v(-0.115, 0.375, -0.10), v(0.0, 0.352, -0.075), v(0.115, 0.330, -0.05)], 0.0045, 0.0035, 6u64, 1u64); put(mut pin, bloodshot.Mesh3D.icosphere(0.011, 1u32), at(-0.115, 0.375, -0.10)); m.set("head", "red", pin, x, |q, n| 0u32)
-    both(mut m, "cloth", sleeve(K { a: 0.0, b: 0.0, c: 0.0, d: 0.0, e: 0.5 }, 2u64), at(0.0, 0.0, 0.0), |q, n| 0u32); m.parts.pop(); m.parts.pop()
+    both(mut m, "cloth", sleeve(K { a: 0.092, b: 0.072, c: 0.047, d: 0.0060, e: 0.96, g: 0.035 }, 620u64), at(0.0, 0.0, 0.0), |q, n| if q.y < 0.800 { ink(0xEDE4D0, 0.85) } else { ink(0x55708E, 0.80 + 0.12 * fuzz(q, 9.0)) })
     hands(mut m, 0u32, 1.42, "skin", 560u64, 0xE8B898, 0.45); m
 }
 

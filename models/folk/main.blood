@@ -2,8 +2,22 @@
 namespace bloodshot.FAMILY
 priv fn make(name: str) -> Option<Model> {
     if name == "granny" { return .Some(granny()) }
+    if name == "farmer" { return .Some(farmer()) }
+    if name == "villager_a" { return .Some(villager_a()) }
     if name == "villager_b" { return .Some(villager_b()) }
+    if name == "child" { return .Some(child()) }
+    if name == "knight" { return .Some(knight()) }
+    if name == "king" { return .Some(king()) }
+    if name == "cat" { return .Some(cat()) }
+    if name == "dog" { return .Some(dog()) }
+    if name == "goose" { return .Some(goose()) }
+    if name == "jackdaw" { return .Some(jackdaw()) }
+    if name == "swallow" { return .Some(swallow()) }
+    if name == "broom" { return .Some(broom(0)) }
+    if name == "broom_l1" { return .Some(broom(1)) }
+    if name == "broom_l2" { return .Some(broom(2)) }
+    if name == "pitchfork" { return .Some(pitchfork()) }
     .None
 }
-priv const ALL: [str; 2] = ["granny", "villager_b"]
+priv const ALL: [str; 14] = ["granny", "farmer", "villager_a", "villager_b", "child", "knight", "king", "cat", "dog", "goose", "jackdaw", "swallow", "broom", "pitchfork"]
 pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

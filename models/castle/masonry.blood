@@ -61,7 +61,8 @@ pub fn stone4(mut m: bloodshot.Mesh3D, f: Face, p: [bloodshot.Point2], z0: f32, 
     for k in 0..4 { let dx = gx - p[k].x; let dy = gy - p[k].y; let sx = if dx > 0.0 { mn(inset, dx * 0.5) } else { mx(-inset, dx * 0.5) }; let sy = if dy > 0.0 { mn(inset, dy * 0.5) } else { mx(-inset, dy * 0.5) }; i.push(f.p(p[k].x + sx, p[k].y + sy, z1)); o.push(f.p(p[k].x, p[k].y, z0)) }
     q4(mut m, i[0], i[1], i[2], i[3]); for k in 0..4 { let l = (k + 1) % 4; q4(mut m, o[k], o[l], i[l], i[k]) }
 }
-pub fn block(mut h: Heap, f: Face, x0: f32, x1: f32, y0: f32, y1: f32, z1: f32, s: u64) { let j = mn(x1 - x0, y1 - y0) * 0.09; let e = |k: u64| (rnd(s * 17 + k) - 0.5) * j; stone4(mut h.m, f, [pt(x0 + e(1), y0 + e(2)), pt(x1 + e(3), y0 + e(4)), pt(x1 + e(5), y1 + e(6)), pt(x0 + e(7), y1 + e(8))], 0.0, z1, z1 * 0.8 + 0.01); h.tone(stonetone(s)) }
+priv fn block_e(k: u64, s: u64, j: f32) -> f32 { (rnd(s * 17 + k) - 0.5) * j }
+pub fn block(mut h: Heap, f: Face, x0: f32, x1: f32, y0: f32, y1: f32, z1: f32, s: u64) { let j = mn(x1 - x0, y1 - y0) * 0.09;  stone4(mut h.m, f, [pt(x0 + block_e(1, s, j), y0 + block_e(2, s, j)), pt(x1 + block_e(3, s, j), y0 + block_e(4, s, j)), pt(x1 + block_e(5, s, j), y1 + block_e(6, s, j)), pt(x0 + block_e(7, s, j), y1 + block_e(8, s, j))], 0.0, z1, z1 * 0.8 + 0.01); h.tone(stonetone(s)) }
 /// Odd stones that stick out a little, all over a piece of wall.
 pub fn scatter(mut h: Heap, f: Face, x0: f32, x1: f32, y0: f32, y1: f32, n: u64, big: f32, s: u64) { for i in 0..n { let k = s * 100 + i; let w = big * (0.7 + 0.8 * rnd(k * 3)); let t = big * 0.55; let x = x0 + (x1 - x0 - w) * rnd(k * 3 + 1); let y = y0 + (((y1 - y0 - t) * rnd(k * 3 + 2)) / t).to_u64().to_f32() * t; block(mut h, f, x, x + w, y, y + t * 0.92, big * (0.05 + 0.08 * rnd(k * 5)), k) } }
 /// Corner stones, long and short by turns. The face's origin is on the corner; its wall runs away to the left.
@@ -131,7 +132,7 @@ pub fn battlement(mut m: bloodshot.Mesh3D, mut h: Heap, mut dark: bloodshot.Mesh
     let w = (x1 - x0) / bays.to_f32(); let g = f.to(0.0, 0.0, out); let r = w * 0.33; let low = y - r - 0.12; let hs: Vec<Arch> = []; let z = mesh()
     if out > 0.05 { for i in 0..bays { hs.push(arch(x0 + w * (i.to_f32() + 0.5), low, r * 2.0, 0.0, r, out)) } }; let brest = y + tall * 0.55
     wall(mut m, mut z, g, x0, x1, low, brest, hs.view_of(), 2.4, fine)
-    if out > 0.05 { for i in 0..(bays + 1) { let x = x0 + w * i.to_f32(); let xx = if i == 0 { x + w * 0.17 } else if i == bays { x - w * 0.17 } else { x }; corbel(mut h.m, f, xx, low + 0.02, w * 0.30, out * 1.15 + 0.25, out + 0.03); h.tone(stonetone(s + i)) } }
+    if out > 0.05 { for i in 0..(if bays > 1 { bays + 1 } else { 1u64 }) { let x = x0 + w * i.to_f32(); let xx = if bays == 1 { x } else if i == 0 { x + w * 0.17 } else if i == bays { x - w * 0.17 } else { x }; corbel(mut h.m, f, xx, low + 0.02, w * 0.30, out * 1.15 + 0.25, out + 0.03); h.tone(stonetone(s + i)) } }
     gridf(mut m, face(f.p(0.0, 0.0, out - t), 0.0).like(f), -x1, -x0, y, brest, 0.0, 3.0); q4(mut m, g.p(x0, brest, 0.0), g.p(x1, brest, 0.0), g.p(x1, brest, -t), g.p(x0, brest, -t))
     fbox(mut h.m, g, x0, x1, y + 0.10, y + 0.34, -0.02, 0.11); h.tone(ink(0xE6DABE, 0.40))
     let tw = (x1 - x0) / teeth.to_f32(); for i in 0..teeth { merlon(mut m, mut h, mut dark, g, x0 + tw * (i.to_f32() + 0.5), brest, tw * 0.60, tall * 0.62, -t, 0.0, i % 2 == 1, s + i * 3) }
@@ -151,21 +152,22 @@ pub fn crownring(mut m: bloodshot.Mesh3D, mut h: Heap, mut dark: bloodshot.Mesh3
     let w = 2.0 * (r + out) * std.f32.tan(3.14159265 / n.to_f32()); for i in 0..n { battlement(mut m, mut h, mut dark, facet(c, r, n, i), -w * 0.5, w * 0.5, y, out, t, 1u64, 1u64, tall, fine, s + i * 7) }
 }
 
+priv fn tile_up(f: (f32, f32) -> bloodshot.V3, a: f32, b: f32) -> bloodshot.V3 { let e = 0.004f32; let bb = mn(b, 0.985); f(a + e, bb).sub(f(a - e, bb)).cross(f(a, bb + e).sub(f(a, bb - e))).unit() }
 /// Courses of tiles laid on any surface: P(across 0..1, up 0..1), seen from outside. Each course laps over the one below and no tile lies quite true.
 pub fn tiles(mut h: Heap, f: (f32, f32) -> bloodshot.V3, rows: u64, cols: u64, lap: f32, tone: (u64) -> u32, s: u64) {
-    let nr = |a: f32, b: f32| { let e = 0.004f32; let bb = mn(b, 0.985); f(a + e, bb).sub(f(a - e, bb)).cross(f(a, bb + e).sub(f(a, bb - e))).unit() }
     for j in 0..rows { for i in 0..cols {
         let k = s + j * 97 + i; let s0 = i.to_f32() / cols.to_f32(); let s1 = (i + 1).to_f32() / cols.to_f32(); let jit = 0.22 * rnd(k * 3) / rows.to_f32(); let t0 = j.to_f32() / rows.to_f32() - (if j > 0 { jit } else { jit * 0.4 }); let t1 = (j + 1).to_f32() / rows.to_f32(); let q = lap * (0.75 + 0.5 * rnd(k * 5))
-        let na = nr(s0, t0); let nb = nr(s1, t0); let nc = nr(s1, t1); let nd = nr(s0, t1); let a = f(s0, t0); let b = f(s1, t0); let a2 = a.add(na.mul(q)); let b2 = b.add(nb.mul(q)); let c = f(s1, t1).add(nc.mul(0.01)); let d = f(s0, t1).add(nd.mul(0.01))
+        let na = tile_up(f, s0, t0); let nb = tile_up(f, s1, t0); let nc = tile_up(f, s1, t1); let nd = tile_up(f, s0, t1); let a = f(s0, t0); let b = f(s1, t0); let a2 = a.add(na.mul(q)); let b2 = b.add(nb.mul(q)); let c = f(s1, t1).add(nc.mul(0.01)); let d = f(s0, t1).add(nd.mul(0.01))
         smooth3(mut h.m, a2, b2, c, na, nb, nc); if d.sub(c).length() > 0.02 { smooth3(mut h.m, a2, c, d, na, nc, nd) }; q4(mut h.m, a.sub(na.mul(0.05)), b.sub(nb.mul(0.05)), b2, a2); h.tone(tone(k))
     } }
 }
+priv fn hat_shape(a: f32, t: f32, r: f32, s: u64, c: bloodshot.V3, tall: f32, bent: bloodshot.V3) -> bloodshot.V3 { { let w = a * 6.2831853; let q = r * ((1.0 - t) * (1.0 - 0.16 * sn(t * 3.14159)) + 0.10 * std.f32.exp(-t * 11.0)) * (1.0 + 0.025 * sn(w * 3.0 + s.to_f32())); let b = t * t; v(c.x + sn(w) * q + bent.x * b, c.y + tall * t - 0.10 * r * sn(w * 2.0 + 1.0) * 0.12 * (1.0 - t), c.z + cs(w) * q + bent.z * b) } }
 /// A witch's-hat roof with a kick at the eaves and a bend at the tip.
 pub fn hat(mut h: Heap, mut wood: bloodshot.Mesh3D, mut lead: bloodshot.Mesh3D, c: bloodshot.V3, r: f32, tall: f32, wall_r: f32, rows: u64, cols: u64, bent: bloodshot.V3, tone: (u64) -> u32, s: u64) {
-    let shape = |a: f32, t: f32| { let w = a * 6.2831853; let q = r * ((1.0 - t) * (1.0 - 0.16 * sn(t * 3.14159)) + 0.10 * std.f32.exp(-t * 11.0)) * (1.0 + 0.025 * sn(w * 3.0 + s.to_f32())); let b = t * t; v(c.x + sn(w) * q + bent.x * b, c.y + tall * t - 0.10 * r * sn(w * 2.0 + 1.0) * 0.12 * (1.0 - t), c.z + cs(w) * q + bent.z * b) }
-    tiles(mut h, shape, rows, cols, 0.035 * r * 0.6 + 0.05, tone, s)
-    for i in 0..cols { let a = i.to_f32() / cols.to_f32(); let b = (i + 1).to_f32() / cols.to_f32(); let p = shape(a, 0.0); let q = shape(b, 0.0); let up = v(0.0, 0.10 * r, 0.0); let pi = v(c.x + sn(a * 6.28318) * wall_r, c.y + 0.12 * r, c.z + cs(a * 6.28318) * wall_r); let qi = v(c.x + sn(b * 6.28318) * wall_r, c.y + 0.12 * r, c.z + cs(b * 6.28318) * wall_r); q4(mut wood, q, p, pi, qi); if i % 2 == 0 && up.y > 0.0 { let g = p.sub(v(0.0, 0.05, 0.0)); let e = pi.sub(v(0.0, 0.28, 0.0)); wood.push_strut(g.add(pi.sub(g).mul(0.06)), e, 0.09, 0.10) } }
-    let tip = shape(0.0, 0.985); put(mut lead, lathe([p(0.0, 0.0), p(0.16, 0.0), p(0.10, 0.25), p(0.05, 0.42), p(0.17, 0.58), p(0.17, 0.72), p(0.05, 0.86), p(0.03, 1.6), p(0.0, 1.65)], 8u32), bloodshot.Transform3D { x: v(r * 0.24, 0.0, 0.0), y: v(0.0, r * 0.24, 0.0), z: v(0.0, 0.0, r * 0.24), origin: tip.sub(v(0.0, r * 0.05, 0.0)) })
+    
+    tiles(mut h, |zz0, zz1| hat_shape(zz0, zz1, r, s, c, tall, bent), rows, cols, 0.035 * r * 0.6 + 0.05, tone, s)
+    for i in 0..cols { let a = i.to_f32() / cols.to_f32(); let b = (i + 1).to_f32() / cols.to_f32(); let p = hat_shape(a, 0.0, r, s, c, tall, bent); let q = hat_shape(b, 0.0, r, s, c, tall, bent); let up = v(0.0, 0.10 * r, 0.0); let pi = v(c.x + sn(a * 6.28318) * wall_r, c.y + 0.12 * r, c.z + cs(a * 6.28318) * wall_r); let qi = v(c.x + sn(b * 6.28318) * wall_r, c.y + 0.12 * r, c.z + cs(b * 6.28318) * wall_r); q4(mut wood, q, p, pi, qi); if i % 2 == 0 && up.y > 0.0 { let g = p.sub(v(0.0, 0.05, 0.0)); let e = pi.sub(v(0.0, 0.28, 0.0)); wood.push_strut(g.add(pi.sub(g).mul(0.06)), e, 0.09, 0.10) } }
+    let tip = hat_shape(0.0, 0.985, r, s, c, tall, bent); put(mut lead, lathe([p(0.0, 0.0), p(0.16, 0.0), p(0.10, 0.25), p(0.05, 0.42), p(0.17, 0.58), p(0.17, 0.72), p(0.05, 0.86), p(0.03, 1.6), p(0.0, 1.65)], 8u32), bloodshot.Transform3D { x: v(r * 0.24, 0.0, 0.0), y: v(0.0, r * 0.24, 0.0), z: v(0.0, 0.0, r * 0.24), origin: tip.sub(v(0.0, r * 0.05, 0.0)) })
 }
 /// A pennant blowing from a pole at q. Two-sided.
 pub fn pennant(mut m: bloodshot.Mesh3D, q: bloodshot.V3, deg: f32, l: f32, w: f32) { let a = deg * 0.017453292; put(mut m, sheet(7u64, 1u64, true, 60.0, |s, t| { let k = (1.0 - s * 0.88) * w; let y = -s * l * 0.10 + (t - 0.5) * k + 0.05 * l * sn(s * 5.0); let z = 0.09 * l * sn(s * 7.0 + 0.5) * s; v(q.x + cs(a) * s * l - sn(a) * z, q.y + y, q.z + sn(a) * s * l + cs(a) * z) }), at(0.0, 0.0, 0.0)) }

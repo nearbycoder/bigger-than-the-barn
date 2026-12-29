@@ -107,21 +107,20 @@ pub fn Model.skin(mut m: Model, node: str, mat: str, move s: Skin) { m.parts.pus
 pub fn mirrored(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D { let o = mesh(); for i in 0..m.positions.len() { let p = m.positions[i]; let n = m.normals[i]; o.positions.push(v(-p.x, p.y, p.z)); o.normals.push(v(-n.x, n.y, n.z)); o.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; let i = 0u64; while i + 2 < m.indices.len() { o.indices.push(m.indices[i]); o.indices.push(m.indices[i + 2]); o.indices.push(m.indices[i + 1]); i += 3 }; o }
 pub fn Skin.other(s: Skin) -> Skin { let d: Vec<u32> = []; for k in s.dye { d.push(k) }; Skin { m: mirrored(s.m), dye: move d } }
 /// Cuts a mesh in two along the line where f is nought. `a` is where f > 0.
-pub struct Halves { pub a: bloodshot.Mesh3D, pub b: bloodshot.Mesh3D }
-pub fn slice(m: bloodshot.Mesh3D, f: (bloodshot.V3) -> f32) -> Halves {
-    let h = Halves { a: mesh(), b: mesh() }; let e: Vec<f32> = []; let ia: Vec<u32> = []; let ib: Vec<u32> = []; let none = 0xFFFFFFFFu32
+pub fn slice(m: bloodshot.Mesh3D, f: (bloodshot.V3) -> f32) -> (bloodshot.Mesh3D, bloodshot.Mesh3D) {
+    let ha = mesh(); let hb = mesh(); let e: Vec<f32> = []; let ia: Vec<u32> = []; let ib: Vec<u32> = []; let none = 0xFFFFFFFFu32
     for p in m.positions { e.push(f(p)); ia.push(none); ib.push(none) }
     let i = 0u64
     while i + 2 < m.indices.len() {
         let x = m.indices[i].to_u64(); let y = m.indices[i + 1].to_u64(); let z = m.indices[i + 2].to_u64(); i += 3
         let sx = e[x] > 0.0; let sy = e[y] > 0.0; let sz = e[z] > 0.0
-        if sx == sy && sy == sz { for k in [x, y, z] { if sx { if ia[k] == none { ia[k] = h.a.positions.len().to_u32(); corner(mut h.a, m.positions[k], m.normals[k]) }; h.a.indices.push(ia[k]) } else { if ib[k] == none { ib[k] = h.b.positions.len().to_u32(); corner(mut h.b, m.positions[k], m.normals[k]) }; h.b.indices.push(ib[k]) } }; continue }
+        if sx == sy && sy == sz { for k in [x, y, z] { if sx { if ia[k] == none { ia[k] = ha.positions.len().to_u32(); corner(mut ha, m.positions[k], m.normals[k]) }; ha.indices.push(ia[k]) } else { if ib[k] == none { ib[k] = hb.positions.len().to_u32(); corner(mut hb, m.positions[k], m.normals[k]) }; hb.indices.push(ib[k]) } }; continue }
         let a = x; let b = y; let c = z; if sx == sz { a = y; b = z; c = x } else if sx == sy { a = z; b = x; c = y }
         let t = e[a] / (e[a] - e[b]); let w = e[a] / (e[a] - e[c]); let pp = mix3(m.positions[a], m.positions[b], t); let pq = mix3(m.positions[a], m.positions[c], w); let np = mix3(m.normals[a], m.normals[b], t).unit(); let nq = mix3(m.normals[a], m.normals[c], w).unit()
-        if e[a] > 0.0 { smooth3(mut h.a, m.positions[a], pp, pq, m.normals[a], np, nq); smooth3(mut h.b, pp, m.positions[b], m.positions[c], np, m.normals[b], m.normals[c]); smooth3(mut h.b, pp, m.positions[c], pq, np, m.normals[c], nq) }
-        else { smooth3(mut h.b, m.positions[a], pp, pq, m.normals[a], np, nq); smooth3(mut h.a, pp, m.positions[b], m.positions[c], np, m.normals[b], m.normals[c]); smooth3(mut h.a, pp, m.positions[c], pq, np, m.normals[c], nq) }
+        if e[a] > 0.0 { smooth3(mut ha, m.positions[a], pp, pq, m.normals[a], np, nq); smooth3(mut hb, pp, m.positions[b], m.positions[c], np, m.normals[b], m.normals[c]); smooth3(mut hb, pp, m.positions[c], pq, np, m.normals[c], nq) }
+        else { smooth3(mut hb, m.positions[a], pp, pq, m.normals[a], np, nq); smooth3(mut ha, pp, m.positions[b], m.positions[c], np, m.normals[b], m.normals[c]); smooth3(mut ha, pp, m.positions[c], pq, np, m.normals[c], nq) }
     }
-    h
+    (move ha, move hb)
 }
 priv fn corner(mut m: bloodshot.Mesh3D, p: bloodshot.V3, n: bloodshot.V3) { m.positions.push(p); m.normals.push(n); m.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }
 /// A round thing drawn along points, as thick at each as it says.
@@ -163,7 +162,7 @@ priv fn arm(k: f32) -> bloodshot.V3 { let e = v(0.20, 0.070, 0.060); let s = v(0
 /// Wing leather: glowing in the middle of a panel, dark along the bones, veined.
 priv fn leather(u: f32, w: f32) -> u32 { let bone = mn(u, 1.0 - u); let vein = mx(0.0, 1.0 - std.f32.abs(std.f32.abs(u - 0.5) - 0.17) / 0.035); if bone < 0.16 { ink(0x5A1C22, 0.62 * (1.0 - bone / 0.16) + 0.10) } else if vein > 0.0 && w > 0.1 { ink(0x8A2E22, 0.34 * vein) } else { ink(0xF6B25A, 0.10 + 0.42 * w * w) } }
 priv fn fan(a: bloodshot.V3, ba: f32, b: bloodshot.V3, bb: f32, u: f32, w: f32) -> bloodshot.V3 { let k = (0.02 + 0.98 * w) * (1.0 - 0.15 * pw(sn(3.14159 * u), 0.85) * w); let p = mix3(finger(a, ba, k), finger(b, bb, k), u); v(p.x, p.y - 0.020 * sn(3.14159 * mx(0.0, mn(1.0, u))) * k, p.z) }
-priv fn wing(lv: u32, mut m: Model) {
+priv fn wing(mut m: Model, lv: u32) {
     let nu = [22u64, 12, 6][lv.to_u64()]; let nv = [14u64, 8, 4][lv.to_u64()]; let s = skin(); let pi = 3.14159f32
     for up in [false, true] {
         let o = 0.0008f32
@@ -190,7 +189,7 @@ pub fn eye_frame() -> (bloodshot.V3, bloodshot.V3, bloodshot.V3) { let f = v(0.5
 /// The outline of the pupil, tall and narrow, as an angle from the middle of the eye.
 priv fn slit(a: f32) -> f32 { let c = cs(a * 6.28318); let d = sn(a * 6.28318); 0.155 * 0.62 / std.f32.sqrt(0.62 * 0.62 * c * c + 0.155 * 0.155 * d * d) }
 priv fn ring(a: f32, i: u64) -> f32 { let k = slit(a); if i == 0 { 0.0005 } else if i == 1 { k * 0.985 } else if i == 2 { k * 1.03 + 0.012 } else if i == 3 { mix1(k, 0.86, 0.5) } else if i == 4 { 0.80 } else if i == 5 { 0.875 } else if i == 6 { 0.945 } else if i == 7 { 0.965 } else { 0.965 + 0.36 * (i.to_f32() - 7.0) } }
-priv fn eyes(lv: u32, mut m: Model) {
+priv fn eyes(mut m: Model, lv: u32) {
     let (f, r, u) = eye_frame(); let nu = [36u64, 20, 10][lv.to_u64()]; let s = skin(); let two = 6.28318f32
     let rows = 10u64; 
     s.grid(nu, rows, true, 0.0, |a: f32, w: f32| { let x = w * rows.to_f32(); let i = mn(x, rows.to_f32() - 0.001).to_u64(); let q = mix1(ring(a, i), ring(a, i + 1), x - i.to_f32()); EC.add(f.mul(cs(q)).add(r.mul(cs(a * two) * sn(q))).add(u.mul(sn(a * two) * sn(q))).mul(ER)) }, |a: f32, w: f32| { let i = (w * rows.to_f32() + 0.5).to_u64(); let up = sn(a * two); if i <= 1 { ink(0x0C0806, 1.0) } else if i == 2 { ink(0xFFC24A, 1.0) } else if i == 3 { if up > 0.2 { ink(0xE07A10, 1.0) } else { ink(0xFFB02A, 1.0) } } else if i == 4 { if up > 0.2 { ink(0xA84A08, 1.0) } else { ink(0xF08A18, 1.0) } } else if i <= 6 { ink(0x3A1606, 1.0) } else { ink(0xD8B890, 0.35) } })
@@ -202,7 +201,7 @@ priv fn eyes(lv: u32, mut m: Model) {
 }
 pub fn mix1(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 pub const HORN: [bloodshot.V3; 6] = [bloodshot.V3 { x: 0.0380, y: 0.1920, z: 0.2740 }, bloodshot.V3 { x: 0.0450, y: 0.2160, z: 0.2520 }, bloodshot.V3 { x: 0.0530, y: 0.2320, z: 0.2200 }, bloodshot.V3 { x: 0.0590, y: 0.2400, z: 0.1840 }, bloodshot.V3 { x: 0.0620, y: 0.2480, z: 0.1500 }, bloodshot.V3 { x: 0.0610, y: 0.2620, z: 0.1200 }]
-priv fn horns(lv: u32, mut m: Model) {
+priv fn horns(mut m: Model, lv: u32) {
     let o = skin(); let n = [26u64, 12, 5][lv.to_u64()]; let sd = [12u64, 7, 4][lv.to_u64()]; let one = skin(); let hs = HORN
     one.grid(sd, n, false, 0.0, |a: f32, w: f32| { let p = along(hs, w); let q = along(hs, mn(1.0, w + 0.01)); let q0 = along(hs, mx(0.0, w - 0.01)); let d = q.sub(q0).unit(); let x = v(1.0, 0.0, 0.0).sub(d.mul(d.x)).unit(); let y = d.cross(x); let r = 0.0158 * pw(1.0 - w, 0.78) + 0.0004 + if lv == 0u32 { 0.0011 * (1.0 - w) * sn(w * 62.0) } else { 0.0 }; p.add(x.mul(r * cs(a * 6.28318))).add(y.mul(r * sn(a * 6.28318))) }, |a: f32, w: f32| if w < 0.22 { ink(0x5A3E2A, 0.65 - 2.4 * w) } else if w > 0.60 { ink(0x33241E, 0.80 * ramp(0.60, 1.0, w)) } else { ink(0xA07040, 0.16 + 0.16 * sn(w * 62.0 + 3.1)) })
     // small horns at the corners of the cheeks
@@ -223,7 +222,7 @@ priv fn horns(lv: u32, mut m: Model) {
 }
 priv fn ear(u: f32, w: f32) -> bloodshot.V3 { let c = mx(0.0, mn(1.0, u)); let l = (0.062 - 0.014 * c) * (1.0 - 0.24 * std.f32.abs(sn(6.28318 * c))) * w; let p = v(0.0560, 0.1520, 0.2640).add(v(0.0, 0.012 - 0.026 * c, 0.0)).add(v(0.62 - 0.10 * c, 0.62 - 0.95 * c, -0.62 - 0.35 * c).unit().mul(l)); v(p.x + 0.010 * w * w - 0.006 * std.f32.abs(sn(6.28318 * c)) * w, p.y, p.z) }
 /// A small bat ear: three ribs and the skin between them.
-priv fn ears(lv: u32, mut m: Model) {
+priv fn ears(mut m: Model, lv: u32) {
     let s = skin(); let rb = mesh(); 
     for up in [false, true] { s.grid([12u64, 6, 4][lv.to_u64()], [5u64, 3, 1][lv.to_u64()], up, 0.0009, |u: f32, w: f32| ear(u, w), |u: f32, w: f32| if w < 0.35 { ink(0x5A1C22, 0.6 - 1.2 * w) } else { ink(0xF6B25A, 0.40 * w) }) }
     if lv < 2u32 { for u in [0.0f32, 0.5, 1.0] { let a = ear(u, 0.0); let b = ear(u, 0.5); let c = ear(u, 1.02); hose(mut rb, [a, b, c], [0.0050, 0.0036, 0.0010], if lv == 0u32 { 7u64 } else { 4u64 }, if lv == 0u32 { 3u64 } else { 1u64 }) } }
@@ -232,17 +231,17 @@ priv fn ears(lv: u32, mut m: Model) {
 pub fn dragon(lv: u32) -> Model {
     let m = Model { name: ["dragon", "dragon_l1", "dragon_l2"][lv.to_u64()] }
     let b = carve(Hide { k: .Body }, v(-0.112, -0.172, -0.612), v(0.112, 0.228, 0.412), 0.0036, [12600u64, 4300, 1150][lv.to_u64()])
-    let h = slice(b, |q| if q.z > 0.29 && q.y < 0.135 { mn(0.0016 - maw(q), 1.0) } else { -1.0 })                                        // the roof of the mouth
-    let g = slice(h.b, |q| { let (s, e) = under(q); mn(mn(e, (0.0052 - trunk(q)) * 2.0), (0.2925 - q.z) * 2.0) })
-    m.dyed("body", "scales", move g.b, hide_dye); m.dyed("body", "belly", move g.a, belly_dye); m.dyed("body", "flesh", move h.a, mouth_dye)
-    let j = carve(Hide { k: .Jaw }, v(-0.056, 0.060, 0.268), v(0.056, 0.124, 0.412), 0.0026, [1500u64, 480, 130][lv.to_u64()]); let k = slice(j, |q| 0.0016 - maw(q)); let kk = slice(k.b, |q| 0.0855 - q.y + 0.10 * (0.34 - q.z) - 0.10 * std.f32.abs(q.x))
-    m.dyed("jaw", "scales", move kk.b, |q, n| { let e = q.y - 0.0855 - 0.10 * (0.34 - q.z) + 0.10 * std.f32.abs(q.x); if q.y > lip(q.z) - 0.0022 { ink(0x241418, 0.5) } else { ink(CREAM, 0.20 + 0.80 * ramp(0.0065, 0.0004, e)) } }); m.dyed("jaw", "belly", move kk.a, |q, n| ink(0xD8944E, 0.14 + 0.14 * fuzz(q, 120.0)))
-    let t = mesh(); put(mut t, k.a, at(0.0, 0.0, 0.0)); let to = mesh(); put(mut to, bend(bloodshot.Mesh3D.icosphere(1.0, if lv == 0u32 { 2u32 } else if lv == 1u32 { 1u32 } else { 0u32 }), 80.0, |q| v(q.x * 0.0170 * (1.0 - 0.25 * q.z), 0.0880 + q.y * 0.0050 - 0.0022 * mx(0.0, 1.0 - 6.0 * q.x * q.x) * q.y + 0.004 * q.z * q.z, 0.3330 + q.z * 0.0350)), at(0.0, 0.0, 0.0))
+    let (roof, rest) = slice(b, |q| if q.z > 0.29 && q.y < 0.135 { mn(0.0016 - maw(q), 1.0) } else { -1.0 })                                        // the roof of the mouth
+    let (under_, over) = slice(rest, |q| { let (s, e) = under(q); mn(mn(e, (0.0052 - trunk(q)) * 2.0), (0.2925 - q.z) * 2.0) })
+    m.dyed("body", "scales", move over, hide_dye); m.dyed("body", "belly", move under_, belly_dye); m.dyed("body", "flesh", move roof, mouth_dye)
+    let j = carve(Hide { k: .Jaw }, v(-0.056, 0.060, 0.268), v(0.056, 0.124, 0.412), 0.0026, [1500u64, 480, 130][lv.to_u64()]); let (dish, chin) = slice(j, |q| 0.0016 - maw(q)); let (low, high) = slice(chin, |q| 0.0855 - q.y + 0.10 * (0.34 - q.z) - 0.10 * std.f32.abs(q.x))
+    m.dyed("jaw", "scales", move high, |q, n| { let e = q.y - 0.0855 - 0.10 * (0.34 - q.z) + 0.10 * std.f32.abs(q.x); if q.y > lip(q.z) - 0.0022 { ink(0x241418, 0.5) } else { ink(CREAM, 0.20 + 0.80 * ramp(0.0065, 0.0004, e)) } }); m.dyed("jaw", "belly", move low, |q, n| ink(0xD8944E, 0.14 + 0.14 * fuzz(q, 120.0)))
+    let t = mesh(); put(mut t, dish, at(0.0, 0.0, 0.0)); let to = mesh(); put(mut to, bend(bloodshot.Mesh3D.icosphere(1.0, if lv == 0u32 { 2u32 } else if lv == 1u32 { 1u32 } else { 0u32 }), 80.0, |q| v(q.x * 0.0170 * (1.0 - 0.25 * q.z), 0.0880 + q.y * 0.0050 - 0.0022 * mx(0.0, 1.0 - 6.0 * q.x * q.x) * q.y + 0.004 * q.z * q.z, 0.3330 + q.z * 0.0350)), at(0.0, 0.0, 0.0))
     m.dyed("jaw", "flesh", move t, mouth_dye); m.dyed("jaw", "flesh", move to, |q, n| ink(0xC84A50, 0.45 * ramp(0.37, 0.30, q.z) + 0.15))
     let tl = mesh(); let tu = mesh(); let ts = [6u64, 4, 3][lv.to_u64()]
-    for i in 0..9 { let a = (i.to_f32() - 4.0) * 0.36; let p = v(0.0282 * sn(a), 0.0, 0.3410 + 0.0440 * cs(a)); if lv < 2u32 { cone(mut tl, v(p.x, lip(p.z) - 0.0040, p.z), v(p.x * 0.96, lip(p.z) + 0.0062, p.z - 0.001), 0.0024, 0.0003, ts) } }
-    for i in 0..8 { let a = (i.to_f32() - 3.5) * 0.40; let p = v(0.0290 * sn(a), 0.0, 0.3410 + 0.0450 * cs(a)); if lv < 2u32 { cone(mut tu, v(p.x * 0.96, lip(p.z) - 0.0060, p.z - 0.001), v(p.x, lip(p.z) + 0.0040, p.z), 0.0003, 0.0024, ts) } }
+    for i in 0..9 { let a = (i.to_f32() - 4.0) * 0.36; let p = v(0.0282 * sn(a), 0.0, 0.3410 + 0.0440 * cs(a)); if lv < 2u32 || i % 4 == 0 { cone(mut tl, v(p.x, lip(p.z) - 0.0040, p.z), v(p.x * 0.96, lip(p.z) + 0.0062, p.z - 0.001), 0.0024, 0.0003, ts) } }
+    for i in 0..8 { let a = (i.to_f32() - 3.5) * 0.40; let p = v(0.0290 * sn(a), 0.0, 0.3410 + 0.0450 * cs(a)); if lv < 2u32 || i % 7 == 0 { cone(mut tu, v(p.x * 0.96, lip(p.z) - 0.0060, p.z - 0.001), v(p.x, lip(p.z) + 0.0040, p.z), 0.0003, 0.0024, ts) } }
     for s in [-1.0f32, 1.0] { cone(mut tu, v(0.0262 * s, 0.0862, 0.3850), v(0.0258 * s, 0.1010, 0.3800), 0.0004, 0.0040, if lv == 0u32 { 8u64 } else { 4u64 }) }        // the two that do not fit inside
-    if lv < 2u32 { m.dyed("jaw", "horn", move tl, |q, n| ink(0xFFF6E0, 0.7)) }; m.dyed("body", "horn", move tu, |q, n| ink(0xFFF6E0, 0.7))
-    ears(lv, mut m); horns(lv, mut m); wing(lv, mut m); eyes(lv, mut m); m
+    m.dyed("jaw", "horn", move tl, |q, n| ink(0xFFF6E0, 0.7)); m.dyed("body", "horn", move tu, |q, n| ink(0xFFF6E0, 0.7))
+    ears(mut m, lv); horns(mut m, lv); wing(mut m, lv); eyes(mut m, lv); m
 }

@@ -61,11 +61,12 @@ pub fn wall_of(a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V
 }
 pub fn hoop(r0: f32, r1: f32, y0: f32, y1: f32, n: u32) -> bloodshot.Mesh3D { lathe([p(r0, y0), p(r1, y0), p(r1, y1), p(r0, y1), p(r0, y0)], n) }
 /// A cartwheel, axle along X.
+priv fn wheelpaint(q: bloodshot.V3, nn: bloodshot.V3, rgb: u32) -> u32 { painted(q, nn, 3u64, rgb, 0.16) }
 pub fn cartwheel(mut wood: Heap, mut iron: Heap, c: bloodshot.V3, r: f32, w: f32, n: u64, rgb: u32, sides: u32) {
-    let x = turn(v(0.0, 0.0, 1.0), 90.0, c); let e = r * 0.034; let f = |q: bloodshot.V3, nn: bloodshot.V3| painted(q, nn, 3u64, rgb, 0.16)
-    wood.lay_at(hoop(r * 0.80, r - e, -w * 0.5, w * 0.5, sides), x, f); iron.lay_at(lathe([p(r - e * 1.2, -w * 0.56), p(r - e * 0.2, -w * 0.56), p(r, -w * 0.46), p(r, w * 0.46), p(r - e * 0.2, w * 0.56), p(r - e * 1.2, w * 0.56), p(r - e * 1.2, -w * 0.56)], sides), x, |q, nn| over(iron_dye(q, nn), ink(0x4A3824, 0.7 * ramp(c.y - r * 0.72, c.y - r, q.y))))
-    let h = r * 0.17; wood.lay_at(lathe([p(0.0, -w * 1.5), p(h * 0.62, -w * 1.5), p(h * 0.72, -w * 1.35), p(h * 0.80, -w * 0.8), p(h, -w * 0.5), p(h, w * 0.5), p(h * 0.80, w * 0.8), p(h * 0.72, w * 1.35), p(h * 0.62, w * 1.5), p(0.0, w * 1.5)], 14u32), x, f)
-    for s in [-1.0f32, 1.0f32] { iron.lay_at(hoop(h * 0.6, h * 0.86, w * s * 1.42 - w * 0.11, w * s * 1.42 + w * 0.11, 14u32), x, iron_dye); iron.lay_at(hoop(h * 0.8, h * 1.07, w * s * 0.66 - w * 0.09, w * s * 0.66 + w * 0.09, 14u32), x, iron_dye) }
+    let x = turn(v(0.0, 0.0, 1.0), 90.0, c); let e = r * 0.034; 
+    wood.lay_at(hoop(r * 0.80, r - e, -w * 0.5, w * 0.5, sides), x, |q, nn| wheelpaint(q, nn, rgb)); iron.lay_at(lathe([p(r - e * 1.2, -w * 0.56), p(r - e * 0.2, -w * 0.56), p(r, -w * 0.46), p(r, w * 0.46), p(r - e * 0.2, w * 0.56), p(r - e * 1.2, w * 0.56), p(r - e * 1.2, -w * 0.56)], sides), x, |q, nn| over(iron_dye(q, nn), ink(0x4A3824, 0.7 * ramp(c.y - r * 0.72, c.y - r, q.y))))
+    let h = r * 0.17; wood.lay_at(lathe([p(0.0, -w * 1.5), p(h * 0.62, -w * 1.5), p(h * 0.72, -w * 1.35), p(h * 0.80, -w * 0.8), p(h, -w * 0.5), p(h, w * 0.5), p(h * 0.80, w * 0.8), p(h * 0.72, w * 1.35), p(h * 0.62, w * 1.5), p(0.0, w * 1.5)], 14u32), x, |q, nn| wheelpaint(q, nn, rgb))
+    for s in [-1.0f32, 1.0f32] { iron.lay_at(hoop(h * 0.6, h * 0.86, w * s * 1.42 - w * 0.11, w * s * 1.42 + w * 0.11, 14u32), x, |q, n| iron_dye(q, n)); iron.lay_at(hoop(h * 0.8, h * 1.07, w * s * 0.66 - w * 0.09, w * s * 0.66 + w * 0.09, 14u32), x, |q, n| iron_dye(q, n)) }
     for i in 0..n { let a = (i.to_f32() + 0.3) * 6.28318 / n.to_f32() + 0.03 * wild(i + 9).x; let m = mesh(); let d = v(0.0, cs(a), sn(a)); let tilt = v(w * 0.18 * (if i % 2 == 0 { 1.0 } else { -1.0 }), 0.0, 0.0); m.push_tube(c.add(d.mul(h * 0.8)).add(tilt), c.add(d.mul(r * 0.83)), bloodshot.TubeOptions { r0: r * 0.052, r1: r * 0.036, segments: 7, cap: false }); wood.lay(m, |q, nn| painted(q, nn, i + 5, rgb, 0.16)) }
 }
 /// One stalk, seen from both sides.

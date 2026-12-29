@@ -4,9 +4,9 @@ namespace bloodshot.FAMILY
 pub struct Site { pub m: Model, pub node: str, pub lod: u64 = 0u64 }
 pub fn site(name: str, lod: u64) -> Site { Site { m: Model { name: name.clone() }, node: "body", lod } }
 /// Every piece of one material on one node goes into one mesh, painted as it is laid.
+pub fn Site.slot(mut s: Site, mat: str) -> u64 { let k = s.m.parts.len(); for i in 0..s.m.parts.len() { if s.m.parts[i].mat == mat && s.m.parts[i].node == s.node { k = i } }; if k == s.m.parts.len() { s.m.parts.push(Part { node: s.node.clone(), mat: mat.clone(), mesh: mesh() }) }; k }
 pub fn Site.put(mut s: Site, mat: str, o: bloodshot.Mesh3D, x: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) {
-    let k = s.m.parts.len(); for i in 0..s.m.parts.len() { if s.m.parts[i].mat == mat && s.m.parts[i].node == s.node { k = i } }
-    if k == s.m.parts.len() { s.m.parts.push(Part { node: s.node.clone(), mat: mat.clone(), mesh: mesh() }) }
+    let k = s.slot(mat)
     let a = s.m.parts[k].mesh.positions.len(); s.m.parts[k].mesh.push_mesh(o, x)
     for i in a..s.m.parts[k].mesh.positions.len() { let c = f(s.m.parts[k].mesh.positions[i], s.m.parts[k].mesh.normals[i]); s.m.parts[k].dye.push(c) }
 }
@@ -63,14 +63,15 @@ pub fn Site.slat(mut s: Site, mat: str, f: Fr, ax: f32, ay: f32, bx: f32, by: f3
     let o = mesh(); hexa(mut o, c.view_of()); s.here(mat, o, dye)
 }
 /// A board nailed on a face, its foot and head cut to any slope, no back to it. k: how many pieces along, for paint.
-pub fn Site.plank(mut s: Site, mat: str, f: Fr, x0: f32, x1: f32, a0: f32, b0: f32, a1: f32, b1: f32, z0: f32, z1: f32, k: u64, dye: (bloodshot.V3, bloodshot.V3) -> u32) {
+pub fn Site.plank(mut s: Site, mat: str, f: Fr, x0: f32, x1: f32, a0: f32, b0: f32, a1: f32, b1: f32, z0: f32, z1: f32, k: u64, dye: (bloodshot.V3, bloodshot.V3) -> u32) { s.here(mat, plank_mesh(s.lod, f, x0, x1, a0, b0, a1, b1, z0, z1, k), dye) }
+priv fn plank_mesh(lod: u64, f: Fr, x0: f32, x1: f32, a0: f32, b0: f32, a1: f32, b1: f32, z0: f32, z1: f32, k: u64) -> bloodshot.Mesh3D {
     let o = mesh(); let c = mn(0.028, (x1 - x0) * 0.12); let q: Vec<(f32, f32)> = []
-    if s.lod == 0 { q.push((x0, z0)); q.push((x0, z1 - c)); q.push((x0 + c, z1)); q.push((x1 - c, z1)); q.push((x1, z1 - c)); q.push((x1, z0)) } else { q.push((x0, z0)); q.push((x0, z1)); q.push((x1, z1)); q.push((x1, z0)) }
-    let kk = if s.lod > 1 { 1u64 } else { k }
-    let g = |i: u64, t: f32| { let (x, z) = q[i]; let e = (x - x0) / (x1 - x0); let lo = a0 + (b0 - a0) * e; let hi = a1 + (b1 - a1) * e; f.at(x, lo + (hi - lo) * t, z) }
-    for j in 0..kk { let t0 = j.to_f32() / kk.to_f32(); let t1 = (j + 1).to_f32() / kk.to_f32(); for i in 0..(q.len() - 1) { quad(mut o, g(i, t0), g(i + 1, t0), g(i + 1, t1), g(i, t1)) } }
-    for i in 1..(q.len() - 1) { flat3(mut o, g(0u64, 0.0), g(i + 1, 0.0), g(i, 0.0)); flat3(mut o, g(0u64, 1.0), g(i, 1.0), g(i + 1, 1.0)) }
-    s.here(mat, o, dye)
+    if lod == 0 { q.push((x0, z0)); q.push((x0, z1 - c)); q.push((x0 + c, z1)); q.push((x1 - c, z1)); q.push((x1, z1 - c)); q.push((x1, z0)) } else { q.push((x0, z0)); q.push((x0, z1)); q.push((x1, z1)); q.push((x1, z0)) }
+    let kk = if lod > 1 { 1u64 } else { k }
+    
+    for j in 0..kk { let t0 = j.to_f32() / kk.to_f32(); let t1 = (j + 1).to_f32() / kk.to_f32(); for i in 0..(q.len() - 1) { quad(mut o, pk(f, q, x0, x1, a0, b0, a1, b1, i, t0), pk(f, q, x0, x1, a0, b0, a1, b1, i + 1, t0), pk(f, q, x0, x1, a0, b0, a1, b1, i + 1, t1), pk(f, q, x0, x1, a0, b0, a1, b1, i, t1)) } }
+    for i in 1..(q.len() - 1) { flat3(mut o, pk(f, q, x0, x1, a0, b0, a1, b1, 0u64, 0.0), pk(f, q, x0, x1, a0, b0, a1, b1, i + 1, 0.0), pk(f, q, x0, x1, a0, b0, a1, b1, i, 0.0)); flat3(mut o, pk(f, q, x0, x1, a0, b0, a1, b1, 0u64, 1.0), pk(f, q, x0, x1, a0, b0, a1, b1, i, 1.0), pk(f, q, x0, x1, a0, b0, a1, b1, i + 1, 1.0)) }
+    o
 }
 @derive(Copy)
 pub struct Hole { pub x0: f32, pub x1: f32, pub y0: f32, pub y1: f32, pub arch: bool = false }
@@ -86,7 +87,7 @@ pub fn Site.boards(mut s: Site, mat: str, f: Fr, xs: [f32], w: f32, y0: f32, top
             let spans: Vec<(f32, f32)> = []; let cur = lo; let more = true
             while more { let next = 1000.0f32; let end = 0.0f32; for h in holes { if mid > h.x0 && mid < h.x1 && h.y0 < next && h.y1 > cur + 0.01 { next = h.y0; end = h.y1 } }; if next > 999.0 { spans.push((cur, 1000.0)); more = false } else { if next > cur + 0.02 { spans.push((cur, next)) }; cur = end } }
             let zz = z + 0.022 * rnd(id * 11)
-            for (p0, p1) in spans { if p0 >= hi { continue }; let t0 = if p1 > 999.0 { ta } else { p1 }; let t1 = if p1 > 999.0 { tb } else { p1 }; let me = id; s.plank(mat, f, a + gap, b - gap, p0, p0, t0, t1, 0.0, zz, (((mx(t0, t1) - p0) / 2.4).to_u64() + 1), |q, n2| dye(me, q, n2)) }
+            for (p0, p1) in spans { if p0 >= hi { continue }; let t0 = if p1 > 999.0 { ta } else { p1 }; let t1 = if p1 > 999.0 { tb } else { p1 }; let o = plank_mesh(s.lod, f, a + gap, b - gap, p0, p0, t0, t1, 0.0, zz, (((mx(t0, t1) - p0) / 2.4).to_u64() + 1)); let k = s.slot(mat); s.m.parts[k].mesh.push_mesh(o, at(0.0, 0.0, 0.0)); for e in 0..o.positions.len() { let c = dye(id, o.positions[e], o.normals[e]); s.m.parts[k].dye.push(c) } }
         }
     }
 }
@@ -110,7 +111,7 @@ priv fn fill(mut x: Vec<f32>, most: f32) {
 }
 /// Shingles, tiles or lapped boards on any surface. pos(u, t): u to the right as seen from outside, t up the slope. Far away it is one sheet.
 pub fn Site.shingles(mut s: Site, mat: str, rows: u64, width: f32, lift: f32, seed: u64, pos: (f32, f32) -> bloodshot.V3, dye: (u64, bloodshot.V3, bloodshot.V3) -> u32) {
-    let nu = if s.lod == 0 { 10u64 } else { 8u64 }; let nv = if s.lod == 2 { 5u64 } else { 6u64 }; let under = sheet(nu, nv, true, 40.0, |a, b| pos(a, b)); if s.lod == 2 { s.here(mat, sheet(nu, nv, false, 40.0, |a, b| pos(a, b)), |q, n| dye((q.x * 1.3 + 50.0).to_u64() * 31 + (q.y * 1.7 + 50.0).to_u64() * 17 + (q.z * 1.3 + 50.0).to_u64(), q, n)); return }
+    let nu = if s.lod == 0 { 10u64 } else { 8u64 }; let nv = if s.lod == 2 { 5u64 } else { 6u64 }; let far = s.lod == 2; let un0 = mesh(); for j in 0..nv { for i in 0..nu { let u0 = i.to_f32() / nu.to_f32(); let u1 = (i + 1).to_f32() / nu.to_f32(); let v0 = j.to_f32() / nv.to_f32(); let v1 = (j + 1).to_f32() / nv.to_f32(); let a = pos(u0, v0); let b = pos(u1, v0); let c = pos(u1, v1); let d = pos(u0, v1); quad(mut un0, a, b, c, d); if !far { quad(mut un0, b, a, d, c) } } }; let under = un0.creased_normals(40.0); if far { let k = s.slot(mat); s.m.parts[k].mesh.push_mesh(under, at(0.0, 0.0, 0.0)); for e in 0..under.positions.len() { let q = under.positions[e]; let c = dye((q.x * 1.3 + 50.0).to_u64() * 31 + (q.y * 1.7 + 50.0).to_u64() * 17 + (q.z * 1.3 + 50.0).to_u64(), q, under.normals[e]); s.m.parts[k].dye.push(c) }; return }
     s.here(mat, under, |q, n| ink(0x1C140E, 0.72)); let rr = if s.lod == 0 { rows } else { rows * 6 / 10 + 1 }; let ww = if s.lod == 0 { width } else { width * 2.0 }; let id = seed
     for j in 0..rr {
         let t0 = j.to_f32() / rr.to_f32(); let t1 = mn(1.0, (j.to_f32() + 1.3) / rr.to_f32()); let l = 0.0f32; for i in 0..12 { l += pos(i.to_f32() / 12.0, t0).sub(pos((i + 1).to_f32() / 12.0, t0)).length() }
@@ -119,7 +120,7 @@ pub fn Site.shingles(mut s: Site, mat: str, rows: u64, width: f32, lift: f32, se
             id += 1u64; let e = if i + 1 == n { 1.0f32 } else { (i.to_f32() + 1.0 + shift + 0.35 * (rnd(id * 3) - 0.5)) / (n.to_f32()) }; e = mn(1.0, e); let u0 = u; let u1 = e; u = e; if u1 - u0 < 0.0005 { continue }; let g = mn(0.012 / l, (u1 - u0) * 0.1); let dt = 0.20 / rr.to_f32() * (rnd(id * 17) - 0.35); if j == 0 { dt = 0.0 - std.f32.abs(dt) * 0.3 }
             let a = pos(u0 + g, t0 + dt); let b = pos(u1 - g, t0 + dt); let c = pos(u1 - g, t1); let d = pos(u0 + g, t1); let nn = b.sub(a).cross(d.sub(a)); if nn.length() < 0.000001 { nn = c.sub(a).cross(d.sub(a)) }; if nn.length() < 0.0000001 { continue }; nn = nn.unit()
             let h0 = lift * (0.8 + 0.7 * rnd(id * 7)); let h1 = lift * (0.8 + 0.7 * rnd(id * 23)); let p0 = a.add(nn.mul(h0)); let p1 = b.add(nn.mul(h1)); let p2 = c.add(nn.mul(0.012)); let p3 = d.add(nn.mul(0.012)); let b0 = a.sub(nn.mul(0.02)); let b1 = b.sub(nn.mul(0.02))
-            let o = mesh(); quad(mut o, p0, p1, p2, p3); quad(mut o, b0, b1, p1, p0); if s.lod == 0 { flat3(mut o, b0, p0, p3); flat3(mut o, b1, p2, p1) }; let me = id; s.here(mat, o, |q, n2| dye(me, q, n2))
+            let o = mesh(); quad(mut o, p0, p1, p2, p3); quad(mut o, b0, b1, p1, p0); if s.lod == 0 { flat3(mut o, b0, p0, p3); flat3(mut o, b1, p2, p1) }; let k = s.slot(mat); s.m.parts[k].mesh.push_mesh(o, at(0.0, 0.0, 0.0)); for e in 0..o.positions.len() { let c2 = dye(id, o.positions[e], o.normals[e]); s.m.parts[k].dye.push(c2) }
         }
     }
 }
@@ -141,13 +142,13 @@ pub fn Site.rock(mut s: Site, mat: str, c: bloodshot.V3, r: bloodshot.V3, seed: 
 }
 /// A lit window in a hole: panes, bars, frame and sill. Colours for stained glass, or none.
 pub fn Site.window(mut s: Site, f: Fr, h: Hole, deep: f32, frame: str, nx: u64, ny: u64, glassy: [u32], seed: u64) {
-    let w = h.x1 - h.x0; let r = w * 0.5; let cx = (h.x0 + h.x1) * 0.5; let hi = if h.arch { h.y1 + r } else { h.y1 }; let z = -deep; let edge = |x: f32| -> f32 { if h.arch { h.y1 + std.f32.sqrt(mx(0.0, r * r - (x - cx) * (x - cx))) } else { h.y1 } }
-    let gx = if h.arch && s.lod < 2 { nx * 2 } else { nx }; let gy = if s.lod == 2 { 1u64 } else { ny }; for i in 0..gx { for j in 0..gy { let a = h.x0 + w * i.to_f32() / gx.to_f32(); let b = h.x0 + w * (i + 1).to_f32() / gx.to_f32(); let y0 = h.y0 + (hi - h.y0) * j.to_f32() / gy.to_f32(); let y1 = h.y0 + (hi - h.y0) * (j + 1).to_f32() / gy.to_f32(); let o = mesh(); quad(mut o, f.at(a, mn(y0, edge(a)), z), f.at(b, mn(y0, edge(b)), z), f.at(b, mn(y1, edge(b)), z), f.at(a, mn(y1, edge(a)), z)); let id = seed + i / (if h.arch { 2 } else { 1 }) * 9 + j; let c = if glassy.len > 0 { pick(glassy, id, 0.45, 0.85) } else { over(ink(0xFFB050, 0.5 * rnd(id)), ink(0x7A3A10, 0.30 * ramp(h.y0 + (hi - h.y0) * 0.5, h.y0, y0))) }; s.here("glow", o, |q, n| c) } }
+    let w = h.x1 - h.x0; let r = w * 0.5; let cx = (h.x0 + h.x1) * 0.5; let hi = if h.arch { h.y1 + r } else { h.y1 }; let z = -deep; 
+    let gx = if h.arch && s.lod < 2 { nx * 2 } else { nx }; let gy = if s.lod == 2 { 1u64 } else { ny }; for i in 0..gx { for j in 0..gy { let a = h.x0 + w * i.to_f32() / gx.to_f32(); let b = h.x0 + w * (i + 1).to_f32() / gx.to_f32(); let y0 = h.y0 + (hi - h.y0) * j.to_f32() / gy.to_f32(); let y1 = h.y0 + (hi - h.y0) * (j + 1).to_f32() / gy.to_f32(); let o = mesh(); quad(mut o, f.at(a, mn(y0, edge_(h, r, cx, a)), z), f.at(b, mn(y0, edge_(h, r, cx, b)), z), f.at(b, mn(y1, edge_(h, r, cx, b)), z), f.at(a, mn(y1, edge_(h, r, cx, a)), z)); let id = seed + i / (if h.arch { 2 } else { 1 }) * 9 + j; let c = if glassy.len > 0 { pick(glassy, id, 0.45, 0.85) } else { over(ink(0xFFB050, 0.5 * rnd(id)), ink(0x7A3A10, 0.30 * ramp(h.y0 + (hi - h.y0) * 0.5, h.y0, y0))) }; s.here("glow", o, |q, n| c) } }
     if s.lod == 2 { return }
-    let tint = whiten(seed); let paint = |q: bloodshot.V3, n: bloodshot.V3| -> u32 { over(tint, ink(0x3A2A1A, 0.25 * ramp(h.y0 + 0.3, h.y0, q.y - f.o.y))) }; let t = mn(0.075, w * 0.075)
-    for i in 1..nx { let x = h.x0 + w * i.to_f32() / nx.to_f32(); s.slat(frame, f, x, h.y0, x, edge(x), t * 0.6, z, z + 0.045, paint) }; for j in 1..ny { let y = h.y0 + (hi - h.y0) * j.to_f32() / ny.to_f32(); if y < h.y1 { s.slat(frame, f, h.x0, y, h.x1, y, t * 0.6, z, z + 0.04, paint) } else { let e = std.f32.sqrt(mx(0.0, r * r - (y - h.y1) * (y - h.y1))); s.slat(frame, f, cx - e, y, cx + e, y, t * 0.6, z, z + 0.04, paint) } }
-    s.slat(frame, f, h.x0 + t * 0.5, h.y0, h.x0 + t * 0.5, h.y1, t, z, z + 0.075, paint); s.slat(frame, f, h.x1 - t * 0.5, h.y0, h.x1 - t * 0.5, h.y1, t, z, z + 0.075, paint); s.slat(frame, f, h.x0, h.y0 + t * 0.5, h.x1, h.y0 + t * 0.5, t, z, z + 0.075, paint)
-    if h.arch { let n = 8u64; for i in 0..n { let a = 3.14159 * i.to_f32() / n.to_f32(); let b = 3.14159 * (i + 1).to_f32() / n.to_f32(); let q = r - t * 0.5; s.slat(frame, f, cx + cs(a) * q, h.y1 + sn(a) * q, cx + cs(b) * q, h.y1 + sn(b) * q, t, z, z + 0.075, paint) } } else { s.slat(frame, f, h.x0, h.y1 - t * 0.5, h.x1, h.y1 - t * 0.5, t, z, z + 0.075, paint) }
+    let tint = whiten(seed); let t = mn(0.075, w * 0.075)
+    for i in 1..nx { let x = h.x0 + w * i.to_f32() / nx.to_f32(); s.slat(frame, f, x, h.y0, x, edge_(h, r, cx, x), t * 0.6, z, z + 0.045, |q0, q1| sash(tint, h, f, q0, q1)) }; for j in 1..ny { let y = h.y0 + (hi - h.y0) * j.to_f32() / ny.to_f32(); if y < h.y1 { s.slat(frame, f, h.x0, y, h.x1, y, t * 0.6, z, z + 0.04, |q0, q1| sash(tint, h, f, q0, q1)) } else { let e = std.f32.sqrt(mx(0.0, r * r - (y - h.y1) * (y - h.y1))); s.slat(frame, f, cx - e, y, cx + e, y, t * 0.6, z, z + 0.04, |q0, q1| sash(tint, h, f, q0, q1)) } }
+    s.slat(frame, f, h.x0 + t * 0.5, h.y0, h.x0 + t * 0.5, h.y1, t, z, z + 0.075, |q0, q1| sash(tint, h, f, q0, q1)); s.slat(frame, f, h.x1 - t * 0.5, h.y0, h.x1 - t * 0.5, h.y1, t, z, z + 0.075, |q0, q1| sash(tint, h, f, q0, q1)); s.slat(frame, f, h.x0, h.y0 + t * 0.5, h.x1, h.y0 + t * 0.5, t, z, z + 0.075, |q0, q1| sash(tint, h, f, q0, q1))
+    if h.arch { let n = 8u64; for i in 0..n { let a = 3.14159 * i.to_f32() / n.to_f32(); let b = 3.14159 * (i + 1).to_f32() / n.to_f32(); let q = r - t * 0.5; s.slat(frame, f, cx + cs(a) * q, h.y1 + sn(a) * q, cx + cs(b) * q, h.y1 + sn(b) * q, t, z, z + 0.075, |q0, q1| sash(tint, h, f, q0, q1)) } } else { s.slat(frame, f, h.x0, h.y1 - t * 0.5, h.x1, h.y1 - t * 0.5, t, z, z + 0.075, |q0, q1| sash(tint, h, f, q0, q1)) }
 }
 /// A clock on a wall, telling about ten to three.
 pub fn Site.clock(mut s: Site, f: Fr, x: f32, y: f32, r: f32) {
@@ -188,3 +189,6 @@ pub fn walk(q: [(f32, f32)], t: f32) -> (f32, f32) { let l = 0.0f32; for i in 1.
 pub fn under(q: [(f32, f32)], x: f32) -> f32 { let e = std.f32.abs(x); for i in 1..q.len { let (a, b) = q[i - 1]; let (c, d) = q[i]; if e <= a && e >= c { return b + (d - b) * (a - e) / mx(0.0001, a - c) } }; q[0].1 }
 /// Thatch: one thick smooth skin with combed streaks, a rolled edge, and a paler ridge.
 pub fn combed(q: bloodshot.V3, along: f32) -> u32 { let f = fuzz(v(along * 3.0, q.y * 0.5, along * 0.7), 2.4); let g = fuzz(q, 0.8); over(ink(if f > 0.0 { 0xD8B870 } else { 0x5A4020 }, 0.45 * std.f32.abs(f)), ink(0x5E6A2C, 0.45 * ramp(0.25, 0.8, g))) }
+priv fn pk(f: Fr, q: [(f32, f32)], x0: f32, x1: f32, a0: f32, b0: f32, a1: f32, b1: f32, i: u64, t: f32) -> bloodshot.V3 { let (x, z) = q[i]; let e = (x - x0) / (x1 - x0); let lo = a0 + (b0 - a0) * e; let hi = a1 + (b1 - a1) * e; f.at(x, lo + (hi - lo) * t, z) }
+priv fn edge_(h: Hole, r: f32, cx: f32, x: f32) -> f32 { if h.arch { h.y1 + std.f32.sqrt(mx(0.0, r * r - (x - cx) * (x - cx))) } else { h.y1 } }
+priv fn sash(tint: u32, h: Hole, f: Fr, q: bloodshot.V3, n: bloodshot.V3) -> u32 { over(tint, ink(0x3A2A1A, 0.25 * ramp(h.y0 + 0.3, h.y0, q.y - f.o.y))) }

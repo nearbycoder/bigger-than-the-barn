@@ -61,9 +61,9 @@ pub fn petal(mut m: bloodshot.Mesh3D, c: bloodshot.V3, out: bloodshot.V3, up: bl
     let s = up.cross(out).unit(); let a = c.add(out.mul(l * 0.62)).add(up.mul(l * cup * 0.42)); let b = c.add(out.mul(l)).add(up.mul(l * cup)); let q = [c, a.add(s.mul(w * 0.5)), b.add(s.mul(w * 0.27)), b.sub(s.mul(w * 0.27)), a.sub(s.mul(w * 0.5))]; let n0 = up; let n1 = up.sub(out.mul(cup * 0.6)).unit(); let u1 = out.mul(0.7).add(up.mul(0.45)).unit(); let e = up.mul(-0.012 * l)
     for i in 1..4 { smooth3(mut m, q[0], q[i + 1], q[i], n0, n1, n1); smooth3(mut m, q[0].add(e), q[i].add(e), q[i + 1].add(e), u1, u1, u1) }
 }
+priv fn ringpt(c: bloodshot.V3, s: bloodshot.V3, w: bloodshot.V3, n: bloodshot.V3, r: f32, sides: u64, bands: u64, rough: f32, j: u64, i: u64) -> bloodshot.V3 { let a = (i % sides).to_f32() * 6.28318 / sides.to_f32(); let k = r * j.to_f32() / bands.to_f32() * (1.0 + 0.05 * sn(a * 3.0 + 1.0) + 0.03 * sn(a * 5.0)); c.add(s.mul(cs(a) * k)).add(w.mul(sn(a) * k)).add(n.mul(rough * (rnd(j * 31 + (i % sides) * 7) - 0.5) * (if j == 0 { 0.0 } else { 1.0 }))) }
 /// Year rings: a round face with light and dark bands, facing `n`.
 pub fn yearrings(mut m: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32, sides: u64, bands: u64, rough: f32) {
     let e = if std.f32.abs(n.x) > 0.8 { v(0.0, 0.0, 1.0) } else { v(1.0, 0.0, 0.0) }; let s = e.sub(n.mul(e.dot(n))).unit(); let w = n.cross(s)
-    let g = |j: u64, i: u64| { let a = (i % sides).to_f32() * 6.28318 / sides.to_f32(); let k = r * j.to_f32() / bands.to_f32() * (1.0 + 0.05 * sn(a * 3.0 + 1.0) + 0.03 * sn(a * 5.0)); c.add(s.mul(cs(a) * k)).add(w.mul(sn(a) * k)).add(n.mul(rough * (rnd(j * 31 + (i % sides) * 7) - 0.5) * (if j == 0 { 0.0 } else { 1.0 }))) }
-    for j in 0..bands { for i in 0..sides { let a = g(j, i); let b = g(j + 1, i); let d = g(j + 1, i + 1); let f = g(j, i + 1); smooth3(mut m, a, b, d, n, n, n); if j > 0 { smooth3(mut m, a, d, f, n, n, n) } } }
+    for j in 0..bands { for i in 0..sides { let a = ringpt(c, s, w, n, r, sides, bands, rough, j, i); let b = ringpt(c, s, w, n, r, sides, bands, rough, j + 1, i); let d = ringpt(c, s, w, n, r, sides, bands, rough, j + 1, i + 1); let f = ringpt(c, s, w, n, r, sides, bands, rough, j, i + 1); smooth3(mut m, a, b, d, n, n, n); if j > 0 { smooth3(mut m, a, d, f, n, n, n) } } }
 }

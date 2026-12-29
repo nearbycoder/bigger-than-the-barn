@@ -1,0 +1,8 @@
+# dragon (kit coordinates: +X = its left, +Y up, +Z front; mirror X after packing)
+dragon jaw            0 0.0950 0.2850   axis X, open by tipping the chin down (about 35 degrees)
+dragon eye_l eye_r    +-0.0450 0.1530 0.3205   radius 0.0262, looks along (+-0.559, 0.050, 0.828)
+dragon lid_l lid_r    same centres; modelled OPEN; axis (+-0.812, 0.170, -0.558); front edge comes down over the eye: 45 = sleepy, 88 = shut
+dragon wing_l wing_r  shoulder +-0.055 0.050 0.100, elbow +-0.200 0.070 0.060, wrist +-0.360 0.080 0.130
+collar bell           0 -0.0170 0.1740  axis X
+tailvane vane         0 0 -0.4500       axis Y
+taillamp flame        0 -0.0660 -0.6180

@@ -18,24 +18,28 @@ impl bloodshot.SdfField for Lump {
     }
 }
 pub fn fire(h: f32, r: f32, o: bloodshot.V3) -> bloodshot.Mesh3D { let g: Vec<bloodshot.Profile3D> = []; for i in 0..13 { let t = i.to_f32() / 12.0; g.push(p(r * std.f32.pow(sn(3.14159 * std.f32.pow(t, 0.62)), 1.15) * (1.0 - 0.25 * t), h * t)) }; bend(lathe(g.view_of(), 14u32), 80.0, |q| v(o.x + q.x + h * 0.055 * sn(q.y / h * 4.2), o.y + q.y, o.z + q.z + h * 0.03 * sn(q.y / h * 5.6 + 1.0) - h * 0.025)) }
-pub fn fire_dye(y0: f32, h: f32) -> (bloodshot.V3, bloodshot.V3) -> u32 { |q: bloodshot.V3, n: bloodshot.V3| { let t = (q.y - y0) / h; if t < 0.12 { ink(0x5A6CFF, 0.55) } else if t < 0.55 { ink(0xFFF3BE, 0.75) } else { ink(0xFF7A1C, 0.15 + 0.7 * ramp(0.55, 1.0, t)) } } }
+pub fn fire_ink(q: bloodshot.V3, y0: f32, h: f32) -> u32 { let t = (q.y - y0) / h; if t < 0.12 { ink(0x5A6CFF, 0.55) } else if t < 0.55 { ink(0xFFF3BE, 0.75) } else { ink(0xFF7A1C, 0.15 + 0.7 * ramp(0.55, 1.0, t)) } }
+priv fn pie_rim(q: bloodshot.V3) -> bloodshot.V3 { let r = v(q.x, 0.0, q.z).length(); let a = std.f32.atan2(q.x, q.z); let k = ramp(4.6, 6.4, r); v(q.x * (1.0 + 0.035 * k * cs(a * 8.0)), q.y + 0.10 * k * cs(a * 8.0), q.z * (1.0 + 0.035 * k * cs(a * 8.0))) }
 pub fn candle() -> Model {
-    let m = Model { name: "candle" }; let rim = |q: bloodshot.V3| { let r = v(q.x, 0.0, q.z).length(); let a = std.f32.atan2(q.x, q.z); let k = ramp(4.6, 6.4, r); v(q.x * (1.0 + 0.035 * k * cs(a * 8.0)), q.y + 0.10 * k * cs(a * 8.0), q.z * (1.0 + 0.035 * k * cs(a * 8.0))) }
-    let d = bend(lathe([p(0.0, 0.0), p(3.9, 0.0), p(4.3, 0.10), p(5.0, 0.55), p(6.05, 1.35), p(6.45, 1.62), p(6.58, 1.60), p(6.60, 1.78), p(6.40, 1.86), p(6.0, 1.66), p(4.9, 0.88), p(4.2, 0.45), p(3.4, 0.36), p(2.9, 0.50), p(2.35, 0.95), p(1.95, 1.55), p(1.90, 1.75), p(2.25, 1.90), p(2.30, 2.10), p(2.08, 2.25), p(2.05, 3.55), p(2.42, 3.80), p(2.50, 3.98), p(2.38, 4.12), p(1.90, 4.02), p(1.80, 3.4)], 48u32), 38.0, rim); m.dyed("body", "brass", move d, |q, n| { let r = v(q.x, 0.0, q.z).length(); let g = grime(q); if r > 6.2 { ink(0xFFE6A8, 0.40) } else if n.y > 0.4 && r < 5.2 && r > 2.6 { ink(0x4A3214, 0.35 + 0.35 * g) } else if q.y < 2.6 && r < 2.6 { ink(0x4A3214, 0.45) } else { old_brass(q) } })
+    let m = Model { name: "candle" }; 
+    let d = bend(lathe([p(0.0, 0.0), p(3.9, 0.0), p(4.3, 0.10), p(5.0, 0.55), p(6.05, 1.35), p(6.45, 1.62), p(6.58, 1.60), p(6.60, 1.78), p(6.40, 1.86), p(6.0, 1.66), p(4.9, 0.88), p(4.2, 0.45), p(3.4, 0.36), p(2.9, 0.50), p(2.35, 0.95), p(1.95, 1.55), p(1.90, 1.75), p(2.25, 1.90), p(2.30, 2.10), p(2.08, 2.25), p(2.05, 3.55), p(2.42, 3.80), p(2.50, 3.98), p(2.38, 4.12), p(1.90, 4.02), p(1.80, 3.4)], 48u32), 38.0, pie_rim); m.dyed("body", "brass", move d, |q, n| { let r = v(q.x, 0.0, q.z).length(); let g = grime(q); if r > 6.2 { ink(0xFFE6A8, 0.40) } else if n.y > 0.4 && r < 5.2 && r > 2.6 { ink(0x4A3214, 0.35 + 0.35 * g) } else if q.y < 2.6 && r < 2.6 { ink(0x4A3214, 0.45) } else { old_brass(q) } })
     // the ring for a finger, and the leaf for a thumb
     let h = mesh(); let k: Vec<bloodshot.Sweep3D> = []; for (x, y) in [(6.05f32, 1.45f32), (7.2, 0.85), (8.6, 1.0), (9.5, 2.0), (9.35, 3.35), (8.2, 4.1), (6.95, 3.75), (6.25, 2.7), (6.2, 1.75)] { k.push(bloodshot.section3d(v(x, y, 0.0), 0.48, 0.17)) }; h.sweep(k.view_of(), v(0.0, 0.0, 1.0), 8u64, 3u64); let lf = slab([pt(-0.55, 0.0), pt(0.55, 0.0), pt(0.95, 0.9), pt(0.75, 1.9), pt(0.0, 2.7), pt(-0.75, 1.9), pt(-0.95, 0.9)], 0.20, 0.06); put(mut h, lf, bloodshot.Transform3D { x: v(0.0, 0.0, -1.0), y: v(0.94, 0.34, 0.0), z: v(-0.34, 0.94, 0.0), origin: v(7.6, 4.05, 0.0) }); m.dyed("body", "brass", move h, |q, n| old_brass(q))
     m.dyed("body", "wax", carve(Lump { k: .Candle }, v(-3.0, 1.9, -3.0), v(3.2, 17.6, 3.2), 0.14, 2300u64), |q, n| { let up = ramp(12.0, 17.0, q.y); if q.y > 15.2 { ink(0xFFD890, 0.55 * up) } else { ink(0xC9A86A, 0.35 * ramp(0.1, 0.8, fuzz(q, 0.9)) + 0.25 * ramp(7.0, 3.0, q.y)) } })
     let w = mesh(); pipe(mut w, [v(0.28, 15.9, 0.0), v(0.30, 16.7, 0.0), v(0.42, 17.3, 0.05), v(0.62, 17.7, 0.10)], 0.13, 0.10, 6u64, 2u64); m.dyed("body", "black", move w, |q, n| ink(0xFF6A1A, 0.8 * ramp(17.35, 17.7, q.y)))
     // node flame: its foot is at (.0035, .169, 0)
-    m.dyed("flame", "flame", fire(5.1, 1.12, v(0.38, 16.9, 0.06)), fire_dye(16.9, 5.1)); m
+    m.dyed("flame", "flame", fire(5.1, 1.12, v(0.38, 16.9, 0.06)), |q, n| fire_ink(q, 16.9, 5.1)); m
 }
 
 // ---- teacup and saucer
 priv fn cup(a: f32, y: f32, off: f32) -> bloodshot.V3 { let t = (y - 1.55) / 5.75; let r = rr([2.35, 3.25, 3.72, 3.92, 4.06, 4.34], t) + off; let k = r * (1.0 + 0.020 * cs(a * 10.0) * ramp(0.05, 0.9, t)); v(-0.55 + sn(a) * k, y + 0.05 * cs(a * 10.0) * ramp(0.7, 1.0, t), cs(a) * k) }
 priv fn dish(a: f32, r: f32) -> bloodshot.V3 { let k = 1.0 + 0.014 * cs(a * 10.0) * ramp(3.6, 6.5, r); v(sn(a) * r * k, 0.42 + 1.05 * std.f32.pow(mx(0.0, (r - 2.6) / 3.9), 1.35) + 0.05 * cs(a * 10.0) * ramp(4.5, 6.5, r), cs(a) * r * k) }
 priv fn china(q: bloodshot.V3) -> u32 { ink(0xC2A878, 0.34 * ramp(0.1, 0.9, fuzz(q, 0.9))) }
+priv fn ring(i: f32) -> f32 { ((i * 60.0 + 0.5).to_u64() % 60).to_f32() * 6.28318 / 60.0 }
+priv fn on_cup(x: f32, y: f32) -> bloodshot.V3 { cup(x / 3.87, y, 0.0) }
+priv fn on_dish(x: f32, y: f32) -> bloodshot.V3 { dish(x / 4.7, 4.7 - y) }
 pub fn teacup() -> Model {
-    let m = Model { name: "teacup" }; let n = 60u64; let ring = |i: f32| { ((i * 60.0 + 0.5).to_u64() % 60).to_f32() * 6.28318 / 60.0 }
+    let m = Model { name: "teacup" }; let n = 60u64
     let s = mesh(); let rs = [0.0f32, 2.3, 2.75, 3.6, 4.6, 5.6, 6.35, 6.5]; put(mut s, sheet(n, 7u64, false, 50.0, |u, w| { let r = rs[7 - (w * 7.0 + 0.5).to_u64()]; dish(ring(u), r) }), at(0.0, 0.0, 0.0)); put(mut s, sheet(n, 6u64, false, 50.0, |u, w| { let i = (w * 6.0 + 0.5).to_u64(); let a = ring(u); if i == 6 { return dish(a, 6.5) }; let r = [2.35f32, 2.55, 2.75, 3.1, 5.0, 6.45][i]; if i == 0 { v(sn(a) * r, 0.0, cs(a) * r) } else if i == 1 { v(sn(a) * r, 0.0, cs(a) * r) } else if i == 2 { v(sn(a) * r, 0.24, cs(a) * r) } else { dish(a, r).sub(v(0.0, 0.26, 0.0)) } }), at(0.0, 0.0, 0.0)); m.dyed("body", "porcelain", move s, |q, k| { let r = v(q.x, 0.0, q.z).length(); if r < 3.3 && k.y > 0.0 { ink(0x9A6A34, 0.28) } else { china(q) } })
     let c = mesh(); put(mut c, lathe([p(1.75, 0.55), p(2.0, 0.50), p(2.2, 0.55), p(2.12, 1.1), p(2.35, 1.55)], 40u32), at(-0.55, 0.0, 0.0)); put(mut c, sheet(n, 11u64, false, 60.0, |u, w| cup(ring(u), 1.55 + 5.75 * w, 0.0)), at(0.0, 0.0, 0.0)); put(mut c, sheet(n, 2u64, false, 60.0, |u, w| { let a = ring(u); if w < 0.3 { cup(a, 7.3, 0.0) } else if w < 0.7 { cup(a, 7.3, -0.11).add(v(0.0, 0.09, 0.0)) } else { cup(a, 7.3, -0.24) } }), at(0.0, 0.0, 0.0)); put(mut c, sheet(n, 3u64, false, 60.0, |u, w| cup(ring(u), 7.3 - 2.0 * w, -0.24)), at(0.0, 0.0, 0.0))
     let h: Vec<bloodshot.Sweep3D> = []; for (x, y, r) in [(3.05f32, 6.25f32, 0.36f32), (3.9, 6.62, 0.33), (5.1, 6.55, 0.30), (5.95, 5.75, 0.29), (5.95, 4.6, 0.29), (5.2, 3.65, 0.30), (4.0, 3.15, 0.33), (2.9, 3.05, 0.40)] { h.push(bloodshot.section3d(v(x, y, 0.0), r * 1.25, r * 0.8)) }; c.sweep(h.view_of(), v(0.0, 0.0, 1.0), 9u64, 3u64); blob(mut c, v(5.35, 7.0, 0.0), v(0.50, 0.24, 0.30), 1u32)
@@ -44,13 +48,13 @@ pub fn teacup() -> Model {
     // the painting: blue lines, small blue flowers
     let b = mesh(); let gd = mesh(); let pe = mesh(); let mi = mesh(); let gr = mesh()
     for (y0, y1) in [(6.62f32, 7.02f32), (6.40, 6.48), (1.75, 1.95)] { put(mut b, sheet(n, 1u64, false, 80.0, |u, w| cup(ring(u), y0 + (y1 - y0) * w, 0.014)), at(0.0, 0.0, 0.0)) }; for (r0, r1) in [(6.28f32, 5.86f32), (5.62, 5.54)] { put(mut b, sheet(n, 1u64, false, 80.0, |u, w| dish(ring(u), r0 + (r1 - r0) * w).add(v(0.0, 0.016, 0.0))), at(0.0, 0.0, 0.0)) }; put(mut gd, sheet(n, 2u64, false, 80.0, |u, w| if w < 0.3 { cup(ring(u), 7.16, 0.018) } else if w < 0.7 { cup(ring(u), 7.31, 0.012) } else { cup(ring(u), 7.31, -0.11).add(v(0.0, 0.10, 0.0)) }), at(0.0, 0.0, 0.0))
-    for i in 0..6 { sprig(mut pe, mut mi, mut gr, i.to_f32() * 4.05 + 0.6, 4.55 + 0.25 * (i % 2).to_f32(), 0.62, 90.0 + 20.0 * i.to_f32()) }; let f = |x: f32, y: f32| cup(x / 3.87, y, 0.0); let pe2 = mesh(); let mi2 = mesh(); let gr2 = mesh(); for i in 0..5 { sprig(mut pe2, mut mi2, mut gr2, (i.to_f32() + 0.3) * 5.9, 0.0, 0.40, 40.0 * i.to_f32()) }; let f2 = |x: f32, y: f32| dish(x / 4.7, 4.7 - y)
-    let blue = mesh(); put(mut blue, press(pe, 1.0, f), at(0.0, 0.0, 0.0)); put(mut blue, press(pe2, 1.0, f2), at(0.0, 0.0, 0.0)); let yel = mesh(); put(mut yel, press(mi, 1.0, f), at(0.0, 0.0, 0.0)); put(mut yel, press(mi2, 1.0, f2), at(0.0, 0.0, 0.0)); let grn = mesh(); put(mut grn, press(gr, 1.0, f), at(0.0, 0.0, 0.0)); put(mut grn, press(gr2, 1.0, f2), at(0.0, 0.0, 0.0))
+    for i in 0..6 { sprig(mut pe, mut mi, mut gr, i.to_f32() * 4.05 + 0.6, 4.55 + 0.25 * (i % 2).to_f32(), 0.62, 90.0 + 20.0 * i.to_f32()) }; let pe2 = mesh(); let mi2 = mesh(); let gr2 = mesh(); for i in 0..5 { sprig(mut pe2, mut mi2, mut gr2, (i.to_f32() + 0.3) * 5.9, 0.0, 0.40, 40.0 * i.to_f32()) }
+    let blue = mesh(); put(mut blue, press(pe, 1.0, on_cup), at(0.0, 0.0, 0.0)); put(mut blue, press(pe2, 1.0, on_dish), at(0.0, 0.0, 0.0)); let yel = mesh(); put(mut yel, press(mi, 1.0, on_cup), at(0.0, 0.0, 0.0)); put(mut yel, press(mi2, 1.0, on_dish), at(0.0, 0.0, 0.0)); let grn = mesh(); put(mut grn, press(gr, 1.0, on_cup), at(0.0, 0.0, 0.0)); put(mut grn, press(gr2, 1.0, on_dish), at(0.0, 0.0, 0.0))
     m.dyed("body", "porcelain", move b, |q, k| ink(0x2F568C, 0.80 + 0.12 * fuzz(q, 1.4))); m.dyed("body", "gold", move gd, |q, k| ink(0xF2EBDD, 0.8 * ramp(0.25, 0.6, fuzz(q, 1.1)))); m.dyed("body", "porcelain", move blue, |q, k| ink(0x3C68A8, 0.85 + 0.15 * fuzz(q, 3.0))); m.dyed("body", "porcelain", move yel, |q, k| ink(0xE0A030, 0.95)); m.dyed("body", "porcelain", move grn, |q, k| ink(0x55753A, 0.85)); m
 }
 
 // ---- teapot
-const POT: [f32; 8] = [5.3, 7.7, 8.9, 9.3, 9.0, 7.9, 6.2, 4.3]
+priv const POT: [f32; 8] = [5.3, 7.7, 8.9, 9.3, 9.0, 7.9, 6.2, 4.3]
 priv fn potp(a: f32, y: f32) -> bloodshot.V3 { let r = rr(POT, (y - 1.0) / 11.8); v(sn(a) * r, y, cs(a) * r) }
 priv fn sea(q: bloodshot.V3) -> u32 { let f = fuzz(q, 0.45) + 0.4 * fuzz(q, 1.6); let up = ramp(2.0, 13.0, q.y); if f > 0.35 { ink(0x7FB0A8, 0.45 * f) } else { ink(0x1E4A5C, 0.62 - 0.38 * up - 0.2 * f) } }
 pub fn teapot() -> Model {
@@ -66,8 +70,9 @@ pub fn teapot() -> Model {
 }
 
 // ---- the frying pan: the bowl to the model's right (-X), the handle along +X
+priv fn beat(q: bloodshot.V3) -> bloodshot.V3 { let r = v(q.x, 0.0, q.z).length(); let k = 0.10 * fuzz(q, 1.9) * ramp(0.5, 2.0, q.y) * ramp(4.9, 4.2, q.y); let e = if r > 0.1 { 1.0 + k / r } else { 1.0 }; v(q.x * e - 11.4, q.y + 0.07 * sn(std.f32.atan2(q.x, q.z) * 2.0 + 0.6) * ramp(1.0, 5.0, q.y), q.z * e) }
 pub fn pan() -> Model {
-    let m = Model { name: "pan" }; let o = v(-11.4, 0.0, 0.0); let beat = |q: bloodshot.V3| { let r = v(q.x, 0.0, q.z).length(); let k = 0.10 * fuzz(q, 1.9) * ramp(0.5, 2.0, q.y) * ramp(4.9, 4.2, q.y); let e = if r > 0.1 { 1.0 + k / r } else { 1.0 }; v(o.x + q.x * e, q.y + 0.07 * sn(std.f32.atan2(q.x, q.z) * 2.0 + 0.6) * ramp(1.0, 5.0, q.y), q.z * e) }
+    let m = Model { name: "pan" }; let o = v(-11.4, 0.0, 0.0)
     m.dyed("body", "copper", bend(lathe([p(0.0, 0.05), p(6.0, 0.03), p(9.9, 0.0), p(10.7, 0.16), p(11.35, 0.65), p(11.9, 1.5), p(12.35, 2.5), p(12.75, 3.5), p(13.1, 4.5), p(13.35, 4.85), p(13.62, 4.95), p(13.72, 5.15), p(13.55, 5.34), p(13.2, 5.30), p(12.95, 5.05)], 52u32), 42.0, beat), |q, n| { let f = fuzz(q, 0.75) + 0.5 * fuzz(q, 2.2); let s = ramp(3.6, 0.6, q.y + 1.3 * f); if s > 0.05 { ink(0x17120F, 0.94 * s) } else if q.y > 4.7 { ink(0xFFC49A, 0.35) } else { ink(if f > 0.1 { 0x7A3A22 } else { 0xF0A878 }, 0.35 * ab(f)) } })
     m.dyed("body", "tin", bend(lathe([p(13.0, 5.1), p(12.72, 4.4), p(12.3, 3.3), p(11.8, 2.2), p(11.2, 1.2), p(10.4, 0.62), p(9.4, 0.42), p(6.5, 0.36), p(3.2, 0.34), p(0.0, 0.34)], 52u32), 50.0, beat), |q, n| { let w = v(q.x - o.x + 1.2, 0.0, q.z - 0.8).length(); let f = fuzz(q, 0.6) + 0.5 * fuzz(q, 1.7); if w < 6.5 && f > 0.0 { ink(0xC87848, 0.75 * mn(1.0, f * 1.6)) } else if q.y < 0.7 { ink(0x5A4632, 0.40 + 0.25 * f) } else { ink(0x6A5A48, 0.30 + 0.25 * f) } })
     // forged handle: a spade held by three rivets, a long waist, an eye to hang it by

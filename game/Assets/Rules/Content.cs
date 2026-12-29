@@ -68,17 +68,17 @@ namespace Bttb.Rules
             I(5, "abbey", "Abbey", 52, G); I(5, "crag", "Crag", 60, G); I(5, "grove", "A piece of forest", 62, C); I(5, "fieldroll", "A field, rolled up", 72, T); I(5, "viaduct", "Viaduct", 84, G); I(5, "cloud", "Cloud", 90, C); I(5, "hill", "Hill", 95, C); I(5, "snowcap", "The top of a mountain", 120, T); I(5, "lakemoon", "The moon off the lake", 42, G); I(5, "stonering", "Ring of stones", 26, G);
 
             // Skins: one of two at each shedding.
-            Skins.Add(new SkinDef { Id = "first", Name = "First skin", Shed = 0, Rule = "The one you came in.", Back = 0x3F7F5A, Belly = 0xE2C48A, Membrane = 0xD9673A, Horn = 0xE4D3AE });
-            Skins.Add(new SkinDef { Id = "moss", Name = "Mossback", Shed = 1, Rule = "Little things come to you by themselves as you pass.", Back = 0x6C8A3A, Belly = 0xEBD9A0, Membrane = 0xE09A3C, Horn = 0xD8C8A0 });
-            Skins.Add(new SkinDef { Id = "ember", Name = "Emberskin", Shed = 1, Rule = "Your claws are hot. Everything you grab is cooked on the way home.", Back = 0xA83E26, Belly = 0xF2C06A, Membrane = 0xFF7A2A, Horn = 0x4A342C });
-            Skins.Add(new SkinDef { Id = "feather", Name = "Featherskin", Shed = 2, Rule = "Nothing you carry slows you down, and one more fits.", Back = 0x3E6E96, Belly = 0xF2E6D0, Membrane = 0x7FB6D8, Horn = 0xF0E2C4 });
-            Skins.Add(new SkinDef { Id = "iron", Name = "Ironskin", Shed = 2, Rule = "Dive through big things and they break into pieces you can carry.", Back = 0x5A5E66, Belly = 0xC9B48A, Membrane = 0xB0603A, Horn = 0xD8A84A });
-            Skins.Add(new SkinDef { Id = "moon", Name = "Moonskin", Shed = 3, Rule = "Every thing you steal leaves an echo you can steal again.", Back = 0x6E6AA0, Belly = 0xE8E4F4, Membrane = 0xB8A8F0, Horn = 0xF4F0E0 });
-            Skins.Add(new SkinDef { Id = "storm", Name = "Stormskin", Shed = 3, Rule = "Your big flap grabs everything around you at once.", Back = 0x2A3E5E, Belly = 0xF0D070, Membrane = 0x4FA0C8, Horn = 0xF2E8C8 });
+            Skins.Add(new SkinDef { Id = "first", Name = "First skin", Shed = 0, Rule = "The one you came in.", Line = "It came with you. It has been very patient.", Back = 0x3F7F5A, Belly = 0xE2C48A, Membrane = 0xD9673A, Horn = 0xE4D3AE });
+            Skins.Add(new SkinDef { Id = "moss", Name = "Mossback", Shed = 1, Rule = "Little things come to you by themselves as you pass.", Line = "Things grow on you. Some of them have introduced themselves.", Back = 0x6C8A3A, Belly = 0xEBD9A0, Membrane = 0xE09A3C, Horn = 0xD8C8A0 });
+            Skins.Add(new SkinDef { Id = "ember", Name = "Emberskin", Shed = 1, Rule = "Your claws are hot. Everything you grab is cooked on the way home.", Line = "You are not allowed near the haystacks, so you go at night.", Back = 0xA83E26, Belly = 0xF2C06A, Membrane = 0xFF7A2A, Horn = 0x4A342C });
+            Skins.Add(new SkinDef { Id = "feather", Name = "Featherskin", Shed = 2, Rule = "Nothing you carry slows you down, and one more fits.", Line = "You are not sure you are still a dragon, but you are certainly not cold.", Back = 0x3E6E96, Belly = 0xF2E6D0, Membrane = 0x7FB6D8, Horn = 0xF0E2C4 });
+            Skins.Add(new SkinDef { Id = "iron", Name = "Ironskin", Shed = 2, Rule = "Dive through big things and they break into pieces you can carry.", Line = "It creaks when you sit down. So does whatever you sit on.", Back = 0x5A5E66, Belly = 0xC9B48A, Membrane = 0xB0603A, Horn = 0xD8A84A });
+            Skins.Add(new SkinDef { Id = "moon", Name = "Moonskin", Shed = 3, Rule = "Every thing you steal leaves an echo you can steal again.", Line = "If you hold a wing up to the light, you can see last night through it.", Back = 0x6E6AA0, Belly = 0xE8E4F4, Membrane = 0xB8A8F0, Horn = 0xF4F0E0 });
+            Skins.Add(new SkinDef { Id = "storm", Name = "Stormskin", Shed = 3, Rule = "Your big flap grabs everything around you at once.", Line = "All the sheep nearby have become slightly rounder.", Back = 0x2A3E5E, Belly = 0xF0D070, Membrane = 0x4FA0C8, Horn = 0xF2E8C8 });
 
             More(); foreach (var k in Items) if (k.Worth == 0) k.Worth = System.Math.Pow(k.H / .2, 1.7);
         }
-        /// <summary>Upgrades, lines of text and anything that is tuned: Content.Upgrades.cs.</summary>
+        /// <summary>Upgrades and their prices: Content.Upgrades.cs. Lines of text, shelves and finds: Content.Words.cs.</summary>
         static partial void More();
     }
 }

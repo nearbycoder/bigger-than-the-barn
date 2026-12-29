@@ -61,12 +61,12 @@ pub fn verdigris(q: bloodshot.V3, n: bloodshot.V3) -> u32 { let s = ramp(-0.2, 0
 /// A spoked cart wheel, axle along X. The wood and the iron go on their own piles.
 pub fn wheel(mut wood: Pile, mut iron: Pile, c: bloodshot.V3, r: f32, w: f32, spokes: u64, rgb: u32, seg: u32, a0: f32) {
     let x = up_to(c, v(1.0, 0.0, 0.0)); let h = w * 0.5; let t = r * 0.11 + 0.015
-    let f = |q: bloodshot.V3, n: bloodshot.V3| { let e = painted(rgb, 3u64, q, n); over(e, ink(0x4A3826, 0.60 * ramp(0.35, 0.0, q.y))) }
-    wood.lay(lathe([p(r - t, -h * 0.8), p(r - 0.012, -h), p(r - 0.012, h), p(r - t, h * 0.8), p(r - t, -h * 0.8)], seg), x, f)
-    iron.lay(lathe([p(r - 0.014, -h * 1.06), p(r, -h * 1.06), p(r, h * 1.06), p(r - 0.014, h * 1.06)], seg), x, irony)
-    for i in 0..spokes { let a = a0 + i.to_f32() * 6.28318 / spokes.to_f32(); let d = v(0.0, cs(a), sn(a)); let s = mesh(); s.push_tube(c.add(d.mul(r * 0.10)), c.add(d.mul(r - t * 0.8)), bloodshot.TubeOptions { r0: w * 0.30, r1: w * 0.20, segments: 6, cap: false }); wood.lay(s, here(), f) }
-    let g = r * 0.15; wood.lay(lathe([p(g * 0.62, -h * 2.0), p(g * 0.80, -h * 1.9), p(g, -h * 0.9), p(g * 1.12, 0.0), p(g, h * 0.9), p(g * 0.80, h * 1.9), p(g * 0.62, h * 2.0)], 12u32), x, f)
-    for s in [-1.0f32, 1.0f32] { iron.lay(lathe([p(0.0, h * 2.5), p(g * 0.36, h * 2.45), p(g * 0.46, h * 1.98), p(g * 0.84, h * 1.90), p(g * 0.88, h * 1.62)], 10u32), up_to(c, v(s, 0.0, 0.0)), irony) }
+    
+    wood.lay(lathe([p(r - t, -h * 0.8), p(r - 0.012, -h), p(r - 0.012, h), p(r - t, h * 0.8), p(r - t, -h * 0.8)], seg), x, |q_, n_| wheel_f(q_, n_, rgb))
+    iron.lay(lathe([p(r - 0.014, -h * 1.06), p(r, -h * 1.06), p(r, h * 1.06), p(r - 0.014, h * 1.06)], seg), x, |q_, n_| irony(q_, n_))
+    for i in 0..spokes { let a = a0 + i.to_f32() * 6.28318 / spokes.to_f32(); let d = v(0.0, cs(a), sn(a)); let s = mesh(); s.push_tube(c.add(d.mul(r * 0.10)), c.add(d.mul(r - t * 0.8)), bloodshot.TubeOptions { r0: w * 0.30, r1: w * 0.20, segments: 6, cap: false }); wood.lay(s, here(), |q_, n_| wheel_f(q_, n_, rgb)) }
+    let g = r * 0.15; wood.lay(lathe([p(g * 0.62, -h * 2.0), p(g * 0.80, -h * 1.9), p(g, -h * 0.9), p(g * 1.12, 0.0), p(g, h * 0.9), p(g * 0.80, h * 1.9), p(g * 0.62, h * 2.0)], 12u32), x, |q_, n_| wheel_f(q_, n_, rgb))
+    for s in [-1.0f32, 1.0f32] { iron.lay(lathe([p(0.0, h * 2.5), p(g * 0.36, h * 2.45), p(g * 0.46, h * 1.98), p(g * 0.84, h * 1.90), p(g * 0.88, h * 1.62)], 10u32), up_to(c, v(s, 0.0, 0.0)), |q_, n_| irony(q_, n_)) }
 }
 /// Lettering wrapped round a cylinder of this radius, facing +Z, at this height.
 pub fn round_text(words: str, h: f32, deep: f32, y: f32, r: (f32) -> f32) -> bloodshot.Mesh3D { let d = dice(text(words, h, deep, 0.0), 0.14); for i in 0..d.positions.len() { let q = d.positions[i]; let k = r(y + q.y); let a = q.x / k; let e = d.normals[i]; d.positions[i] = v(sn(a) * (k + q.z), y + q.y, cs(a) * (k + q.z)); d.normals[i] = v(cs(a) * e.x + sn(a) * e.z, e.y, cs(a) * e.z - sn(a) * e.x) }; d }
@@ -81,3 +81,6 @@ pub fn posy(mut petals: Pile, mut eyes: Pile, c: bloodshot.V3, n: bloodshot.V3, 
 pub fn sprig(mut leaves: Pile, c: bloodshot.V3, r: f32, n: u64, l: f32, s: u64) {
     for i in 0..n { let d = ball(i, n).add(wild(s + i).mul(0.35)).unit(); let b = c.add(d.mul(r * 0.4)); let g = v(0.0, 1.0, 0.0); let ac = d.cross(g.add(v(0.1, 0.0, 0.05))).unit(); let u = mesh(); let w = mesh(); let k = l * (0.7 + 0.6 * rnd(s + i * 3)); leaf(mut u, mut w, b, d, ac, d.add(v(0.0, 0.5, 0.0)).unit(), k, k * 0.55, 0.15); put(mut u, w, here()); let e = rnd(s + i * 5); leaves.lay(u, here(), |q, m| if e > 0.6 { ink(0xA8B850, 0.45) } else { ink(0x2A4420, 0.55 * e) }) }
 }
+
+// ------------------------------------------------------------------ small sums the shapes above share
+priv fn wheel_f(q: bloodshot.V3, n: bloodshot.V3, rgb: u32) -> u32 { { let e = painted(rgb, 3u64, q, n); over(e, ink(0x4A3826, 0.60 * ramp(0.35, 0.0, q.y))) } }

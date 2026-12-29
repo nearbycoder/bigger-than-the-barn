@@ -15,6 +15,7 @@ priv fn sp(t: f32, u: f32, under: bool) -> bloodshot.V3 {
     if under { return v(u * w * 0.985, y - 0.13 - hand * (0.36 - 0.14 * end) * (1.0 - u * u), z) }
     let bead = ramp(0.70, 0.78, ab(u)) * ramp(1.0, 0.93, ab(u)); let dome = (0.13 - 0.10 * end) * hand * (1.0 - u * u); v(u * w, y + dome + bead * 0.085 * hand * ramp(0.42, 0.52, t), z)
 }
+priv fn barn_at(x: f32, y: f32) -> bloodshot.V3 { let t = (10.0 + 7.15 + y) / 20.0; sp(t, x / sp_wide(t), false) }
 pub fn spoon() -> Model {
     let m = Model { name: "spoon" }; let ts: Vec<f32> = []; for i in 0..15 { ts.push(0.29 * (1.0 - cs(i.to_f32() / 14.0 * 1.72)) / 1.1487) }; for i in 1..18 { ts.push(0.29 + (0.735 - 0.29) * i.to_f32() / 17.0) }; for i in 1..9 { ts.push(0.735 + 0.190 * i.to_f32() / 8.0) }; for i in 1..9 { ts.push(0.925 + 0.075 * sn(i.to_f32() / 8.0 * 1.5708)) }
     let us = [-1.0f32, -0.93, -0.85, -0.78, -0.70, -0.45, -0.15, 0.15, 0.45, 0.70, 0.78, 0.85, 0.93, 1.0]; let ub = [1.0f32, 0.8, 0.45, 0.0, -0.45, -0.8, -1.0]; let nr = 20u64; let ns = ts.len() - 1
@@ -36,20 +37,20 @@ pub fn spoon() -> Model {
     lines.push([pt(0.0, -0.95), pt(0.05, -1.5), pt(-0.02, -2.2), pt(0.0, -3.1), pt(0.0, -4.0)].to_vec()); for i in 0..9 { let y = -1.05 - i.to_f32() * 0.32; let l = 0.42 - 0.030 * i.to_f32(); for s in [-1.0f32, 1.0f32] { lines.push([pt(0.0, y - 0.20), pt(s * l * 0.6, y - 0.05), pt(s * l, y + 0.16)].to_vec()) } }
     let bright = mesh(); for l in lines { ink2(mut cutd, l.view_of(), w, 0.012); let o: Vec<bloodshot.Point2> = []; for q in l { o.push(pt(q.x + 0.030, q.y - 0.038)) }; ink2(mut bright, o.view_of(), w * 0.8, 0.007) }
     fill2(mut cutd, [pt(-0.14, 0.26), pt(0.14, 0.26), pt(0.14, 0.52), pt(0.0, 0.62), pt(-0.14, 0.52)], 0.013); fill2(mut cutd, [pt(-0.20, 1.24), pt(-0.06, 1.18), pt(0.12, 1.20), pt(0.20, 1.36), pt(0.10, 1.32), pt(0.02, 1.28), pt(-0.06, 1.38), pt(-0.14, 1.36)], 0.013)
-    let f = |x: f32, y: f32| { let t = (10.0 + 7.15 + y) / 20.0; sp(t, x / sp_wide(t), false) }
-    m.dyed("body", "black", press(cutd, 0.25, f), |q, n| ink(0x34281C, 0.75)); m.dyed("body", "silver", press(bright, 0.25, f), |q, n| ink(0xFFFFFF, 0.7)); m
+    m.dyed("body", "black", press(cutd, 0.25, barn_at), |q, n| ink(0x34281C, 0.75)); m.dyed("body", "silver", press(bright, 0.25, barn_at), |q, n| ink(0xFFFFFF, 0.7)); m
 }
 
 priv fn th(t: f32) -> (f32, f32) { let y = 6.75 * (1.0 - std.f32.pow(1.0 - t, 1.55)); let r = if t < 0.62 { rr([3.05, 2.88, 2.74, 2.58, 2.36], t / 0.62) } else { let k = (t - 0.62) / 0.38; 2.36 * sq(1.0 - std.f32.pow(k, 2.6)) * 1.0 }; (r, 1.75 + y * 0.76) }
+priv fn thim_at(x: f32, y: f32) -> bloodshot.V3 { let a = x / 3.15; v(sn(a) * 3.14, y, cs(a) * 3.14) }
 pub fn thimble() -> Model {
     let m = Model { name: "thimble" }; let nu = 44u64; let nv = 17u64
     let s = sheet(nu, nv, false, 75.0, |a, b| { let i = (a * nu.to_f32() + 0.5).to_u64() % nu; let j = (b * nv.to_f32() + 0.5).to_u64(); let (r, y) = th(b); let deep = if j > 0 && j < nv && (i + (j % 4) / 2 * 1) % 2 == 0 && j % 2 == 1 { 0.17 } else { 0.0 }; let g = i.to_f32() * 6.28318 / nu.to_f32(); let e = r - deep * mn(1.0, r / 1.2); v(sn(g) * e, y - deep * ramp(1.9, 0.4, r), cs(g) * e) })
     m.dyed("body", "silver", dent(s), |q, n| { let r = v(q.x, 0.0, q.z).length(); let (a, y) = th(mx(0.0, mn(1.0, 1.0 - std.f32.pow(mx(0.0, 1.0 - (q.y - 1.75) / 5.13), 0.645)))); let k = ramp(0.03, 0.13, a - r); ink(if k > 0.3 { 0x2E241A } else { 0xFFFDF2 }, if k > 0.3 { 0.75 } else { 0.35 - 0.2 * grime(q) }) })
     let b = lathe([p(2.86, 0.10), p(3.02, 0.42), p(3.28, 0.62), p(3.42, 0.40), p(3.36, 0.10), p(3.10, 0.0), p(2.86, 0.10)], 40u32); m.dyed("body", "gold", dent(b), |q, n| old_gold(q))
     m.dyed("body", "silver", dent(lathe([p(3.20, 0.55), p(3.22, 0.60), p(3.16, 0.74), p(3.12, 1.50), p(3.20, 1.58), p(3.20, 1.72), p(3.05, 1.80)], 40u32)), |q, n| ink(0x4A3A28, 0.25 + 0.45 * grime(q)))
-    m.dyed("body", "iron", lathe([p(2.86, 0.10), p(2.80, 1.0), p(2.5, 3.6), p(1.9, 6.0), p(0.0, 6.5)], 20u32).flipped(), |q, n| ink(0x2A2420, 0.6))
+    m.dyed("body", "iron", inside_out(lathe([p(2.86, 0.10), p(2.80, 1.0), p(2.5, 3.6), p(1.9, 6.0), p(0.0, 6.5)], 20u32)), |q, n| ink(0x2A2420, 0.6))
     let w = mesh(); let g = mesh(); for i in 0..14 { let x = i.to_f32() * 3.15 * 6.28318 / 14.0; ink2(mut w, [pt(x, 0.90), pt(x + 0.30, 1.32), pt(x + 0.70, 1.34), pt(x + 1.0, 1.12), pt(x + 1.05, 0.94)], 0.085, 0.012); dot2(mut w, x + 0.72, 1.02, 0.11, 0.11, 0.0, 6u64, 0.013); dot2(mut g, x + 0.30, 0.98, 0.16, 0.07, 40.0, 6u64, 0.012) }
-    let f = |x: f32, y: f32| { let a = x / 3.15; v(sn(a) * 3.14, y, cs(a) * 3.14) }; m.dyed("body", "black", dent(press(w, 0.6, f)), |q, n| ink(0x34281C, 0.7)); m.dyed("body", "black", dent(press(g, 0.6, f)), |q, n| ink(0x34281C, 0.7)); m
+    m.dyed("body", "black", dent(press(w, 0.6, thim_at)), |q, n| ink(0x34281C, 0.7)); m.dyed("body", "black", dent(press(g, 0.6, thim_at)), |q, n| ink(0x34281C, 0.7)); m
 }
 /// Somebody sat on it once.
 priv fn dent(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, m, at(0.0, 0.0, 0.0)); for i in 0..o.positions.len() { let q = o.positions[i]; let d = q.sub(v(1.7, 2.9, 2.6)).length(); let k = 0.42 * ramp(2.2, 0.0, d); o.positions[i] = v(q.x - 0.55 * k, q.y, q.z - 0.83 * k) }; o }
@@ -62,9 +63,9 @@ priv fn crown2() -> Vec<bloodshot.Point2> { [pt(-0.60, 0.62), pt(0.68, 0.56), pt
 /// The other side: the barn.
 priv fn barn2() -> Vec<bloodshot.Point2> { [pt(-1.0, -0.90), pt(1.0, -0.90), pt(1.0, 0.10), pt(0.74, 0.62), pt(0.0, 1.05), pt(-0.74, 0.62), pt(-1.0, 0.10)].to_vec() }
 priv fn relief(mut m: bloodshot.Mesh3D, fine: bool) {
-    let up = |z: f32| turn(v(1.0, 0.0, 0.0), -90.0, v(0.0, z, 0.0)); let dn = bloodshot.Transform3D { x: v(-1.0, 0.0, 0.0), y: v(0.0, 0.0, -1.0), z: v(0.0, -1.0, 0.0), origin: v(0.0, -0.20, 0.0) }
-    let b = if fine { 0.055 } else { 0.0 }; put(mut m, slab(king2().view_of(), 0.22, b), up(0.20)); put(mut m, slab(crown2().view_of(), 0.26, b), up(0.20)); if !fine { return }
-    let e = mesh(); blob(mut e, v(-0.36, 0.14, 0.09), v(0.13, 0.08, 0.06), 1u32); blob(mut e, v(0.22, 0.02, 0.09), v(0.12, 0.20, 0.06), 1u32); for i in 0..3 { let y = -0.30 - i.to_f32() * 0.20; pipe(mut e, [v(-0.36 + 0.06 * i.to_f32(), y - 0.12, 0.10), v(0.0, y + 0.04, 0.12), v(0.42, y - 0.02, 0.10)], 0.07, 0.05, 5u64, 2u64) }; put(mut m, e, up(0.20))
+    let up = turn(v(1.0, 0.0, 0.0), -90.0, v(0.0, 0.20, 0.0)); let dn = bloodshot.Transform3D { x: v(-1.0, 0.0, 0.0), y: v(0.0, 0.0, -1.0), z: v(0.0, -1.0, 0.0), origin: v(0.0, -0.20, 0.0) }
+    let b = if fine { 0.055 } else { 0.0 }; put(mut m, slab(king2().view_of(), 0.22, b), up); put(mut m, slab(crown2().view_of(), 0.26, b), up); if !fine { return }
+    let e = mesh(); blob(mut e, v(-0.36, 0.14, 0.09), v(0.13, 0.08, 0.06), 1u32); blob(mut e, v(0.22, 0.02, 0.09), v(0.12, 0.20, 0.06), 1u32); for i in 0..3 { let y = -0.30 - i.to_f32() * 0.20; pipe(mut e, [v(-0.36 + 0.06 * i.to_f32(), y - 0.12, 0.10), v(0.0, y + 0.04, 0.12), v(0.42, y - 0.02, 0.10)], 0.07, 0.05, 5u64, 2u64) }; put(mut m, e, up)
     put(mut m, slab(barn2().view_of(), 0.18, b), dn); let d = mesh(); put(mut d, slab([pt(-0.36, -0.90), pt(0.36, -0.90), pt(0.36, 0.05), pt(-0.36, 0.05)], 0.26, 0.04), at(0.0, 0.0, 0.0)); put(mut d, slab([pt(-0.18, 0.28), pt(0.18, 0.28), pt(0.18, 0.62), pt(-0.18, 0.62)], 0.26, 0.04), at(0.0, 0.0, 0.0)); put(mut m, d, dn)
     for i in 0..26 { let a = i.to_f32() * 6.28318 / 26.0; for s in [1.0f32, -1.0f32] { blob(mut m, v(sn(a) * 1.80, 0.20 * s, cs(a) * 1.80), v(0.105, 0.07, 0.105), 0u32) } }
 }
@@ -88,33 +89,35 @@ pub fn coins() -> Model {
 pub fn gemstone(mut stone: bloodshot.Mesh3D, mut set: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32, tall: f32) { // a cut stone in a claw ring
     let x = facing(n, 0.0, c); put(mut set, bloodshot.mesh_torus(r * 1.04, r * 0.22, 12u64, 5u64), x); put(mut stone, lathe([p(r, 0.0), p(r * 0.92, r * 0.30 * tall), p(r * 0.52, r * 0.62 * tall), p(0.0, r * 0.62 * tall)], 8u32), x)
 }
+priv const BOWL: [f32; 8] = [1.5, 3.3, 4.25, 4.55, 4.5, 4.5, 4.75, 5.05]
+priv fn lobe(q: bloodshot.V3) -> bloodshot.V3 { let a = std.f32.atan2(q.x, q.z); let r = v(q.x, 0.0, q.z).length(); let inr = if q.y > 11.35 && r < rr(BOWL, (q.y - 10.8) / 12.8) - 0.15 { 0.0 } else { 1.0 }; let k = 0.62 * (ab(cs(a * 4.0)) - 0.55) * ramp(10.6, 12.5, q.y) * ramp(17.4, 15.2, q.y) * inr + 0.26 * cs(a * 8.0) * ramp(0.85, 1.3, q.y) * ramp(2.6, 1.7, q.y); let s = if r > 0.01 { (r + k) / r } else { 1.0 }; v(q.x * s + 0.10 * sn(q.y * 0.13), q.y, q.z * s) }
 pub fn goblet() -> Model {
-    let m = Model { name: "goblet" }; let bowl = [1.5f32, 3.3, 4.25, 4.55, 4.5, 4.5, 4.75, 5.05]; let g: Vec<bloodshot.Profile3D> = []
-    for (r, y) in [(0.0f32, 0.0f32), (4.55, 0.0), (4.85, 0.18), (4.85, 0.50), (4.55, 0.72), (4.30, 0.80), (3.6, 1.25), (2.3, 1.80), (1.35, 2.50), (1.0, 3.40), (0.86, 4.6), (0.98, 5.3), (1.42, 5.55), (1.42, 5.85), (1.05, 6.05)] { g.push(p(r, y)) }; g.push(p(1.05, 8.4)); g.push(p(1.42, 8.6)); g.push(p(1.42, 8.9)); g.push(p(0.95, 9.15)); g.push(p(0.90, 9.9)); g.push(p(1.35, 10.4)); wall(mut g, bowl, 10.8, 23.6, 14u64, 0.0); g.push(p(5.16, 23.85)); g.push(p(5.02, 24.0)); g.push(p(4.82, 23.85)); wall_down(mut g, bowl, 11.4, 23.4, 7u64, -0.28); g.push(p(0.0, 11.3))
-    let lobe = |q: bloodshot.V3| { let a = std.f32.atan2(q.x, q.z); let r = v(q.x, 0.0, q.z).length(); let inr = if q.y > 11.35 && r < rr(bowl, (q.y - 10.8) / 12.8) - 0.15 { 0.0 } else { 1.0 }; let k = 0.62 * (ab(cs(a * 4.0)) - 0.55) * ramp(10.6, 12.5, q.y) * ramp(17.4, 15.2, q.y) * inr + 0.26 * cs(a * 8.0) * ramp(0.85, 1.3, q.y) * ramp(2.6, 1.7, q.y); let s = if r > 0.01 { (r + k) / r } else { 1.0 }; v(q.x * s + 0.10 * sn(q.y * 0.13), q.y, q.z * s) }
+    let m = Model { name: "goblet" }; let g: Vec<bloodshot.Profile3D> = []
+    for (r, y) in [(0.0f32, 0.0f32), (4.55, 0.0), (4.85, 0.18), (4.85, 0.50), (4.55, 0.72), (4.30, 0.80), (3.6, 1.25), (2.3, 1.80), (1.35, 2.50), (1.0, 3.40), (0.86, 4.6), (0.98, 5.3), (1.42, 5.55), (1.42, 5.85), (1.05, 6.05)] { g.push(p(r, y)) }; g.push(p(1.05, 8.4)); g.push(p(1.42, 8.6)); g.push(p(1.42, 8.9)); g.push(p(0.95, 9.15)); g.push(p(0.90, 9.9)); g.push(p(1.35, 10.4)); wall(mut g, BOWL, 10.8, 23.6, 14u64, 0.0); g.push(p(5.16, 23.85)); g.push(p(5.02, 24.0)); g.push(p(4.82, 23.85)); wall_down(mut g, BOWL, 11.4, 23.4, 7u64, -0.28); g.push(p(0.0, 11.3))
     m.dyed("body", "gold", bend(lathe(g.view_of(), 48u32), 46.0, lobe), |q, n| { let r = v(q.x, 0.0, q.z).length(); let inside = q.y > 11.0 && n.x * q.x + n.z * q.z < -0.2 * r; let a = std.f32.atan2(q.x, q.z); let low = ramp(0.45, 0.05, ab(cs(a * 4.0))) * ramp(11.0, 13.0, q.y) * ramp(17.6, 16.4, q.y); if inside { ink(0x6A2A14, 0.35 + 0.35 * ramp(20.0, 12.0, q.y)) } else if low > 0.1 { ink(0x5A300E, 0.7 * low) } else { old_gold(q.mul(0.7)) } })
     // the knop: a fat ribbed ball
     let kn: Vec<bloodshot.Profile3D> = []; for i in 0..9 { let a = -1.35 + i.to_f32() * 0.3375; kn.push(p(cs(a) * 1.75, 7.22 + sn(a) * 1.25)) }; m.dyed("body", "gold", bend(lathe(kn.view_of(), 40u32), 60.0, |q| { let a = std.f32.atan2(q.x, q.z); let k = 1.0 + 0.10 * cs(a * 10.0) * ramp(6.0, 6.8, q.y) * ramp(8.4, 7.6, q.y); v(q.x * k, q.y, q.z * k) }), |q, n| { let a = std.f32.atan2(q.x, q.z); ink(0x5A300E, 0.65 * ramp(0.2, -0.8, cs(a * 10.0))) })
     // rope mouldings, and the stones between them
-    let t = mesh(); for y in [17.9f32, 21.2f32] { let r = rr(bowl, (y - 10.8) / 12.8) + 0.10; put(mut t, bloodshot.mesh_torus(r, 0.15, 40u64, 5u64), at(0.10 * sn(y * 0.13), y, 0.0)) }; for i in 0..30 { let a = i.to_f32() * 6.28318 / 30.0; blob(mut t, v(sn(a) * 4.62, 0.66, cs(a) * 4.62), v(0.22, 0.22, 0.22), 0u32) }; let cols = [0xB01824u32, 0x1C4FA8, 0x178048, 0xB01824, 0x1C4FA8, 0x178048, 0xB01824, 0x178048]; let sm = mesh(); let r0 = rr(bowl, (19.55 - 10.8) / 12.8) + 0.04
+    let t = mesh(); for y in [17.9f32, 21.2f32] { let r = rr(BOWL, (y - 10.8) / 12.8) + 0.10; put(mut t, bloodshot.mesh_torus(r, 0.15, 40u64, 5u64), at(0.10 * sn(y * 0.13), y, 0.0)) }; for i in 0..30 { let a = i.to_f32() * 6.28318 / 30.0; blob(mut t, v(sn(a) * 4.62, 0.66, cs(a) * 4.62), v(0.22, 0.22, 0.22), 0u32) }; let cols = [0xB01824u32, 0x1C4FA8, 0x178048, 0xB01824, 0x1C4FA8, 0x178048, 0xB01824, 0x178048]; let sm = mesh(); let r0 = rr(BOWL, (19.55 - 10.8) / 12.8) + 0.04
     for i in 0..8 { let a = i.to_f32() * 6.28318 / 8.0; let n = v(sn(a), 0.0, cs(a)); let big = i % 2 == 0; let st = mesh(); gemstone(mut st, mut t, v(n.x * r0 + 0.05, 19.55, n.z * r0), n, if big { 0.88 } else { 0.55 }, 0.85); let q = cols[i]; m.dyed("body", "glaze", move st, |w, nn| ink(q, 1.0)); for (dx, dy) in [(0.32f32, 0.75f32), (0.32, -0.75), (0.46, 0.0)] { let b = a + dx * 0.80; if big { blob(mut sm, v(sn(b) * r0 + 0.05, 19.55 + dy * 1.1, cs(b) * r0), v(0.15, 0.15, 0.15), 0u32) } } }
     m.dyed("body", "gold", move t, |q, n| old_gold(q)); m.dyed("body", "porcelain", move sm, |q, n| ink(0xFFF4DC, 0.5)); m
 }
 
 // ---- the crown: sits on y = 0, gem side to the front
 priv fn cr(a: f32, y: f32) -> bloodshot.V3 { let r = 9.1 + 0.018 * y * y + 0.05 * y; let e = 1.0 + 0.012 * sn(a * 2.0 + 0.7); v(sn(a) * r * e, y + 0.18 * sn(a * 3.0), cs(a) * r * e) }
+priv fn crown_at(x: f32, y: f32) -> bloodshot.V3 { cr(x / 9.6, y) }
 pub fn crown() -> Model {
-    let m = Model { name: "crown" }; let g = mesh(); let f = |x: f32, y: f32| cr(x / 9.6, y)
+    let m = Model { name: "crown" }; let g = mesh(); 
     let prof = [(-0.22f32, 1.1f32), (0.0, 1.5), (0.30, 1.7), (0.42, 2.0), (0.30, 2.3), (0.05, 2.45), (0.0, 5.0), (0.24, 5.15), (0.36, 5.4), (0.24, 5.7), (0.0, 5.85), (-0.30, 5.7), (-0.34, 1.1)]
     put(mut g, sheet(56u64, 12u64, false, 40.0, |u, w| { let (o, y) = prof[(w * 12.0 + 0.5).to_u64()]; let a = (u * 56.0 + 0.5).to_u64() % 56; let b = a.to_f32() * 6.28318 / 56.0; let q = cr(b, y); q.add(v(sn(b) * o, 0.0, cs(b) * o)) }), at(0.0, 0.0, 0.0))
     // four lilies, four lesser points, one of them bent by a fall
     let lily = [pt(-0.55, 0.0), pt(0.55, 0.0), pt(0.50, 1.6), pt(1.10, 1.35), pt(1.75, 1.55), pt(2.15, 2.25), pt(1.95, 3.0), pt(1.45, 3.25), pt(1.40, 2.65), pt(1.05, 2.45), pt(0.75, 2.75), pt(1.15, 3.9), pt(0.85, 5.1), pt(0.0, 6.6), pt(-0.85, 5.1), pt(-1.15, 3.9), pt(-0.75, 2.75), pt(-1.05, 2.45), pt(-1.40, 2.65), pt(-1.45, 3.25), pt(-1.95, 3.0), pt(-2.15, 2.25), pt(-1.75, 1.55), pt(-1.10, 1.35), pt(-0.50, 1.6)]
     let spike = [pt(-1.3, 0.0), pt(1.3, 0.0), pt(0.55, 0.9), pt(0.30, 2.2), pt(0.28, 3.1), pt(-0.28, 3.1), pt(-0.30, 2.2), pt(-0.55, 0.9)]; let pearls = mesh(); let red = mesh(); let blue = mesh(); let green = mesh(); let diamond = mesh()
     for i in 0..8 { let x = i.to_f32() * 6.28318 / 8.0 * 9.6; let one = mesh(); let o = mesh(); let bent = i == 1; if i % 2 == 0 { put(mut one, slab(lily, 0.52, 0.13), at(0.0, 5.3, 0.0)); put(mut one, slab([pt(-0.95, 1.55), pt(0.95, 1.55), pt(0.95, 2.05), pt(-0.95, 2.05)], 0.80, 0.12), at(0.0, 5.3, 0.0)) } else { put(mut one, slab(spike, 0.46, 0.12), at(0.0, 5.3, 0.0)) }
-        for j in 0..one.positions.len() { one.positions[j] = one.positions[j].add(v(x, 0.0, -0.05)) }; put(mut o, press(one, 2.4, f), at(0.0, 0.0, 0.0)); let a = x / 9.6; let n = v(sn(a), 0.0, cs(a)); if i % 2 == 0 { gemstone(mut (if i % 4 == 0 { green } else { diamond }), mut o, cr(a, 9.3).add(n.mul(0.26)), n.add(v(0.0, -0.2, 0.0)).unit(), 0.52, 0.8) } else { blob(mut pearls, cr(a, 9.0), v(0.80, 0.80, 0.80), 2u32) }
+        for j in 0..one.positions.len() { one.positions[j] = one.positions[j].add(v(x, 0.0, -0.05)) }; put(mut o, press(one, 2.4, crown_at), at(0.0, 0.0, 0.0)); let a = x / 9.6; let n = v(sn(a), 0.0, cs(a)); if i % 2 == 0 { let st = mesh(); gemstone(mut st, mut o, cr(a, 9.3).add(n.mul(0.26)), n.add(v(0.0, -0.2, 0.0)).unit(), 0.52, 0.8); if i % 4 == 0 { put(mut green, st, at(0.0, 0.0, 0.0)) } else { put(mut diamond, st, at(0.0, 0.0, 0.0)) } } else { blob(mut pearls, cr(a, 9.0), v(0.80, 0.80, 0.80), 2u32) }
         if bent { let w = turn(v(cs(a), 0.0, -sn(a)), 24.0, v(0.0, 0.0, 0.0)); let c = cr(a, 5.6); for j in 0..o.positions.len() { let q = o.positions[j]; if q.y > 5.8 { let d = q.sub(c); let k = ramp(5.8, 7.0, q.y); o.positions[j] = q.add(n.mul(0.42 * k * (q.y - 5.8))).sub(v(0.0, 0.10 * k * (q.y - 5.8), 0.0)) } }; for j in 0..pearls.positions.len() { pearls.positions[j] = pearls.positions[j].add(n.mul(1.38)).sub(v(0.0, 0.30, 0.0)) } }
         put(mut g, o, at(0.0, 0.0, 0.0))
-        let s = cr(a, 3.72).add(n.mul(0.02)); if i % 2 == 0 { gemstone(mut (if i % 4 == 0 { red } else { blue }), mut g, s, n, 1.02, 0.9) } else { gemstone(mut (if i == 1 || i == 5 { blue } else { red }), mut g, s, n, 0.78, 0.9) }
+        let s = cr(a, 3.72).add(n.mul(0.02)); let st = mesh(); gemstone(mut st, mut g, s, n, if i % 2 == 0 { 1.02 } else { 0.78 }, 0.9); if i % 4 == 0 || i == 3 || i == 7 { put(mut red, st, at(0.0, 0.0, 0.0)) } else { put(mut blue, st, at(0.0, 0.0, 0.0)) }
         for dy in [-0.62f32, 0.62f32] { let b = a + 0.3927; blob(mut pearls, cr(b, 3.72 + dy).add(v(sn(b), 0.0, cs(b)).mul(0.05)), v(0.30, 0.30, 0.30), 1u32) } }
     m.dyed("body", "gold", move g, |q, n| { let r = v(q.x, 0.0, q.z).length(); if n.x * q.x + n.z * q.z < -0.3 * r { ink(0x7A4412, 0.45) } else if q.y > 2.4 && q.y < 5.1 { ink(0x6A3A10, 0.28 + 0.35 * grime(q)) } else { old_gold(q.mul(0.8)) } })
     m.dyed("body", "porcelain", move pearls, |q, n| ink(0xFFF2D8, 0.4)); m.dyed("body", "glaze", move red, |q, n| ink(0xB0141E, 1.0)); m.dyed("body", "glaze", move blue, |q, n| ink(0x1B49A6, 1.0)); m.dyed("body", "glaze", move green, |q, n| ink(0x12803F, 1.0)); m.dyed("body", "glaze", move diamond, |q, n| ink(0xE8B030, 1.0))
