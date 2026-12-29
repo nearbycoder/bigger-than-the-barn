@@ -1,0 +1,69 @@
+/// Throws away the faces nobody can ever see: backs of boards against walls, ends of beams inside posts, stones inside stones.
+/// From many places on every face (some only show a narrow strip), a sheaf of lines goes out. If not one of them gets away, no eye gets in.
+namespace bloodshot.FAMILY
+
+struct Woods { lo: Vec<bloodshot.V3> = [], hi: Vec<bloodshot.V3> = [], left: Vec<u32> = [], from: Vec<u32> = [], many: Vec<u32> = [], a: Vec<bloodshot.V3> = [], e1: Vec<bloodshot.V3> = [], e2: Vec<bloodshot.V3> = [], order: Vec<u32> = [] }
+priv fn least_of(a: bloodshot.V3, b: bloodshot.V3) -> bloodshot.V3 { v(mn(a.x, b.x), mn(a.y, b.y), mn(a.z, b.z)) }
+priv fn most_of(a: bloodshot.V3, b: bloodshot.V3) -> bloodshot.V3 { v(mx(a.x, b.x), mx(a.y, b.y), mx(a.z, b.z)) }
+priv fn part_of(q: bloodshot.V3, k: u64) -> f32 { if k == 0 { q.x } else if k == 1 { q.y } else { q.z } }
+priv fn Woods.node(mut w: Woods, from: u64, many: u64) {
+    let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9)
+    for i in from..(from + many) { let t = w.order[i].to_u64(); let p = w.a[t]; let q = p.add(w.e1[t]); let r = p.add(w.e2[t]); lo = least_of(lo, least_of(p, least_of(q, r))); hi = most_of(hi, most_of(p, most_of(q, r))) }
+    w.lo.push(lo); w.hi.push(hi); w.left.push(0u32); w.from.push(from.to_u32()); w.many.push(many.to_u32())
+}
+priv fn Woods.grow(mut w: Woods) {
+    for i in 0..w.a.len() { w.order.push(i.to_u32()) }; w.node(0u64, w.a.len()); let at_ = 0u64
+    while at_ < w.lo.len() {
+        let from = w.from[at_].to_u64(); let many = w.many[at_].to_u64(); if many <= 4 { at_ += 1; continue }
+        let d = w.hi[at_].sub(w.lo[at_]); let k = if d.x > d.y && d.x > d.z { 0u64 } else if d.y > d.z { 1u64 } else { 2u64 }
+        let sum = 0.0f32; for i in from..(from + many) { let t = w.order[i].to_u64(); sum += part_of(w.a[t].add(w.e1[t].add(w.e2[t]).mul(0.333)), k) }; let cut_ = sum / many.to_f32()
+        let j = from; for i in from..(from + many) { let t = w.order[i].to_u64(); if part_of(w.a[t].add(w.e1[t].add(w.e2[t]).mul(0.333)), k) < cut_ { let x = w.order[j]; w.order[j] = w.order[i]; w.order[i] = x; j += 1 } }
+        if j == from || j == from + many { j = from + many / 2 }
+        w.left[at_] = w.lo.len().to_u32(); w.node(from, j - from); w.node(j, from + many - j); at_ += 1
+    }
+}
+/// Does anything stand in the way of this line? Only what turns its painted side to the eye out there does: the game does not draw the far sides of faces.
+priv fn Woods.blocked(w: Woods, o: bloodshot.V3, d: bloodshot.V3) -> bool {
+    let e = 1.0e-7f32; let ix = 1.0 / if std.f32.abs(d.x) < e { e } else { d.x }; let iy = 1.0 / if std.f32.abs(d.y) < e { e } else { d.y }; let iz = 1.0 / if std.f32.abs(d.z) < e { e } else { d.z }
+    let st: Vec<u32> = []; st.push(0u32)
+    while st.len() > 0 {
+        let n = (st.pop() ?? 0u32).to_u64(); let lo = w.lo[n]; let hi = w.hi[n]
+        let x0 = (lo.x - o.x) * ix; let x1 = (hi.x - o.x) * ix; let y0 = (lo.y - o.y) * iy; let y1 = (hi.y - o.y) * iy; let z0 = (lo.z - o.z) * iz; let z1 = (hi.z - o.z) * iz
+        let t0 = mx(mn(x0, x1), mx(mn(y0, y1), mn(z0, z1))); let t1 = mn(mx(x0, x1), mn(mx(y0, y1), mx(z0, z1))); if t1 < mx(t0, 0.0) { continue }
+        if w.left[n] != 0u32 { st.push(w.left[n]); st.push(w.left[n] + 1u32); continue }
+        for i in w.from[n]..(w.from[n] + w.many[n]) {
+            let t = w.order[i.to_u64()].to_u64(); let p = d.cross(w.e2[t]); let det = w.e1[t].dot(p); if det > -1.0e-12 { continue }; let id = 1.0 / det; let s = o.sub(w.a[t]); let u = s.dot(p) * id; if u < 0.0 || u > 1.0 { continue }
+            let q = s.cross(w.e1[t]); let f = d.dot(q) * id; if f < 0.0 || u + f > 1.0 { continue }; if w.e2[t].dot(q) * id > 0.00002 { return true }
+        }
+    }
+    false
+}
+/// moving: nodes that turn or swing. They hide nothing and are kept whole. Glass hides nothing either.
+pub fn Model.shown(m: Model, moving: [str]) -> Model {
+    let w = Woods {}; for q in m.parts { let still = true; for x in moving { if x == q.node { still = false } }; if !still || q.mat == "glass" { continue }; let i = 0u64; while i + 2 < q.mesh.indices.len() { let a = q.mesh.positions[q.mesh.indices[i].to_u64()]; w.a.push(a); w.e1.push(q.mesh.positions[q.mesh.indices[i + 1].to_u64()].sub(a)); w.e2.push(q.mesh.positions[q.mesh.indices[i + 2].to_u64()].sub(a)); i += 3 } }
+    if w.a.len() == 0 { return m.knit() }; w.grow(); let far = w.hi[0].sub(w.lo[0]).length(); let lift = far * 0.00004; let o = Model { name: m.name.clone() }; let lines = 26u64
+    for q in m.parts {
+        let still = true; for x in moving { if x == q.node { still = false } }; let c = mesh(); put(mut c, q.mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for k in q.dye { d.push(k) }
+        if still {
+            let keep: Vec<u32> = []; let i = 0u64
+            while i + 2 < c.indices.len() {
+                let a = c.positions[c.indices[i].to_u64()]; let b = c.positions[c.indices[i + 1].to_u64()]; let g = c.positions[c.indices[i + 2].to_u64()]; let nn = b.sub(a).cross(g.sub(a)); let l = nn.length(); if l < 1.0e-12 { i += 3; continue }; let n = nn.mul(1.0 / l); let s = (if std.f32.abs(n.y) < 0.9 { v(0.0, 1.0, 0.0) } else { v(1.0, 0.0, 0.0) }).cross(n).unit(); let t = n.cross(s); let mid = a.add(b).add(g).mul(0.33333); let seen = false; let wide = mx(b.sub(a).length(), mx(g.sub(b).length(), a.sub(g).length())) > far * 0.03; let spots = if wide { 126u64 } else { 60u64 }
+                for k in 0..spots {
+                    let p = (if k == 0 { mid } else if k == 1 { between_(mid, a, 0.86) } else if k == 2 { between_(mid, b, 0.86) } else if k == 3 { between_(mid, g, 0.86) } else if k == 4 { between_(between_(a, b, 0.5), g, 0.06) } else { spot_(a, b, g, k - 5) }).add(n.mul(lift))
+                    for j in 0..lines { let u = (j.to_f32() + 0.5) / lines.to_f32(); let r = std.f32.sqrt(u); let h = std.f32.sqrt(1.0 - u); let an = j.to_f32() * 2.39996 + k.to_f32() * 1.3 + rnd(i) * 6.28; if !w.blocked(p, n.mul(h + 0.02).add(s.mul(cs(an) * r)).add(t.mul(sn(an) * r)).unit()) { seen = true; break } }
+                    if seen { break }
+                }
+                if seen { for k in 0..3 { keep.push(c.indices[i + k]) } }; i += 3
+            }
+            c.indices = move keep
+        }
+        // corners nobody uses any more go as well
+        let to: Vec<u32> = []; for k in 0..c.positions.len() { to.push(0xFFFFFFFFu32) }; let f = mesh(); let fd: Vec<u32> = []; let dyed = d.len() == c.positions.len()
+        for k in c.indices { let y = k.to_u64(); if to[y] == 0xFFFFFFFFu32 { to[y] = f.positions.len().to_u32(); f.positions.push(c.positions[y]); f.normals.push(c.normals[y]); f.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); if dyed { fd.push(d[y]) } }; f.indices.push(to[y]) }
+        if f.indices.len() > 0 { o.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move f, dye: move fd }) }
+    }
+    o
+}
+/// More places to look from on a big face: along its three rims first (most big faces only show a rim), then all over it.
+priv fn spot_(a: bloodshot.V3, b: bloodshot.V3, g: bloodshot.V3, k: u64) -> bloodshot.V3 { if k < 21 { let t = 0.015 + 0.97 * (k % 7).to_f32() / 6.0; if k < 7 { between_(between_(a, b, t), g, 0.012) } else if k < 14 { between_(between_(b, g, t), a, 0.012) } else { between_(between_(g, a, t), b, 0.012) } } else { let i = (k - 20).to_f32(); let u = i * 0.7548777; let w = i * 0.5698403; u = u - std.f32.floor(u); w = w - std.f32.floor(w); if u + w > 1.0 { u = 1.0 - u; w = 1.0 - w }; a.add(b.sub(a).mul(u)).add(g.sub(a).mul(w)) } }
+priv fn between_(a: bloodshot.V3, b: bloodshot.V3, t: f32) -> bloodshot.V3 { a.add(b.sub(a).mul(t)) }

@@ -85,7 +85,7 @@ pub fn Heap.wisps(mut h: Heap, c: bloodshot.V3, dir: bloodshot.V3, n: u64, l: f3
 }
 /// Walks from a towards the sculpture and gives the place it touches and which way out is.
 pub fn onskin<F: bloodshot.SdfField>(f: F, a: bloodshot.V3, dir: bloodshot.V3) -> (bloodshot.V3, bloodshot.V3) {
-    let t = 0.0f32; for n in 0..80 { let e = f.dist(a.add(dir.mul(t))); if e < 0.0004 { break }; t += e * 0.8; if t > 6.0 { break } }
+    let t = 0.0f32; let near = 9.0f32; let best = 0.0f32; for n in 0..140 { let e = f.dist(a.add(dir.mul(t))); if e < near { near = e; best = t }; if e < 0.0004 { break }; t += mn(e * 0.6, 0.08); if t > 3.0 { break } }; t = best
     let q = a.add(dir.mul(t)); let h = 0.003; (q, v(f.dist(v(q.x + h, q.y, q.z)) - f.dist(v(q.x - h, q.y, q.z)), f.dist(v(q.x, q.y + h, q.z)) - f.dist(v(q.x, q.y - h, q.z)), f.dist(v(q.x, q.y, q.z + h)) - f.dist(v(q.x, q.y, q.z - h))).unit())
 }
 /// The round end of a cask: boards cut to a circle, facing up at height y.
