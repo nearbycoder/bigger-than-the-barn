@@ -84,7 +84,7 @@ namespace Bttb
         {
             housed = true; Span<int> done = stackalloc int[Houses.Length]; var top = new Vector3[Houses.Length]; var vs = new List<Vector3>(); int made = 0; foreach (var s in Valley.Spots)
             {
-                int k = Array.IndexOf(Houses, s.Kind); if (k < 0 || made > 90) continue; if (done[k] == 0) { done[k] = 1; if (Models.Exists(s.Kind)) { var m = Models.Get(s.Kind).Whole; if (m && m.isReadable) { m.GetVertices(vs); float hi = -1e9f; foreach (var v in vs) hi = Mathf.Max(hi, v.y); var sum = Vector3.zero; int c = 0; foreach (var v in vs) if (v.y > hi - .25f) { sum += v; c++; } if (c > 0) { top[k] = sum / c; done[k] = 2; } } } }
+                int k = Array.IndexOf(Houses, s.Kind); if (k < 0 || made > 90) continue; if (done[k] == 0) { done[k] = 1; if (Models.Exists(s.Kind)) { var m = Models.Get(s.Kind).Lod(2); /* the light copy is enough, and can be read */ if (m && m.isReadable) { m.GetVertices(vs); float hi = -1e9f; foreach (var v in vs) hi = Mathf.Max(hi, v.y); var sum = Vector3.zero; int c = 0; foreach (var v in vs) if (v.y > hi - .25f) { sum += v; c++; } if (c > 0) { top[k] = sum / c; done[k] = 2; } } } }
                 if (done[k] < 2) continue; var at = s.Pos + Quaternion.Euler(0, s.Yaw, 0) * top[k] * (s.Scale <= 0 ? 1 : s.Scale); int id = AddSmoke(at, .42f); smokes[id].House = s.Kind; smokes[id].Seed = R01(); made++;
             }
         }

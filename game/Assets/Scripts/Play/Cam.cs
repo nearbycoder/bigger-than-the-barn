@@ -15,7 +15,7 @@ namespace Bttb
         public float Zoom = 1;
         /// <summary>The chase pose alone, before shake and before anybody took the camera.</summary>
         public Vector3 ChasePos => cp; public Quaternion ChaseRot => cq;
-        float yaw, tilt, back = 1, lead, roll, room = 1, lift, lookX, lookY, kick, kickV, trauma, eager, dip; Vector3 cp, focus; Quaternion cq = Quaternion.identity; bool ready;
+        float yaw, tilt, back = 1, lead, roll, room = 1, lift, lookX, lookY, kick, kickV, trauma, eager, dip; Vector3 cp, focus, shove; Quaternion cq = Quaternion.identity; bool ready;
         Vector3 fromP, toP, toL; Quaternion fromQ; float fromF, toF, t, dur = 1, w; bool freeing; float fov = 60; UniversalAdditionalCameraData data;
 
         void Awake()
@@ -73,7 +73,7 @@ namespace Bttb
             float yy = yaw + lookX + lead * 4, tt = Mathf.Clamp(tilt - lookY, -74, 60); var way = Quaternion.Euler(-tt, yy, 0) * Vector3.forward; var body = d.Pos + Vector3.up * (.1f * S); var rel = -way * dist + Vector3.up * (dist * height * Mathf.Lerp(1, .55f, Mathf.Clamp01(-tt / 60)));
             // a house or a hill between us: come closer rather than go through
             float free = 1; if (G.Props) for (int k = 1; k <= 4; k++) { float u = .22f + k * .195f; var s = body + rel * u; if (G.Props.TopAt(s, S * .3f) > s.y - S * .3f && G.Props.Solid(s, dist * .085f, out _)) { free = Mathf.Max(.3f, u - .16f); break; } } room += (free - room) * E(free < room ? .1f : .7f * tk); if (first) room = free; rel *= room;
-            var p = body + rel; float need = 0; for (int k = 0; k <= 3; k++) { var s = body + rel * (.4f + .25f * k); need = Mathf.Max(need, Valley.Floor(s.x, s.z) + S * .3f + dist * .02f - s.y); } if (G.Props && G.Props.Solid(p, S * .42f, out var outw)) p += Vector3.ClampMagnitude(outw, S * .5f); lift += (Mathf.Max(0, need) / S - lift) * E(need / S > lift ? .07f : .4f * tk); p.y += lift * S; float hard = Valley.Floor(p.x, p.z) + S * .16f; if (p.y < hard) p.y = hard;
+            var p = body + rel; float need = 0; for (int k = 0; k <= 3; k++) { var s = body + rel * (.4f + .25f * k); need = Mathf.Max(need, Valley.Floor(s.x, s.z) + S * .3f + dist * .02f - s.y); } var wantShove = G.Props && G.Props.Solid(p, S * .42f, out var outw) ? Vector3.ClampMagnitude(outw / S, .5f) : Vector3.zero; shove += (wantShove - shove) * E(wantShove.sqrMagnitude > shove.sqrMagnitude ? .05f : .16f); p += shove * S; lift += (Mathf.Max(0, need) / S - lift) * E(need / S > lift ? .07f : .4f * tk); p.y += lift * S; float hard = Valley.Floor(p.x, p.z) + S * .16f; if (p.y < hard) p.y = hard;
             var aim = body + focus * S + fwd * (S * (.35f + .5f * eager)) + Quaternion.Euler(0, yy, 0) * Vector3.right * (lead * S * .55f * (1 - tall * .6f)); var dir = aim - p; if (dir.sqrMagnitude < 1e-8f) dir = way; var e2 = Quaternion.LookRotation(dir).eulerAngles; float px = Mathf.DeltaAngle(0, e2.x);
             float comp = Mathf.Lerp(9.5f, 1.5f, Mathf.Clamp01(px / 42)) * (1 + .15f * tall) * Mathf.Clamp01(room * 1.4f); cp = p; cq = Quaternion.Euler(Mathf.Clamp(px - comp, -80, 80), e2.y, roll);
             kickV += (-kick * 190 - kickV * 19) * dt; kick = Mathf.Clamp(kick + kickV * dt, -1, 1);

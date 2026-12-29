@@ -88,7 +88,7 @@ namespace Bttb
         void GoFor(int i)
         {
             prey = i; stage = Stage.Path; end = End.Grab; State = Mode.Swoop; var at = GrabAt(i); dive01 = DiveOf(at); float d = (at - Pos).magnitude, quick = G.Sim.P.Again && StreakNow > 0 ? .76f : 1; // with a wall behind the thing it comes in like something about to land, not like something about to ring the bell
-            bool wall = G.Props && Walled(at, YawOf(at - Pos), S * 2.4f) > 0; SetPath(at, Mathf.Clamp(d / ((wall ? 1.6f : 1.75f) * V), .35f * Mathf.Pow(tk, .4f), LongestSwoop * (Green ? 1.3f : 1)) * quick, wall ? .7f : 1.45f); SwoopCue();
+            bool wall = G.Props && Walled(at, YawOf(at - Pos), S * 2.4f) > 0; SetPath(at, Mathf.Clamp(d / ((wall ? 1.6f : 1.75f) * V), .35f * Mathf.Pow(tk, .4f), LongestSwoop * (Green ? 1.3f : 1)) * quick, wall ? .7f : 1.45f); Straighten(); SwoopCue();
         }
         /// <summary>Where the dragon has to be for its claws to close on the thing.</summary>
         Vector3 GrabAt(int i) { float r = G.Props.RadiusOf(i); var k = G.Props.KindOf(i); return G.Props.MidOf(i) + Vector3.up * (Mathf.Min(r * .5f, S * .55f) + .17f * S) + (k != null && k.Alive ? Dir(yaw, 0) * (.05f * S) : Vector3.zero); }
@@ -101,9 +101,15 @@ namespace Bttb
         float aimed = 1.4f;
         void Aim(Vector3 to, float leave) { b = to; var d = Flat(to - a); d = d.sqrMagnitude > S * S * .09f ? d.normalized : Dir(yaw, 0); bv = (d + Vector3.down * .1f) * (leave * V); }
         static Vector3 Limit(Vector3 v, float most) { float m = v.magnitude; return m > most && m > 0 ? v * (most / m) : v; }
+        Vector3 On(float u) { float d = (b - a).magnitude; Vector3 m0 = Limit(av * rdur, d * 1.25f + S * .3f), m1 = Limit(bv * rdur, d * 1.15f + S * .2f); float u2 = u * u, u3 = u2 * u; return a * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + m1 * (u3 - u2); }
+        /// <summary>The thing can be seen in a straight line, but the curve swings wide: where that leads through a wall, it is pulled straighter.</summary>
+        void Straighten()
+        {
+            if (!G.Props) return; var v = av; var line = (b - a) / rdur; for (int k = 0; k < 3; k++) { av = Vector3.Lerp(v, line, k * .5f); bool clean = true; for (int j = 1; j <= 7 && clean; j++) { var p = On(j * .12f); clean = p.y > Valley.Floor(p.x, p.z) && !(G.Props.Solid(p, S * .15f, out _, out int by) && by != prey); } if (clean) return; }
+        }
         bool Along(float dt)
         {
-            rt += dt; float u = Mathf.Clamp01(rt / rdur), d = (b - a).magnitude; Vector3 m0 = Limit(av * rdur, d * 1.25f + S * .3f), m1 = Limit(bv * rdur, d * 1.15f + S * .2f); float u2 = u * u, u3 = u2 * u; var p = a * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + m1 * (u3 - u2);
+            rt += dt; float u = Mathf.Clamp01(rt / rdur); var p = On(u);
             if (end == End.Grab) p.y = Mathf.Max(p.y, Mathf.Min(Valley.Floor(p.x, p.z) + .13f * S, Mathf.Max(b.y, p.y))); var v = (p - Pos) / dt; Pos = p; float s = v.magnitude; if (s > 1e-4f) { Vel = Limit(v, V * 4.5f); speed = Mathf.Lerp(speed, Mathf.Min(s, V * 3), Ease(dt, .05f)); }
             var f = Flat(Vel); float was = yaw; if (f.magnitude > .1f * V) yaw = Mathf.LerpAngle(yaw, YawOf(f), Ease(dt, (end == End.Kick ? .1f : .05f) * tk)); float turn = Mathf.DeltaAngle(was, yaw) / dt; pitch += (Mathf.Clamp(Mathf.Asin(Mathf.Clamp(Vel.y / Mathf.Max(.01f, Vel.magnitude), -1, 1)) * Mathf.Rad2Deg, -80, 60) - pitch) * Ease(dt, .05f * tk);
             float full = 72, w = 13 / tk; bankV += ((Mathf.Clamp(turn / TurnAt(S) * 60, -full, full) - bank) * w * w - 1.5f * w * bankV) * dt; bank = Mathf.Clamp(bank + bankV * dt, -85, 85); return u >= 1;
