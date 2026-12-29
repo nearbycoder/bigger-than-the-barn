@@ -17,12 +17,14 @@ readme() {
 }
 stage() {       # platform, title, how to start: the game, README, licence. Debug symbols are for us, not for players
   S="$D/stage/$1/$SAFE"; rm -rf "$D/stage/$1"; mkdir -p "$S"; rsync -a --exclude '*DoNotShip*' --exclude '*DontShipIt*' --exclude '*.pdb' --exclude '*.debug' "$B/$1/" "$S/"; readme "$2" "$3" > "$S/README.txt"; for f in LICENSE CREDITS.md; do [ -f "$ROOT/$f" ] && cp "$ROOT/$f" "$S/$f.txt"; done
-  local bad; mapfile -t bad < <(grep -rlF "$HOME/" "$S" || true); [ ${#bad[@]} = 0 ] || scrub "${bad[@]}"; [ "$1" != windows ] || sed -i 's/$/\r/' "$S"/*.txt
+  local bad; mapfile -t bad < <({ grep -rlF "$HOME/" "$S"; find "$S" -name '*.dll' -path '*Managed*'; } | sort -u || true); [ ${#bad[@]} = 0 ] || scrub "${bad[@]}"; [ "$1" != windows ] || sed -i 's/$/\r/' "$S"/*.txt
 }
 scrub() { python3 - "$HOME" "$@" <<'P'
 import sys                                   # same length, so nothing in a binary file moves
 h=sys.argv[1].encode(); r=(b'/'+b'x'*len(h))[:len(h)]
-for f in sys.argv[2:]: b=open(f,'rb').read(); open(f,'wb').write(b.replace(h,r)); print('scrubbed a folder name in',f.split('/stage/')[-1])
+for f in sys.argv[2:]:
+    b=open(f,'rb').read(); n=b.replace(h,r).replace(h.decode().encode('utf-16le'),r.decode().encode('utf-16le'))      # .NET keeps its strings in UTF-16
+    if n!=b: open(f,'wb').write(n); print('scrubbed a folder name in',f.split('/stage/')[-1])
 P
 }
 pack() { local z="$D/$N-$V-$1.zip"; rm -f "$z" "$z.new"; python3 "$T/zipdir.py" "$z.new" "$D/stage/$1/$SAFE"; mv "$z.new" "$z"; rm -rf "$D/stage/$1"; }
