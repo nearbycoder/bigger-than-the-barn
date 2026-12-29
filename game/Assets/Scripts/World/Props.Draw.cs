@@ -98,7 +98,7 @@ namespace Bttb
                         int i = item[h]; ref var b = ref ball[i]; float r = b.w * 1.25f; if (b.x - r < x0) x0 = b.x - r; if (b.x + r > x1) x1 = b.x + r; if (b.y - r < y0) y0 = b.y - r; if (b.y + r > y1) y1 = b.y + r; if (b.z - r < z0) z0 = b.z - r; if (b.z + r > z1) z1 = b.z + r;
                         mats[m] = mtx[i]; float s = sizeOf[h]; if (s < 1) { ref var q = ref mats[m]; q.m00 *= s; q.m01 *= s; q.m02 *= s; q.m10 *= s; q.m11 *= s; q.m12 *= s; q.m20 *= s; q.m21 *= s; q.m22 *= s; } vs[m] = extra[i]; vs[m].w = fadeOf[h];
                     }
-                    var mb = blocks[v]; mb.SetVectorArray(IdI, vs); mb.SetVector(IdKind, K.Cloth); rp.matProps = mb; rp.worldBounds = new Bounds(new Vector3((x0 + x1) * .5f, (y0 + y1) * .5f, (z0 + z1) * .5f), new Vector3(x1 - x0, y1 - y0, z1 - z0)); Graphics.RenderMeshInstanced(in rp, mesh, 0, mats, m); sent++; tris += m * (int)(mesh.GetIndexCount(0) / 3); len = Batch;
+                    var mb = blocks[v]; mb.SetVectorArray(IdI, vs); mb.SetVector(IdKind, K.Cloth); rp.matProps = mb; rp.worldBounds = new Bounds(new Vector3((x0 + x1) * .5f, (y0 + y1) * .5f, (z0 + z1) * .5f), new Vector3(x1 - x0, y1 - y0, z1 - z0)); if (G.Pictured) Graphics.RenderMeshInstanced(in rp, mesh, 0, mats, m); sent++; tris += m * (int)(mesh.GetIndexCount(0) / 3); len = Batch;
                 }
             }
             touchedN = 0; if (!second) { Drawn = got; Sent = sent; Triangles = tris; }
@@ -122,7 +122,7 @@ namespace Bttb
             float beat = .5f + .5f * Mathf.Cos(markT * 4.2f), fall = 1 + 2.2f * Mathf.Exp(-markT * 9); var col = markReach ? new Vector4(1.0f, .62f, .16f, 1) : new Vector4(.62f, .70f, .78f, 1);
             markBlock.SetVector(IdMark, col * (markReach ? 2.6f + beat * 1.4f : 1.1f)); markBlock.SetVector(IdMid, new Vector4(b.x, b.y, b.z, b.w)); var rp = new RenderParams(outline) { camera = eye, matProps = markBlock, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, lightProbeUsage = LightProbeUsage.Off, worldBounds = new Bounds(b, Vector3.one * b.w * 3) };
             // a wide soft glow, then a clear thin line; dashed when it is still too heavy, so the difference is not only a colour
-            markBlock.SetVector(IdMark2, new Vector4((7 + 4 * beat) * fall * markOn, markReach ? .22f : .08f, 0, K.Cloth.z)); Graphics.RenderMesh(in rp, mesh, 0, mtx[mark]); markBlock.SetVector(IdMark2, new Vector4(2.4f * fall * markOn, .95f, markReach ? 0 : 1, K.Cloth.z)); Graphics.RenderMesh(in rp, mesh, 0, mtx[mark]);
+            markBlock.SetVector(IdMark2, new Vector4((7 + 4 * beat) * fall * markOn, markReach ? .22f : .08f, 0, K.Cloth.z)); if (G.Pictured) Graphics.RenderMesh(in rp, mesh, 0, mtx[mark]); markBlock.SetVector(IdMark2, new Vector4(2.4f * fall * markOn, .95f, markReach ? 0 : 1, K.Cloth.z)); if (G.Pictured) Graphics.RenderMesh(in rp, mesh, 0, mtx[mark]);
         }
     }
 }

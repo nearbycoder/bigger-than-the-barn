@@ -144,9 +144,9 @@ namespace Bttb
         public void Draw(Material solid, Material lit, MaterialPropertyBlock mpb, bool lamps)
         {
             if (!solid) return; if (!solid.enableInstancing) solid.enableInstancing = true; var box = new Bounds(World(new Vector3(0, 2, 0)), Vector3.one * (14 * Scale)); var a = new RenderParams(solid) { worldBounds = box, matProps = Own, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true }; var b = new RenderParams(lit) { worldBounds = box, matProps = mpb, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false }; lamps &= lit;
-            foreach (var g in list) for (int i = 0; i < g.N; i += 500) { int n = Mathf.Min(500, g.N - i); Graphics.RenderMeshInstanced(a, g.Mesh, 0, g.M, n, i); if (lamps) Graphics.RenderMeshInstanced(b, g.Mesh, 0, g.M, n, i); }
-            if (coinsLive > 0) foreach (var g in coinG) if (g != null && g.N > 0 && g.Mesh) { Graphics.RenderMeshInstanced(a, g.Mesh, 0, g.M, g.N); if (lamps) Graphics.RenderMeshInstanced(b, g.Mesh, 0, g.M, g.N); }
-            if (bed && few > 0) { var one = new RenderParams(Look.WorldMat) { worldBounds = box, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true }; Graphics.RenderMesh(one, bed, 0, To); if (lamps) Graphics.RenderMesh(b, bed, 0, To); }
+            foreach (var g in list) for (int i = 0; i < g.N; i += 500) { int n = Mathf.Min(500, g.N - i); if (G.Pictured) Graphics.RenderMeshInstanced(a, g.Mesh, 0, g.M, n, i); if (lamps) if (G.Pictured) Graphics.RenderMeshInstanced(b, g.Mesh, 0, g.M, n, i); }
+            if (coinsLive > 0) foreach (var g in coinG) if (g != null && g.N > 0 && g.Mesh) { if (G.Pictured) Graphics.RenderMeshInstanced(a, g.Mesh, 0, g.M, g.N); if (lamps) if (G.Pictured) Graphics.RenderMeshInstanced(b, g.Mesh, 0, g.M, g.N); }
+            if (bed && few > 0) { var one = new RenderParams(Look.WorldMat) { worldBounds = box, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true }; if (G.Pictured) Graphics.RenderMesh(one, bed, 0, To); if (lamps) if (G.Pictured) Graphics.RenderMesh(b, bed, 0, To); }
         }
         /// <summary>A point on the heap for a sparkle: k picks it, always the same one.</summary>
         public Vector3 Glint(int k) { Spot(k, .13f, .47f, out var p, out _, out float j); p.y += .05f + .12f * j; return p; }

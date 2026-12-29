@@ -58,7 +58,7 @@ Commands end with `;`. The kit's own words work too: `until x>=3 60`, `expect x=
 | `backlit [degrees]`, `shallows x z` | turns the dragon to the sun; puts it at the water's edge |
 | `lab 9 0` | graphics technique 9 off. 1 to 12, `all`, or noise normal rough occlusion shadows subsurface reflection caustics rim fog bloom aces |
 | `tier 0` to `tier 3` | quality |
-| `ui 0`, `text 1.5` | hides the screen's writing; text size |
+| `ui 0`, `text 1.5`, `music 0` | hides the screen's writing; text size; the game without its music, for films |
 | `show barn [turn pitch back]`, `show off` | one model alone |
 
 **Checks**: `save`, `export` (writes the save as text, mangles it as a chat would, reads it back, compares), `fpsclear`, `state` (prints everything below).

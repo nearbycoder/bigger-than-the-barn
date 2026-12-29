@@ -10,6 +10,8 @@ namespace Bttb
     {
         public static Sim Sim; public static Settings Set; public static Inp In; public static Dragon Dragon; public static Cam Cam; public static Look Look; public static Props Props; public static Folk Folk; public static Den Den; public static Hud Hud; public static Sound Sound; public static Story Story; public static Fx Fx;
         /// <summary>Length of the dragon in metres as shown right now (grows smoothly towards Sim.Size). Everything that depends on scale uses this.</summary>
+        /// <summary>This frame will be drawn. What is handed to the renderer in a frame that is not is never given back.</summary>
+        public static bool Pictured => UnityEngine.Rendering.OnDemandRendering.willCurrentFrameRender;
         public static float S = .4f;
         /// <summary>True while the player flies. False in the den, in cutscenes, in menus and on the title.</summary>
         public static bool Playing; public static bool Paused; public static bool Title = true;

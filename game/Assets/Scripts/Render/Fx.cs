@@ -147,7 +147,7 @@ namespace Bttb
         }
         void Flush()
         {
-            if (quads == 0) return; const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds; mesh.SetVertexBufferData(vt, 0, 0, quads * 4, 0, quiet); mesh.SetSubMesh(0, new SubMeshDescriptor(0, quads * 6) { bounds = mesh.bounds, vertexCount = quads * 4 }, quiet); Graphics.RenderMesh(rp, mesh, 0, Matrix4x4.identity);
+            if (quads == 0) return; const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds; mesh.SetVertexBufferData(vt, 0, 0, quads * 4, 0, quiet); mesh.SetSubMesh(0, new SubMeshDescriptor(0, quads * 6) { bounds = mesh.bounds, vertexCount = quads * 4 }, quiet); if (G.Pictured) Graphics.RenderMesh(rp, mesh, 0, Matrix4x4.identity);
         }
     }
 }

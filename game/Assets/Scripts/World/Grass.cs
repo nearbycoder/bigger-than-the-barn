@@ -61,7 +61,7 @@ namespace Bttb
                 float fadeIn = inner > 0 ? inner * .55f : -1, fadeTo = inner > 0 ? inner * .95f : 0; inner = far; if (count == 0) continue;
                 g.M.SetVectorArray(TileId, g.Tile); g.M.SetVector(RingId, new Vector4(cell, Mathf.Clamp01(want - b), g.Cell * f * thin * g.Wide, g.Blades)); g.M.SetVector(FadeId, new Vector4(fadeIn, fadeTo, far * .68f, far));
                 var rp = new RenderParams(g.M) { camera = eye, layer = 0, worldBounds = new Bounds(e, new Vector3(far * 2 + 10, far * 2 + 900, far * 2 + 10)), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, lightProbeUsage = LightProbeUsage.Off, reflectionProbeUsage = ReflectionProbeUsage.Off };
-                Graphics.RenderMeshPrimitives(rp, g.Mesh, 0, count * K * K); Blades += count * K * K * g.Blades;
+                if (G.Pictured) Graphics.RenderMeshPrimitives(rp, g.Mesh, 0, count * K * K); Blades += count * K * K * g.Blades;
             }
         }
         public void Dispose() { foreach (var r in rings) { if (r.M) UnityEngine.Object.Destroy(r.M); if (r.Mesh) UnityEngine.Object.Destroy(r.Mesh); } }
