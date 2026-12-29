@@ -73,19 +73,19 @@ pub fn turf_(q: bloodshot.V3, n: bloodshot.V3, k: f32) -> u32 { let f = fuzz(q, 
 // ------------------------------------------------------------------ trees by the dozen
 pub struct Wood { pub bark: Pile = Pile {}, pub leaf: Pile = Pile {}, pub pine: Pile = Pile {} }
 pub fn Model.wood(mut m: Model, w: Wood) { m.pile("body", "bark", w.bark); m.pile("body", "leaves", w.leaf); m.pile("body", "needles", w.pine) }
-priv fn paint(tone: u32, s: f32, y: f32, q: bloodshot.V3, m_: bloodshot.V3) -> u32 { let k = (y - 6.6 * s) / (3.4 * s); let f = fuzz(q, 1.9 / s); if k + 0.35 * m_.y > 0.05 { ink(tone, 0.80 * mn(1.0, k * 0.55 + 0.42 * mx(0.0, m_.y) + 0.16) + 0.12 * f) } else { ink(0x18300F, 0.62 * mn(1.0, 0.25 - k * 0.8 - 0.2 * m_.y) + 0.10) } }
 /// A round-headed tree h metres tall. tone is the colour its sunny side goes to.
 pub fn Wood.round(mut w: Wood, p: bloodshot.V3, h: f32, wide: f32, lod: u32, seed: u64, tone: u32) {
     let s = h * 0.1; let t = mesh(); let le = wild(seed + 5).mul(0.5 * s); let sides = if lod == 0u32 { 7u64 } else if lod == 1u32 { 4u64 } else { 3u64 }
-    cone(mut t, v(0.0, -0.8 * s, 0.0), v(le.x * 0.6, 3.6 * s, le.z * 0.6), 0.52 * s, 0.30 * s, sides); if lod == 0u32 { cone(mut t, v(le.x * 0.6, 3.4 * s, le.z * 0.6), v(le.x, 6.0 * s, le.z), 0.29 * s, 0.12 * s, 5u64); for i in 0..3 { let a = i.to_f32() * 2.1 + rnd(seed) * 6.0; cone(mut t, v(le.x * 0.5, (2.7 + 0.4 * i.to_f32()) * s, le.z * 0.5), v(le.x + sn(a) * 1.9 * s * wide, 5.0 * s, le.z + cs(a) * 1.9 * s * wide), 0.20 * s, 0.08 * s, 4u64) } }
+    cone(mut t, v(0.0, -0.8 * s, 0.0), v(le.x * 0.6, (if lod == 2u32 { 5.4 } else { 3.6 }) * s, le.z * 0.6), 0.52 * s, 0.30 * s, sides); if lod == 0u32 { cone(mut t, v(le.x * 0.6, 3.4 * s, le.z * 0.6), v(le.x, 6.0 * s, le.z), 0.29 * s, 0.12 * s, 5u64); for i in 0..3 { let a = i.to_f32() * 2.1 + rnd(seed) * 6.0; cone(mut t, v(le.x * 0.5, (2.7 + 0.4 * i.to_f32()) * s, le.z * 0.5), v(le.x + sn(a) * 1.9 * s * wide, 5.0 * s, le.z + cs(a) * 1.9 * s * wide), 0.20 * s, 0.08 * s, 4u64) } }
     w.bark.put(t, at(p.x, p.y, p.z), |q, n| ink(0x4C5A2C, 0.45 * ramp(1.5 * s, 0.0, q.y)))
-    let n = pick(lod, 6u64, 3u64, 1u64)
-    for i in 0..n {
-        let g = i.to_f32() * 2.39996 + rnd(seed + 3) * 6.0; let (c, r) = if n == 1 { (v(le.x, 6.5 * s, le.z), 3.5 * s) } else if i + 1 == n { (v(le.x, 8.3 * s, le.z), 1.75 * s) } else { let ring = if i % 3 == 2 { 0.9f32 } else { 1.75 }; let hi = if i % 3 == 2 { 7.8f32 } else { 5.7 + 0.8 * rnd(seed + i * 7) }; (v(le.x + sn(g) * ring * s * wide, hi * s, le.z + cs(g) * ring * s * wide), (if n == 3 { 2.6f32 } else { 2.15 } + 0.35 * rnd(seed + i * 11)) * s) }
-        let b = bend(bloodshot.Mesh3D.icosphere(r, if lod == 0u32 { 1u32 } else { 0u32 }), 80.0, |q| { let e = q.mul(1.0 + 0.13 * fuzz(q.add(c), 3.0 / r) + 0.10 * fuzz(q.add(c), 7.0 / r)); v(e.x * mix(1.0, wide, 0.5), e.y * (if q.y < 0.0 { 0.72 } else { 0.95 }), e.z * mix(1.0, wide, 0.5)) })
-        w.leaf.put(b, at(p.x + c.x, p.y + c.y, p.z + c.z), |q, m_| paint(tone, s, q.y + c.y, q.add(c), m_))
-        if lod == 0u32 { let l = mesh(); for j in 0..6 { let e = seed * 50 + i * 20 + j; let d = ball(j, 6).add(wild(e).mul(0.5)).unit(); if d.y < -0.55 { continue }; let o = wild(e + 9); let dir = o.sub(d.mul(o.dot(d))).unit().mul(0.75).add(d.mul(0.55)).add(v(0.0, -0.20, 0.0)).unit(); let ac = dir.cross(d).unit(); let up = mesh(); let un_ = mesh(); leaf(mut up, mut un_, v(d.x * r * mix(1.0, wide, 0.5) * 0.93, d.y * r * 0.88, d.z * r * mix(1.0, wide, 0.5) * 0.93), dir, ac, d.add(v(0.0, 0.35, 0.0)).unit(), r * 0.50, r * 0.34, 0.14); put(mut l, up, at(0.0, 0.0, 0.0)); put(mut l, un_, at(0.0, 0.0, 0.0)) }; w.leaf.put(l, at(p.x + c.x, p.y + c.y, p.z + c.z), |q, m_| paint(tone, s, q.y + c.y + 0.5 * s, q.add(c), m_)) }
-    }
+    // the crown: clumps grown together under one skin, with sprays of leaves standing off it, so it never looks like a pile of balls
+    let c = Crown { flat: 0.80, lump: 0.17 * s, freq: 1.5 / s, k: 0.12 * s, fat: 0.94 }; let n = if h > 17.0 { 8u64 } else { 6u64 }
+    for i in 0..n { let g = i.to_f32() * 2.39996 + rnd(seed + 3) * 6.0; if i + 1 == n { c.ball(le.x, 8.1 * s, le.z, 1.75 * s) } else { let ring = if i % 3 == 2 { 0.95f32 } else { 2.05 }; let hi = if i % 3 == 2 { 7.4f32 } else { 5.4 + 0.9 * rnd(seed + i * 7) }; c.ball(le.x + sn(g) * ring * s * wide, hi * s, le.z + cs(g) * ring * s * wide, (1.95 + 0.45 * rnd(seed + i * 11)) * s) } }
+    let big = h > 17.0; let sk = c.shell(if lod == 0u32 { if big { 3u32 } else { 2u32 } } else if lod == 1u32 { if big { 2u32 } else { 1u32 } } else { if h > 14.0 || h < 8.0 { 1u32 } else { 0u32 } }); let core = if lod == 0u32 && !big { sk.decimated(bloodshot.DecimateSpec { target_tris: 150u32, crease_deg: 180.0 }) } else { move sk }
+    let (lo, hi) = if tone & 0xFFu32 > 0x38u32 { (0x1B3312u32, 0x22400Fu32) } else { (0x3A2A10u32, 0x4A3412u32) }
+    w.leaf.put(core, at(p.x, p.y, p.z), |q, m_| tint(c, q, m_, 6.0 * s, 3.0 * s, tone, lo, if lod == 0u32 { -0.34 } else if lod == 1u32 { -0.16 } else { -0.06 }, 1.7 / s))
+    let ns = if big { pick(lod, 330, 60, 0) } else { pick(lod, 46, 14, 0) }; if ns == 0 { return }; let l = mesh(); let z = s * (if lod == 0u32 { if big { 0.95 } else { 1.65 } } else if lod == 1u32 { if big { 1.7 } else { 2.0 } } else { 3.0 }); c.sprays(mut l, ns, if lod == 2u32 { 1u64 } else { 3u64 }, z, z * 0.42, 0.48, 0.5, seed * 31 + 7); let sun = mixc(tone, 0xF0E070, 0.30)
+    w.leaf.put(l, at(p.x, p.y, p.z), |q, m_| tint(c, q, m_, 6.0 * s, 3.0 * s, sun, hi, 0.06, 1.7 / s))
 }
 /// A pine h metres tall: skirts of points and hollows, hung one over the other.
 pub fn Wood.fir(mut w: Wood, p: bloodshot.V3, h: f32, lean: bloodshot.V3, lod: u32, seed: u64) {
@@ -96,7 +96,11 @@ pub fn Wood.fir(mut w: Wood, p: bloodshot.V3, h: f32, lean: bloodshot.V3, lod: u
         w.pine.put(k, at(p.x, p.y, p.z), |q, n| { let o = v(q.x - lean.x * q.y, 0.0, q.z - lean.z * q.y).length() / l; if n.y < 0.0 { ink(0x0C1C12, 0.7) } else if o > 0.6 { ink(0x9CAC4C, 0.62 * ramp(0.55, 1.05, o) + 0.12 * fuzz(q, 20.0 / h)) } else { ink(0x15301C, 0.62 * ramp(0.6, 0.05, o)) } }) }
 }
 /// A low round bush.
-pub fn Wood.shrub(mut w: Wood, p: bloodshot.V3, r: f32, lod: u32, seed: u64, tone: u32) { if lod == 2u32 { return }; let n = pick(lod, 2, 1, 1); for i in 0..n { let a = i.to_f32() * 2.3 + rnd(seed) * 6.0; let c = if i == 0 { v(0.0, r * 0.45, 0.0) } else { v(sn(a) * r * 0.7, r * 0.3, cs(a) * r * 0.7) }; let k = r * (if i == 0 { 1.0 } else { 0.66 }); let b = bend(bloodshot.Mesh3D.icosphere(k, if lod == 0u32 { 1u32 } else { 0u32 }), 80.0, |q| q.mul(1.0 + 0.26 * fuzz(q.add(p), 3.4 / r))); w.leaf.put(b, at(p.x + c.x, p.y + c.y, p.z + c.z), |q, m_| if m_.y > 0.0 { ink(tone, 0.65 * m_.y + 0.1) } else { ink(0x18300F, 0.5) }) } }
+pub fn Wood.shrub(mut w: Wood, p: bloodshot.V3, r: f32, lod: u32, seed: u64, tone: u32) {
+    let c = Crown { flat: 0.80, lump: 0.10 * r, freq: 2.6 / r, k: 0.06 * r, fat: 0.95 }; let g = rnd(seed) * 6.0; c.ball(0.0, r * 0.46, 0.0, r * 0.92); for i in 0..3 { let a = g + i.to_f32() * 2.1; c.ball(sn(a) * r * 0.62, r * (0.26 + 0.12 * rnd(seed + i)), cs(a) * r * 0.62, r * (0.54 + 0.16 * rnd(seed + i + 4))) }
+    let sk = c.shell(if lod == 0u32 { 1u32 } else { 0u32 }); w.leaf.put(sk, at(p.x, p.y, p.z), |q, m_| tint(c, q, m_, 0.5 * r, 0.6 * r, tone, 0x18300F, if lod == 0u32 { -0.28 } else { -0.10 }, 2.4 / r)); if lod > 0u32 { return }
+    let l = mesh(); c.sprays(mut l, 20u64, 3u64, 0.66 * r, 0.27 * r, 0.50, 0.3, seed * 17 + 3); let sun = mixc(tone, 0xF0E070, 0.25); w.leaf.put(l, at(p.x, p.y, p.z), |q, m_| tint(c, q, m_, 0.5 * r, 0.6 * r, sun, 0x203A10, 0.06, 2.4 / r))
+}
 /// Blades of grass standing on (or hanging off) a place.
 pub fn blades(mut o: bloodshot.Mesh3D, p: bloodshot.V3, out: bloodshot.V3, n: u64, h: f32, wide: f32, seed: u64) { for i in 0..n { let s = seed * 40 + i; let d = v(rnd(s) * 2.0 - 1.0, 0.0, rnd(s + 7) * 2.0 - 1.0); let dir = d.mul(0.55).add(out).unit(); let ac0 = dir.cross(v(d.z + 0.1, 0.2, -d.x)).unit(); let a = mesh(); let b = mesh(); let l = h * (0.6 + 0.7 * rnd(s + 3)); leaf(mut a, mut b, p.add(d.mul(wide)), dir, ac0, v(d.x * 0.3, 1.0, d.z * 0.3).unit(), l, l * 0.11, 0.0); put(mut o, a, at(0.0, 0.0, 0.0)); put(mut o, b, at(0.0, 0.0, 0.0)) } }
 /// A round boulder with flat places.

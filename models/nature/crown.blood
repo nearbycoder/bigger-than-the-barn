@@ -1,0 +1,42 @@
+/// Crowns of trees: clumps of leaves run together, a skin round them, sprays of leaves on the skin. Shared by the nature and the wild family.
+namespace bloodshot.FAMILY
+/// A crown: flattened balls run together, lumpy.
+pub struct Crown { pub c: Vec<bloodshot.V3> = [], pub r: Vec<f32> = [], pub flat: f32 = 0.8, pub lump: f32 = 0.1, pub freq: f32 = 2.0, pub k: f32 = 0.2, pub fat: f32 = 0.9 }
+pub fn Crown.ball(mut f: Crown, x: f32, y: f32, z: f32, r: f32) { f.c.push(v(x, y, z)); f.r.push(r) }
+impl bloodshot.SdfField for Crown {
+    fn dist(f: Crown, q: bloodshot.V3) -> f32 { let d = 99.0f32; for i in 0..f.c.len() { let r = f.r[i] * f.fat; d = un(d, ell(q, f.c[i], v(r, r * f.flat, r)), f.k) }; d + f.lump * (0.7 * fuzz(q, f.freq) + 0.5 * fuzz(q, f.freq * 2.3)) }
+}
+pub fn Crown.body(f: Crown, step: f32, keep: u64) -> bloodshot.Mesh3D {
+    let lo = v(99.0, 99.0, 99.0); let hi = v(-99.0, -99.0, -99.0); for i in 0..f.c.len() { let e = f.r[i] * 1.05 + f.lump * 1.5 + step; lo = v(mn(lo.x, f.c[i].x - e), mn(lo.y, f.c[i].y - e), mn(lo.z, f.c[i].z - e)); hi = v(mx(hi.x, f.c[i].x + e), mx(hi.y, f.c[i].y + e), mx(hi.z, f.c[i].z + e)) }
+    carve(f, lo, hi, step, keep)
+}
+/// Where on the crown a point is: how high on its own clump (-1..1), and how deep in the crease between two clumps (0..1).
+pub fn Crown.fold(f: Crown, q: bloodshot.V3) -> (f32, f32) { let a = 99.0f32; let b = 99.0f32; let h = 0.0f32; for i in 0..f.c.len() { let w = q.sub(f.c[i]).mul(1.0 / f.r[i]); let d = v(w.x, w.y / f.flat, w.z).length(); if d < a { b = a; a = d; h = w.y / f.flat } else if d < b { b = d } }; (mx(-1.0, mn(1.0, h)), 1.0 - ramp(0.02, 0.34, b - a)) }
+/// Leaf paint: warm on what faces the sky and stands high on its clump, deep below and in the creases.
+pub fn tint(c: Crown, q: bloodshot.V3, n: bloodshot.V3, mid: f32, tall: f32, hi: u32, lo: u32, shift: f32, fz: f32) -> u32 {
+    let (h, e) = c.fold(q); let k = 0.32 * n.y + 0.32 * mx(-1.0, mn(1.0, (q.y - mid) / tall)) + 0.42 * h - 0.55 * e + 0.20 * fuzz(q, fz) + shift + 0.06; if k > 0.0 { ink(hi, 0.85 * mn(1.0, k)) } else { ink(lo, 0.85 * mn(1.0, -k * 1.2)) }
+}
+/// A spray of leaves on one twig: three pointed ones fanned out, or a single one. Reads as foliage where a square card reads as paper.
+pub fn spray(mut o: bloodshot.Mesh3D, base: bloodshot.V3, dir: bloodshot.V3, across: bloodshot.V3, lit: bloodshot.V3, l: f32, w: f32, n: u64) {
+    let top = across.cross(dir).unit(); let s = across.mul(w * 0.5); let b = base.add(top.mul(0.05 * l)); smooth3(mut o, b.sub(s), b.add(s), b.add(dir.mul(l)).sub(top.mul(0.08 * l)), lit, lit, lit); if n < 3 { return }
+    for z in [-1.0f32, 1.0f32] { let d = dir.mul(0.62).add(across.mul(0.78 * z)).unit(); let a = across.mul(0.62).sub(dir.mul(0.78 * z)).unit().mul(w * 0.46); let e = base.add(dir.mul(l * 0.10)); let k = lit.add(across.mul(0.28 * z)).unit(); smooth3(mut o, e.sub(a), e.add(a), e.add(d.mul(l * 0.80)).sub(top.mul(0.14 * l)), k, k, k) }
+}
+/// Sprays over a crown, facing out, none where another ball would hide them: about `want` of them, `kind` leaves on each.
+pub fn Crown.sprays(f: Crown, mut o: bloodshot.Mesh3D, want: u64, kind: u64, l: f32, w: f32, out: f32, droop: f32, seed: u64) {
+    let sum = 0.0f32; let mid = v(0.0, 0.0, 0.0); for i in 0..f.r.len() { sum += f.r[i] * f.r[i]; mid = mid.add(f.c[i].mul(1.0 / f.r.len().to_f32())) }; let n = want.to_f32() * 1.8; mid = mid.sub(v(0.0, 0.4 * f.r[0], 0.0))
+    for pass in 0..4 {
+        let g = mesh(); let got = 0u64
+        for b in 0..f.c.len() { let each = (n * f.r[b] * f.r[b] / sum).to_u64() + 1; let r = f.r[b]; let c = f.c[b]
+            for i in 0..each {
+                let s = seed + b * 5000 + i; let e = ball(i, each).add(wild(s).mul(0.22)).unit(); if e.y < -0.62 && rnd(s + 5) < 0.4 { continue }; let p = c.add(v(e.x, e.y * f.flat, e.z).mul(r * (0.84 + 0.22 * rnd(s * 7)))); let hid = false; for k in 0..f.c.len() { let q = p.sub(f.c[k]).mul(1.0 / f.r[k]); if k != b && v(q.x, q.y / f.flat, q.z).length() < 0.84 { hid = true } }; if hid { continue }
+                got += 1; let d = v(e.x, e.y / f.flat, e.z).unit(); let t = wild(s + 77); t = t.sub(d.mul(t.dot(d))).add(v(0.0, -droop, 0.0)).unit(); let dir = t.mul(0.85).add(d.mul(out)).unit(); let ac = dir.cross(d).unit(); let lit = d.mul(0.70).add(p.sub(mid).unit().mul(0.42)).add(wild(s + 9).mul(0.16)).unit(); let k = l * (0.62 + 0.76 * rnd(s * 5)); spray(mut g, p.sub(dir.mul(k * 0.22)), dir, ac, lit, k, w * k / l, kind)
+            } }
+        if pass == 3 || got == 0 || (got > want * 97 / 100 && got < want * 103 / 100) { put(mut o, g, at(0.0, 0.0, 0.0)); return }; n = n * want.to_f32() / got.to_f32()
+    }
+}
+/// The crown as one skin, found by looking in from outside: every clump and hollow of the outline in few triangles, never torn. level 1 is 80 of them, 2 is 320.
+pub fn Crown.shell(f: Crown, level: u32) -> bloodshot.Mesh3D {
+    let lo = v(99.0, 99.0, 99.0); let hi = v(-99.0, -99.0, -99.0); for i in 0..f.c.len() { let e = f.r[i] * f.fat; lo = v(mn(lo.x, f.c[i].x - e), mn(lo.y, f.c[i].y - e * f.flat), mn(lo.z, f.c[i].z - e)); hi = v(mx(hi.x, f.c[i].x + e), mx(hi.y, f.c[i].y + e * f.flat), mx(hi.z, f.c[i].z + e)) }
+    let mid = lo.add(hi).mul(0.5); let ex = hi.sub(lo).mul(0.5)
+    bend(bloodshot.Mesh3D.icosphere(1.0, level), 180.0, |a| { let d = v(a.x * ex.x, a.y * ex.y, a.z * ex.z); let l = d.length(); let s = 1.5f32; for i in 0..70 { let e = f.dist(mid.add(d.mul(s))); if e < 0.02 || s < 0.45 { break }; s -= mx(0.008, 0.7 * e / l) }; mid.add(d.mul(s)) })
+}

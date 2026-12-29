@@ -21,35 +21,6 @@ pub fn card(mut o: bloodshot.Mesh3D, base: bloodshot.V3, dir: bloodshot.V3, acro
 }
 /// The same, seen from both sides.
 pub fn card2(mut o: bloodshot.Mesh3D, base: bloodshot.V3, dir: bloodshot.V3, across: bloodshot.V3, lit: bloodshot.V3, l: f32, w: f32, fold: f32) { card(mut o, base, dir, across, lit, l, w, fold); let top = across.cross(dir).unit(); card(mut o, base.sub(top.mul(w * 0.02)), dir, across.mul(-1.0), lit.mul(0.7).sub(top.mul(0.5)).unit(), l, w, -fold) }
-/// A crown: flattened balls run together, lumpy.
-pub struct Crown { pub c: Vec<bloodshot.V3> = [], pub r: Vec<f32> = [], pub flat: f32 = 0.8, pub lump: f32 = 0.1, pub freq: f32 = 2.0, pub k: f32 = 0.2, pub fat: f32 = 0.9 }
-pub fn Crown.ball(mut f: Crown, x: f32, y: f32, z: f32, r: f32) { f.c.push(v(x, y, z)); f.r.push(r) }
-impl bloodshot.SdfField for Crown {
-    fn dist(f: Crown, q: bloodshot.V3) -> f32 { let d = 99.0f32; for i in 0..f.c.len() { let r = f.r[i] * f.fat; d = un(d, ell(q, f.c[i], v(r, r * f.flat, r)), f.k) }; d + f.lump * (0.7 * fuzz(q, f.freq) + 0.5 * fuzz(q, f.freq * 2.3)) }
-}
-pub fn Crown.body(f: Crown, step: f32, keep: u64) -> bloodshot.Mesh3D {
-    let lo = v(99.0, 99.0, 99.0); let hi = v(-99.0, -99.0, -99.0); for i in 0..f.c.len() { let e = f.r[i] * 1.05 + f.lump * 1.5 + step; lo = v(mn(lo.x, f.c[i].x - e), mn(lo.y, f.c[i].y - e), mn(lo.z, f.c[i].z - e)); hi = v(mx(hi.x, f.c[i].x + e), mx(hi.y, f.c[i].y + e), mx(hi.z, f.c[i].z + e)) }
-    carve(f, lo, hi, step, keep)
-}
-/// Leaves over a crown, one-sided and facing out, none where another ball would hide them: exactly about `want` of them.
-pub fn Crown.leaves(f: Crown, mut o: bloodshot.Mesh3D, want: u64, l: f32, out: f32, droop: f32, seed: u64) {
-    let sum = 0.0f32; let mid = v(0.0, 0.0, 0.0); for i in 0..f.r.len() { sum += f.r[i] * f.r[i]; mid = mid.add(f.c[i].mul(1.0 / f.r.len().to_f32())) }; let n = want.to_f32() * 1.8; mid = mid.sub(v(0.0, 0.4 * f.r[0], 0.0))
-    for pass in 0..3 {
-        let g = mesh(); let got = 0u64
-        for b in 0..f.c.len() { let each = (n * f.r[b] * f.r[b] / sum).to_u64() + 1; let r = f.r[b]; let c = f.c[b]
-            for i in 0..each {
-                let s = seed + b * 5000 + i; let e = ball(i, each).add(wild(s).mul(0.20)).unit(); if e.y < -0.55 && rnd(s + 5) < 0.4 { continue }; let p = c.add(v(e.x, e.y * f.flat, e.z).mul(r * (0.86 + 0.20 * rnd(s * 7)))); let hid = false; for k in 0..f.c.len() { let w = p.sub(f.c[k]).mul(1.0 / f.r[k]); if k != b && v(w.x, w.y / f.flat, w.z).length() < 0.86 { hid = true } }; if hid { continue }
-                got += 1; let d = v(e.x, e.y / f.flat, e.z).unit(); let w = wild(s + 77); let t = w.sub(d.mul(w.dot(d))).add(v(0.0, -droop, 0.0)).unit(); let dir = t.mul(0.85).add(d.mul(out)).unit(); let ac = dir.cross(d).unit(); let lit = d.mul(0.75).add(p.sub(mid).unit().mul(0.40)).unit(); let k = l * (0.65 + 0.7 * rnd(s * 5)); card(mut g, p.sub(dir.mul(k * 0.35)), dir, ac, lit, k, k * 0.70, -0.14)
-            } }
-        if pass == 2 || got == 0 { put(mut o, g, at(0.0, 0.0, 0.0)); return }; n = n * want.to_f32() / got.to_f32()
-    }
-}
-/// Where on the crown a point is: how high on its own clump (-1..1), and how deep in the crease between two clumps (0..1).
-pub fn Crown.fold(f: Crown, q: bloodshot.V3) -> (f32, f32) { let a = 99.0f32; let b = 99.0f32; let h = 0.0f32; for i in 0..f.c.len() { let w = q.sub(f.c[i]).mul(1.0 / f.r[i]); let d = v(w.x, w.y / f.flat, w.z).length(); if d < a { b = a; a = d; h = w.y / f.flat } else if d < b { b = d } }; (mx(-1.0, mn(1.0, h)), 1.0 - ramp(0.02, 0.34, b - a)) }
-/// Leaf paint: warm on what faces the sky and stands high on its clump, deep below and in the creases.
-pub fn tint(c: Crown, q: bloodshot.V3, n: bloodshot.V3, mid: f32, tall: f32, hi: u32, lo: u32, shift: f32, fz: f32) -> u32 {
-    let (h, e) = c.fold(q); let k = 0.32 * n.y + 0.32 * mx(-1.0, mn(1.0, (q.y - mid) / tall)) + 0.42 * h - 0.55 * e + 0.20 * fuzz(q, fz) + shift + 0.06; if k > 0.0 { ink(hi, 0.85 * mn(1.0, k)) } else { ink(lo, 0.85 * mn(1.0, -k * 1.2)) }
-}
 /// A bent blade of grass, both sides: 6 triangles (or 2 when `plain`).
 pub fn blade(mut m: bloodshot.Mesh3D, base: bloodshot.V3, o: bloodshot.V3, l: f32, w: f32, lean: f32, bow: f32, plain: bool) {
     let s = up1().cross(o).unit().mul(w * 0.5); let a = o.mul(lean).add(up1()).unit(); let b = o.mul(lean + bow).add(v(0.0, 1.0 - bow * 0.55, 0.0)).unit(); let p = base.add(a.mul(l * 0.52)); let t = p.add(b.mul(l * 0.48)); let n = o.mul(0.35).add(up1()).unit(); let k = o.mul(0.9).add(v(0.0, 0.55, 0.0)).unit(); let e = o.mul(w * 0.03)

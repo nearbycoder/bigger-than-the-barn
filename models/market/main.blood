@@ -1,7 +1,12 @@
 /// The market square and what stands in it.
 namespace bloodshot.FAMILY
 priv const ALL: [str; 15] = ["stall", "rowboat", "statue", "bell", "signboot", "carriage", "well", "haystack", "bandstand", "maypole", "fountain", "lamppost", "bench", "signpost", "bunting"]
+/// Every model is written small; those without a far copy of their own are thinned piece by piece.
 priv fn make(name: str) -> Option<Model> {
+    match make_(name) { .Some { value } => return .Some(value.tight(name)), .None => {} }
+    for n in ALL { for l in 1..3 { if name == "${n}_l$l" { match make_(n) { .Some { value } => return .Some(value.step(name, l)), .None => {} } } } }; .None
+}
+priv fn make_(name: str) -> Option<Model> {
     if name == "stall" { return .Some(stall()) }
     if name == "rowboat" { return .Some(rowboat()) }
     if name == "statue" { return .Some(statue()) }

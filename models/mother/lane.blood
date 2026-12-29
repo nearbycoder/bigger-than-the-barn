@@ -5,7 +5,7 @@ namespace bloodshot.FAMILY
 pub fn fence(l: u32) -> Model {
     let m = Model { name: tag("fence", l) }; let p_ = pot(); let r = pot(); let g = mesh(); let iron = mesh()
     for i in 0..3 {
-        let x = -1.5 + 1.5 * i.to_f32(); if l == 2u32 && i == 1 { continue }; let k = if i == 1 { 5u64 } else { 2u64 }; let h = if i == 1 { 1.22f32 } else { 1.34 }; let lean = if i == 1 { 0.05f32 } else { -0.025 }
+        let x = -1.5 + 1.5 * i.to_f32(); let k = if i == 1 { 5u64 } else { 2u64 }; let h = if i == 1 { 1.22f32 } else { 1.34 }; let lean = if i == 1 { 0.05f32 } else { -0.025 }
         let b = beam(l, v(x, -0.12, 0.0), v(x + lean, h, -lean * 0.8), v(0.0, 0.0, 1.0), 0.150, 0.135, 0.022, 0.014, k, 4u64); let b2 = bend(b, 34.0, |q| if q.y > h - 0.02 { v(q.x + (x + lean - q.x) * 0.55, q.y + 0.055, q.z * 0.55) } else { q })
         p_.lay(b2, here(), |q, n| mossy(grey(v(q.x - x + k.to_f32(), q.y, q.z), n, 0.8), q, 0.75 * ramp(0.34, 0.02, q.y + 0.12 * fuzz(q, 9.0)) + 0.5 * ramp(h - 0.05, h + 0.04, q.y) * ramp(0.2, 0.9, n.y))); tufts(mut g, v(x, 0.0, 0.0), 0.12, 0.11, if l == 0u32 { 7u64 } else if l == 1u32 { 2u64 } else { 0u64 }, 0.26, 3u64 + k)
     }
