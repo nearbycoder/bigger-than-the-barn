@@ -9,4 +9,4 @@ f5 | 0.8 | 4.6 | -
 f6 | 3.0 | 4.0 | -
 f7 | 1.0 | 3.4 | How big is that?
 f9 | 0.5 | 3.4 | -
-card | build/keyart/hero.png | 4.4 | -
+card | build/keyart/card.png | 4.4 | -

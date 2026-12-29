@@ -49,6 +49,8 @@ float LFar(float2 p, float d)
     float a = 1 - abs(2 * LVal(p * .00068 + 7.1) - 1), b = 1 - abs(2 * LVal(p * .0017 + 3.7) - 1), c = LVal(p * .0052), e = LVal(p * .013); float h = 150 + 560 * a * a + 230 * b * b * a + 70 * c + 22 * e;
     return h * (1 - .45 * smoothstep(3200, 7000, d));
 }
+float4 _BDens[3]; // middle of each den's hollow (x, z), its radius, how deep the ground is dug away under it: the cave has a floor of its own
+float LDug(float2 p) { float s = 0; for (int i = 0; i < 3; i++) s += _BDens[i].w * smoothstep(1.32, 1.02, length(p - _BDens[i].xy) / max(_BDens[i].z, .01)); return s; }
 float LHeight(float2 p) { float d = LOut(p), h = LBase(p); if (d > 0) h = lerp(h, max(LFar(p, d), h * .55), smoothstep(0, 1, saturate(d / 900))); return h; }
 
 // ------------------------------------------------------------------ what is where

@@ -15,3 +15,9 @@
 - **The first swoop of all goes to the spoon,** wherever the nose points (as long as it is ahead and in sight). A miss in the first ten seconds teaches the wrong thing.
 - **Models are repacked for the builds** (`tools/pack.py`): 14-bit positions, 7-bit normals, differences instead of values. 28 % smaller to download, no visible change. The files in the repository stay as the workshop wrote them.
 - **Packed web builds are cleaned of folder names** (`tools/webscrub.py`), because the compiler writes source paths into the code and a plain search cannot see into compressed pieces.
+- **The title shows the dragon, sitting, looking at you and then at the spoon.** One look says who you are and what you want.
+- **Key art, the card and the loading picture are made from the game's own dragon,** so nobody is sold something else than they get.
+- **Far away is calmer.** Snow, leaves and air lose contrast and colour with distance; before, the whole picture shouted at once.
+- **The camera sends no mouse rays** (`eventMask = 0`). Nothing in the game listens to them and they raised errors at extreme sizes.
+- **The ground is dug away under the dens.** The cave brings its own floor; the valley's used to show through as a black disc.
+- **The heap is one skin of coins,** many flat heaps laid over each other, instead of separate piles on a smooth mound.

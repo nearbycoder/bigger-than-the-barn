@@ -11,7 +11,7 @@ Shader "Bttb/Ground"
         float3 Net(float3 v)
         {
             float cell = UNITY_MATRIX_M[0][0]; float2 mid = float2(UNITY_MATRIX_M[0][3], UNITY_MATRIX_M[2][3]), p = v.xz * cell + mid; float n = _LCell.z, d = max(abs(p.x - _LEye.x), abs(p.y - _LEye.z)) / cell, k = saturate((d - (n - 5) * .72) / ((n - 5) * .28)); if (cell < _LCell.x * 1.01) k = max(k, _LCell.y);
-            float2 odd = frac(v.xz * .5) * 2; p = (v.xz - odd * k) * cell + mid; return float3(p.x, LHeight(p), p.y);
+            float2 odd = frac(v.xz * .5) * 2; p = (v.xz - odd * k) * cell + mid; return float3(p.x, LHeight(p) - LDug(p), p.y);
         }
         ENDHLSL
         Pass

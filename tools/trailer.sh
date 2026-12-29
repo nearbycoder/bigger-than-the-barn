@@ -13,3 +13,7 @@ while IFS='|' read -r f a d t; do f="$(echo $f)"; [ -z "$f" ] || [ "${f:0:1}" = 
 M="$R/game/Assets/Resources/Music/${MUSIC:-theme_3}.ogg"
 ffmpeg -v error -y -f concat -safe 0 -i "$W/list" -ss "${AT:-0}" -t "$L" -i "$M" -filter_complex "[0:v]fade=in:0:20,fade=out:st=$(awk "BEGIN{print $L-.8}"):d=0.8[v];[1:a]loudnorm=I=-15:TP=-1.5,afade=in:d=0.15,afade=out:st=$(awk "BEGIN{print $L-2}"):d=2[a]" -map '[v]' -map '[a]' -c:v libx264 -preset slow -crf 24 -maxrate 6M -bufsize 12M -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -map_metadata -1 "$R/press/trailer.mp4"
 echo "trailer $L s, $(du -h "$R/press/trailer.mp4" | cut -f1)"
+# The loop: tools/qa/loop.txt (film | from | length), hard cuts, no sound, no words
+rm -f "$W/list2"; n=0; while IFS='|' read -r f a d; do f="$(echo $f)"; [ -z "$f" ] || [ "${f:0:1}" = "#" ] && continue; o="$W/l$n.mp4"; n=$((n+1)); ffmpeg -v error -y -ss "$(echo $a)" -t "$(echo $d)" -i "$F/$f.mp4" -an -r 30 -vf scale=1280:720:flags=lanczos -c:v libx264 -preset fast -crf 14 -pix_fmt yuv420p "$o" < /dev/null; echo "file '$o'" >> "$W/list2"; done < "$R/tools/qa/loop.txt"
+ffmpeg -v error -y -f concat -safe 0 -i "$W/list2" -an -c:v libx264 -preset slow -b:v 2700k -maxrate 4M -bufsize 6M -pix_fmt yuv420p -movflags +faststart -map_metadata -1 "$R/press/loop.mp4"
+echo "loop $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$R/press/loop.mp4") s, $(du -h "$R/press/loop.mp4" | cut -f1)"
