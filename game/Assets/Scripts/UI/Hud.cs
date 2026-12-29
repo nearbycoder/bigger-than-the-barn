@@ -31,12 +31,14 @@ namespace Bttb
         public void Build()
         {
             Display = Resources.Load<Font>("UI/Fonts/Caprasimo-Regular"); Text = Resources.Load<Font>("UI/Fonts/AlegreyaSans-Medium"); TextBold = Resources.Load<Font>("UI/Fonts/AlegreyaSans-Bold"); if (!Text) Text = TextBold ? TextBold : Display; if (!TextBold) TextBold = Text; if (!Display) Display = TextBold; Ui.Display = Display; Ui.Text = Text; Ui.Bold = TextBold; Ui.Forget(); Ui.K = Mathf.Clamp(G.Set?.TextSize ?? 1, .8f, 1.5f); Learnt();
-            var src = Resources.Load<PanelSettings>("UI/Panel"); if (src) panel = Instantiate(src); else { Debug.LogWarning("no UI/Panel asset: run the project setup"); panel = ScriptableObject.CreateInstance<PanelSettings>(); } panel.scaleMode = PanelScaleMode.ConstantPixelSize; panel.sortingOrder = 10; panel.clearColor = false; panel.clearDepthStencil = true;
-            doc = gameObject.AddComponent<UIDocument>(); doc.panelSettings = panel; Root = doc.rootVisualElement ?? new VisualElement(); Root.Fill().Dead(); Root.name = "bttb";
+            var src = Resources.Load<PanelSettings>("UI/Panel"); if (src) panel = Instantiate(src); else { Debug.LogWarning("no UI/Panel asset: run the project setup"); panel = ScriptableObject.CreateInstance<PanelSettings>(); panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UI/Theme"); } panel.scaleMode = PanelScaleMode.ConstantPixelSize; panel.sortingOrder = 10; panel.clearColor = false; panel.clearDepthStencil = true;
+            doc = gameObject.AddComponent<UIDocument>(); doc.panelSettings = panel; if (doc.rootVisualElement == null) { doc.enabled = false; doc.enabled = true; } Root = doc.rootVisualElement ?? new VisualElement(); Root.Fill().Dead(); Root.name = "bttb";
             hud = Ui.Box().Fill(); over = Ui.Box().Fill(); menus = Ui.Box().Fill(); Root.With(hud, over, menus); BuildFlight(); BuildTouch(); BuildSaying(); Fit(true);
-            Bus.Line += OnLine; if (G.Set != null) G.Set.Changed += OnSettings;
+            Bus.Line += OnLine; Store.Changed += Swapped; if (G.Set != null) G.Set.Changed += OnSettings; if (!ear) { ear = gameObject.AddComponent<HudEar>(); ear.Hud = this; }
         }
-        void OnDestroy() { Bus.Line -= OnLine; if (G.Set != null) G.Set.Changed -= OnSettings; if (simOn != null) simOn.On -= OnSim; Unhook(); if (paused) Pause(false); }
+        /// <summary>Another game under the same Sim (import, start again): nothing of the last one stays on the screen, and every number is read afresh.</summary>
+        void Swapped() { scaleWas = 1; Silence(); if (simOn != null) simOn.On -= OnSim; simOn = null; sizeKey = likeKey = -1; rulerSize = 0; titleGo = Store.HasSave; if (title != null) FillTitle(); }
+        void OnDestroy() { Bus.Line -= OnLine; Store.Changed -= Swapped; if (G.Set != null) G.Set.Changed -= OnSettings; if (simOn != null) simOn.On -= OnSim; Unhook(); if (paused) Pause(false); }
         void OnSettings() { float k = Mathf.Clamp(G.Set.TextSize, .8f, 1.5f); if (Mathf.Abs(k - Ui.K) > .01f) { Ui.Resize(k); Fit(true); } }
 
         // ---------------------------------------------------------------- fitting the screen

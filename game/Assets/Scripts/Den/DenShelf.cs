@@ -100,7 +100,7 @@ namespace Bttb
             // keys and pad
             var n = I.Nav; if (n.sqrMagnitude > .25f) { navT -= dt; if (!navHeld || navT <= 0) { navT = navHeld ? .17f : .38f; navHeld = true; Step(n); } } else { navHeld = false; navT = 0; }
             if (I.OkDown && !I.PointerDown) { still = 0; if (bar >= 0) PressBar(bar); else if (sel != null) { if (sel.Sort == Sort.Dig) { digging = !digging; } else Use(sel); } else Step(Vector2.up); return; }
-            if (I.BackDown) { if (yours) { See(false); return; } if (armed != null) { armed = null; cardDirty = true; return; } if (showcase == null) Fly(); return; }
+            if (I.BackDown) { if (yours) { See(false); return; } if (armed != null) { armed = null; cardDirty = true; return; } if (showcase != null) Showcase(null); else Fly(); return; }
             if (showcase == null && inT > .8f && (I.SwoopDown || I.FlapDown) && !I.OkDown && !I.PointerDown && I.By is Inp.Kind.Keys or Inp.Kind.Pad) { Fly(); return; }
             Digging(dt);
         }

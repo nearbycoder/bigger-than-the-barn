@@ -35,7 +35,7 @@ namespace Bttb
         /// <summary>There is always a spoon on the first sill at the start: the first and the last thing in the game.</summary>
         void FirstSpoon()
         {
-            firstSpoon = -1; if (!G.Props || Did("firstspoon")) return; firstSpoon = Find("spoon", Sill, false, 1.1f); if (firstSpoon < 0) firstSpoon = G.Props.Add("spoon", Sill + Vector3.up * .01f, 78, 1, false);
+            firstSpoon = -1; if (!G.Props || Did("firstspoon")) return; firstSpoon = Find("spoon", Sill, false, 1.1f); if (firstSpoon < 0 && (firstSpoon = Find("spoon", Sill, true, 1.1f)) >= 0) G.Props.PutBack(firstSpoon, false); if (firstSpoon < 0) firstSpoon = G.Props.Add("spoon", Sill + Vector3.up * .01f, 78, 1, false);
         }
         void TitleTick()
         {
@@ -81,7 +81,7 @@ namespace Bttb
 
         IEnumerator OffWeGo()
         {
-            var d = G.Dragon; Pose("look"); if (d && d.Rig) d.Rig.Shake(); yield return .45f; Launch(); if (G.Sim.D.Act == 6) giveS = GiveS.Fetch; yield return .1f;
+            var d = G.Dragon; Pose("look"); if (d && d.Rig) d.Rig.Shake(); yield return .45f; Launch(); if (G.Sim.D.Act == 6) { giveS = GiveS.Fetch; giveT = 0; } yield return .1f;
         }
         /// <summary>Out of the den, or off the sill, already flying.</summary>
         void Launch()
@@ -90,20 +90,20 @@ namespace Bttb
         }
 
         // ---- the first minute: nothing is explained that the player finds out by themselves
-        float lessonT, glintT; bool swooped, prompting, taughtSpoon;
+        float lessonT, glintT; bool swooped, taughtSpoon, taughtNear;
         void Lessons(float t)
         {
-            var S = G.Sim; if (S.D.Act != 1 || Did("lessons")) return; lessonT += t; glintT -= t; var d = G.Dragon; if (!d) return; int load = d.Load.Count; void Tell(string k, string w) { prompting = true; Prompt(k, w); } void Hush() { if (prompting) { prompting = false; Prompt(null, null); } }
+            var S = G.Sim; if (Did("lessons")) return; if (S.D.Act != 1) { Hush(); Aim(null); Once("lessons"); return; } lessonT += t; glintT -= t; var d = G.Dragon; if (!d) return; int load = d.Load.Count;
             if (!Did("firstspoon"))
             {   // one bright thing straight ahead
                 if (firstSpoon >= 0 && G.Props && G.Props.Here(firstSpoon) && glintT < 0) { glintT = 1.7f; G.Props.Glint(firstSpoon); }
                 if (load > 0 || S.D.Pile.Count > 0) { Once("firstspoon"); lessonT = 0; Hush(); return; }
-                if (lessonT > 1.2f && !taughtSpoon) { taughtSpoon = true; if (G.Folk) G.Folk.TeachFirstSpoon(); } if (lessonT > 3.5f && !swooped && !prompting) Tell("swoop", "Swoop"); else if (swooped && lessonT > 9 && !prompting) Tell("swoop", "Hold it near something shiny"); if (lessonT > 24 && prompting && !G.In.Steering) { lessonT = 5; Tell("steer", "Steer"); } return;
+                if (lessonT > 1.2f && !taughtSpoon) { taughtSpoon = true; if (G.Folk) G.Folk.TeachFirstSpoon(); } if (lessonT > 3.5f && !swooped && !prompting) Tell("swoop", "Swoop"); else if (swooped && lessonT > 9 && !taughtNear) { taughtNear = true; Tell("swoop", "Hold it near something shiny"); } if (lessonT > 24 && prompting && !G.In.Steering) { lessonT = 5; taughtNear = false; Tell("steer", "Steer"); } return;
             }
             if (!Did("firsthome"))
             {
-                Aim("Home", G.Den ? G.Den.Mouth : Valley.At("den0").Pos); if (S.D.Pile.Count > 0) { Once("firsthome"); Aim(null); Hush(); lessonT = 0; Play("one clink", OneClink, 6, first: true); return; }
-                if (lessonT > 5 && load > 0 && !prompting) Tell("", "Take it home, to the hollow under the oak"); if (lessonT > 40) { lessonT = 6; prompting = false; } return;
+                Aim("Home", G.Den ? G.Den.Mouth : Valley.At("den0").Pos); if (S.D.Pile.Count > 0) { Once("firsthome"); Aim(null); Hush(); lessonT = 0; if (S.D.Pile.Count == 1) Play("one clink", OneClink, 6, first: true); return; }
+                if (lessonT > 5 && load > 0 && !prompting) Tell("", "Take it home, to the hollow under the oak"); if (lessonT > 40) { lessonT = 6; Hush(); } return;
             }
             if (S.D.Owned.Count > 0) { Hush(); Aim(null); Once("lessons"); return; }
             if (S.CanBuy("claw1")) { Aim("Something new at home", G.Den ? G.Den.Mouth : default); if (load == 0 && lessonT > 4 && !prompting) Tell("swoop", "Land in the hollow"); if (load > 0 && prompting) Hush(); } else Hush();
@@ -118,7 +118,11 @@ namespace Bttb
         /// <summary>In the den for the first time with enough for the first upgrade: the den lifts it out and shows it.</summary>
         void DenTick(float t)
         {
-            var S = G.Sim; if (S.ShedReady && !Waiting("shed")) { Play("shed", Shed, 55, ShedDone, first: true, when: () => true); return; } if (S.D.Owned.Count == 0 && taught != "claw1" && S.CanBuy("claw1")) { taught = "claw1"; Teach("claw1"); }
+            var S = G.Sim; Hush(); if (S.D.Act == 1 && S.D.Pile.Count > 0 && Once("firsthome"))
+            {   // landed inside with it, instead of flying past the mouth
+                Once("firstspoon"); Aim(null); lessonT = 0; if (S.D.Pile.Count == 1 && quiet > 0) Bus.Say("narrator", "One spoon. It is a start.", 3); Store.Soon();
+            }
+            if (S.ShedReady && !Waiting("shed")) { Play("shed", Shed, 55, ShedDone, first: true, when: () => true); return; } if (S.D.Owned.Count == 0 && taught != "claw1" && S.CanBuy("claw1")) { taught = "claw1"; Teach("claw1"); }
         }
         /// <summary>The den sets this to its own way of showing one upgrade.</summary>
         public static Action<string> ShowOff;

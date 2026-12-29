@@ -136,7 +136,7 @@ namespace Bttb
         // ---- act six: everything goes back
         void GiveBack(ref Inp i)
         {
-            var s = G.Sim; if (D.State == Dragon.Mode.Swoop) { i.Swoop = true; return; } string id = s.GivePlace; var p = Valley.At(id); giveT += Dt; if (D.Load.Count == 0) { doing = "fetching the next load to give back"; Home(ref i, true); if (homeT < -1) homeT = 60; return; }
+            var s = G.Sim; if (D.State == Dragon.Mode.Swoop) { i.Swoop = true; return; } string id = s.GivePlace; var p = Valley.At(id); giveT += Dt; if (D.Load.Count == 0 && Haul.Things.Count == 0) { doing = "fetching the next load to give back"; Home(ref i, true); return; } homeT = 90 * D.Slowness; homeTry = 0;
             var to = p.Pos; float d = Flat(to - D.Pos).magnitude, near = Mathf.Max(p.Radius * .6f, S * 3); doing = $"giving things back to {id}, {d / S:0} lengths away"; if (d < near + D.Cruise * .8f && Mathf.Abs(Off(to)) < 60) { i.Swoop = Mathf.Repeat(Time.time, 1.4f) < .8f; i.LobDown = Every(ref okT, 4); Steer(ref i, to, true); return; }
             if (d < near * 2 && Mathf.Abs(Off(to)) > 80) { if (awayT <= 0) { awayT = 2 * D.Slowness; awayTo = D.Pos + Flat(D.Vel).normalized * (near + S * 12) + Vector3.up * S * 2; } } awayT -= Dt; Steer(ref i, awayT > 0 ? awayTo : to + Vector3.up * S * 3);
         }
@@ -161,6 +161,6 @@ namespace Bttb
             // try something else
             shun.Clear(); Shun(prize, 300); prize = -1; homing = false; var to = Valley.At(G.Sim.D.Act switch { 1 => "farmhouse", 2 => "barn", 3 => "town", 4 => "castle", _ => "mother" }).Pos; if (!G.Den.Inside && !G.Story.Busy) D.Place(to + new Vector3(S * 6, S * 8 + 5, -S * 10), 0);
         }
-        float quiet; void Stuck(string why) { if (Time.realtimeSinceStartup < quiet) return; quiet = Time.realtimeSinceStartup + 1; string s = $"{G.Sim.D.PlaySeconds / 60:0.0} min: {why}: {Where()}, goal {G.Sim.Goal.Id} at {G.Sim.Goal.Place}"; if (stuck.Count < 40) stuck.Add(s); Say("stuck " + s); }
+        float quiet; void Stuck(string why) { if (Time.realtimeSinceStartup < quiet) return; quiet = Time.realtimeSinceStartup + 1; string s = $"{G.Sim.D.PlaySeconds / 60:0.0} min: {why}: {Where()}, goal {G.Sim.Goal.Id} at {G.Sim.Goal.Place}"; if (stuck.Count < 40) stuck.Add(s); Say("stuck " + s); Debug.LogError("PILOT stuck at " + s); }
     }
 }

@@ -20,7 +20,7 @@ namespace Bttb
             public AudioLowPassFilter L;
 #endif
         }
-        readonly Dictionary<string, Def> defs = new(200); readonly Voice[] pool = new Voice[Voices]; readonly List<Loop> loops = new(); Transform root, ear, ownEar; float limit = 1, duck = 1, duckTo = 1, duckLeft, now, earLook; bool alive, built; double lastDsp; uint seed = 2463534242;
+        readonly Dictionary<string, Def> defs = new(200); readonly Voice[] pool = new Voice[Voices]; readonly List<Loop> loops = new(); Transform root, ear, ownEar; float limit = 1, duck = 1, duckTo = 1, duckLeft, now, earLook; bool alive, built; double lastDsp = -1; uint seed = 2463534242;
         /// <summary>Silences everything at once, whatever the settings say.</summary>
         public static bool Mute; /// <summary>Set by the autopilot: keep playing when the window loses focus.</summary>
         public static bool KeepOn;
@@ -42,12 +42,12 @@ namespace Bttb
 #endif
             }
             Tune(); wind = new Loop(this, "wind"); rush = new Loop(this, "rush"); fire = new Loop(this, "fire") { Up = 14, Down = 6 }; hearth = new Loop(this, "hearth"); day = new Loop(this, "amb_day") { Up = .5f, Down = .7f }; town = new Loop(this, "amb_town") { Up = .5f, Down = .7f }; high = new Loop(this, "amb_high") { Up = .5f, Down = .7f }; water = new Loop(this, "amb_water") { Up = 1, Down = 1 }; den = new Loop(this, "amb_den") { Up = 1.5f, Down = 1.5f };
-            Bus.Cue += OnCue; if (G.Dragon) G.Dragon.Grabbed += OnGrabbed; Ears(); BuildScore(); if (all.Length == 0) Debug.LogWarning("SOUND no clips in Resources/Sfx");
+            Bus.Cue += OnCue; if (G.Dragon) G.Dragon.Grabbed += OnGrabbed; global::Kit.Host.Shown += Seen; Ears(); BuildScore(); if (all.Length == 0) Debug.LogWarning("SOUND no clips in Resources/Sfx");
         }
-        void OnDestroy() { Bus.Cue -= OnCue; if (G.Dragon) G.Dragon.Grabbed -= OnGrabbed; AudioListener.pause = false; }
+        void OnDestroy() { Bus.Cue -= OnCue; global::Kit.Host.Shown -= Seen; if (G.Dragon) G.Dragon.Grabbed -= OnGrabbed; AudioListener.pause = false; }
         AudioSource Source(string n) { var g = new GameObject(n); g.transform.SetParent(root, false); var a = g.AddComponent<AudioSource>(); a.playOnAwake = false; a.dopplerLevel = 0; a.spatialBlend = 0; a.rolloffMode = AudioRolloffMode.Logarithmic; a.minDistance = 1e6f; a.maxDistance = 2e6f; a.spread = 50; a.volume = 0; return a; }
         /// <summary>There must be exactly one pair of ears. The camera's if it has one, else our own, which follow the camera.</summary>
-        void Ears() { var l = FindObjectsByType<AudioListener>(FindObjectsSortMode.None); AudioListener other = null; foreach (var q in l) if (!ownEar || q.transform != ownEar) other = q; if (other) { ear = other.transform; if (ownEar) { Destroy(ownEar.gameObject); ownEar = null; } } else { if (!ownEar) { ownEar = new GameObject("Ears").transform; ownEar.SetParent(root, false); ownEar.gameObject.AddComponent<AudioListener>(); } ear = ownEar; } }
+        void Ears() { var l = FindObjectsByType<AudioListener>(); AudioListener other = null; foreach (var q in l) if (!ownEar || q.transform != ownEar) other = q; if (other) { ear = other.transform; if (ownEar) { Destroy(ownEar.gameObject); ownEar = null; } } else { if (!ownEar) { ownEar = new GameObject("Ears").transform; ownEar.SetParent(root, false); ownEar.gameObject.AddComponent<AudioListener>(); } ear = ownEar; } }
 
         Def Of(string n) => defs.TryGetValue(n, out var d) ? d : null;
         void Set(string names, float vol = 1, int cap = 3, int pri = 5, float gap = .045f, float reach = 60, float wander = .05f, bool flat = false) { foreach (var n in names.Split(' ')) if (defs.TryGetValue(n, out var d)) { d.Vol = vol; d.Cap = cap; d.Pri = pri; d.Gap = gap; d.Reach = reach; d.Wander = wander; d.Flat = flat; } }
@@ -74,7 +74,7 @@ namespace Bttb
         float Far(Vector3 at, float reach, float size) { if (!ear) return 1; float u = Mathf.Max(.8f, G.S, size * .35f), d = (at - ear.position).magnitude / u - 6; if (d <= 0) return 1; d = 1 - d / reach; return d <= 0 ? 0 : d * d; }
         void Go(Def d, Vector3 at, float vol, float pitch, bool flat, float cut, float size)
         {
-            if (!alive || !built || d.Clips.Length == 0 || Sfx <= .001f || vol <= .003f) return; float far = flat ? 1 : Far(at, d.Reach, size), g = vol * d.Vol; if (g * far < .012f) return;
+            if (!alive || !built || AudioListener.pause || d.Clips.Length == 0 || Sfx <= .001f || vol <= .003f) return; float far = flat ? 1 : Far(at, d.Reach, size), g = vol * d.Vol; if (g * far < .012f) return;
             // Too soon after the last: that one gets louder instead. Ten at once is twice one, not ten times.
             if (now - d.Last < d.Gap && d.At != null && d.At.D == d && d.At.A.isPlaying) { var m = d.At; m.Merged++; m.Gain = Mathf.Min(Mathf.Max(m.Gain, g) + g * .25f / m.Merged, 1.4f * d.Vol); return; }
             Voice free = null, own = null, weak = null; int mine = 0; float low = float.MaxValue; float mineScore = Score(d, g * far, now);
@@ -234,9 +234,9 @@ namespace Bttb
         // ---------------------------------------------------------------- every frame
         void LateUpdate()
         {
-            if (!built) return; now = Time.unscaledTime; float dt = Mathf.Min(.1f, Time.unscaledDeltaTime); double dsp = AudioSettings.dspTime; if (dsp != lastDsp) alive = true; lastDsp = dsp;
+            if (!built) return; now = Time.unscaledTime; float dt = Mathf.Min(.1f, Time.unscaledDeltaTime); double dsp = AudioSettings.dspTime; if (lastDsp >= 0 && dsp != lastDsp) alive = true; lastDsp = dsp;
             if (earLook < 2 && (earLook += dt) >= 2 || !ear) Ears(); if (ownEar) { var c = Camera.main; if (c) ownEar.SetPositionAndRotation(c.transform.position, c.transform.rotation); }
-            if (!alive) return; // a browser gives no sound before the first touch; nothing is queued up to burst out later
+            if (!alive || AudioListener.pause) return; // a browser gives no sound before the first touch, and a window in the background gives none at all; nothing is queued up to burst out later
             if (duckLeft > 0) duckLeft -= dt; else duckTo = 1; duck = Mathf.MoveTowards(duck, duckTo, dt * (duckTo < duck ? 5 : .7f));
             heat = Mathf.Max(0, heat - dt * .05f); if (heat > .95f && !G.Title) stormLeft = 16; else if (heat < .3f) stormLeft -= dt;
             if ((complain -= dt) < 0) { complain = R(2.2f, 5); var l = G.Dragon ? G.Dragon.Load : null; if (l != null && l.Count > 0 && !G.Paused) Complain(l[(int)R(0, l.Count - .01f)], false); }
@@ -248,7 +248,7 @@ namespace Bttb
 
         // ---------------------------------------------------------------- leaving and coming back
         bool focused; void OnApplicationFocus(bool on) { if (on) focused = true; if (on || focused) Hold(!on); }
-        void OnApplicationPause(bool off) => Hold(off);
+        void OnApplicationPause(bool off) => Hold(off); void Seen(bool on) => Hold(!on);      // Seen: the browser hides and shows the page, with or without a word about focus
         double heldAt; void Hold(bool off) { if (KeepOn) off = false; if (off == AudioListener.pause) return; if (off) heldAt = AudioSettings.dspTime; AudioListener.pause = off; if (!off && built) { double gap = AudioSettings.dspTime - heldAt; if (gap > .05) Shift(gap); } }
     }
 }

@@ -25,7 +25,7 @@ Shader "Bttb/Sky"
                     float3 o = float3(Hash(f + 3.1), Hash(f + 7.7), Hash(f + 5.3)) * .5 + .25; float r = length(frac(q) - o); half m = smoothstep(k ? .20 : .15, .01, r); half3 tint = lerp(half3(1, .82, .62), half3(.72, .84, 1.15), Hash(f + 1.9));
                     c += tint * m * b * (k ? .75 : 2.4) * (.78 + .22 * sin(tw * (1.5 + h * 3) + h * 900));
                 }
-                float band = exp(-pow(dot(d, normalize(float3(.55, .35, -.76))) * 3.2, 2)); c += half3(.060, .070, .115) * band * (.35 + 1.3 * N(d.xz * .9 + d.y, 0) * N(d.zy * 2.3, 0)); return c;
+                float g = dot(d, normalize(float3(.55, .35, -.76))) * 3.2, band = exp(-g * g); c += half3(.060, .070, .115) * band * (.35 + 1.3 * N(d.xz * .9 + d.y, 0) * N(d.zy * 2.3, 0)); return c;
             }
             half3 Moon(float3 d, half3 c)
             {

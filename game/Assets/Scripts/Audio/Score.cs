@@ -37,7 +37,7 @@ namespace Bttb
             int k = Mathf.Max(1, stems); var p = new Piece { Name = n, Body = body, A = new AudioSource[k], B = new AudioSource[k], C = new AudioClip[k], W = new float[k], Goal = new float[k], Idle = new float[k], In = new bool[k], Lufs = lufs }; pieces[n] = p;
             for (int i = 0; i < k; i++) { p.C[i] = Resources.Load<AudioClip>("Music/" + (stems > 0 ? n + "_" + (i + 1) : n)); p.Goal[i] = p.W[i] = stems > 0 ? 0 : 1; if (!p.C[i]) { if (i == 0) Debug.LogWarning("SOUND no music " + n); continue; } p.A[i] = Source("music " + n); p.B[i] = Source("music " + n); p.A[i].clip = p.B[i].clip = p.C[i]; p.A[i].priority = p.B[i].priority = 0; } return p;
         }
-        static void Reset(Piece p) { for (int i = 0; i < p.C.Length; i++) { if (p.A[i]) p.A[i].Stop(); if (p.B[i]) p.B[i].Stop(); p.In[i] = false; } p.Started = p.Over = false; p.Round = -1; p.Sick = 0; }
+        static void Reset(Piece p) { for (int i = 0; i < p.C.Length; i++) { if (p.A[i]) p.A[i].Stop(); if (p.B[i]) p.B[i].Stop(); p.In[i] = false; } p.Started = p.Over = false; p.Round = -1; p.Next = 0; p.Sick = 0; }
 
         string Choose()
         {
@@ -61,7 +61,8 @@ namespace Bttb
                 if (p.Fade <= 0 && !on) { if (p != theme) { Reset(p); Unload(p); continue; } } Rest(p, dt);
                 bool ready = false; for (int i = 0; i < p.C.Length; i++) { bool need = p.Goal[i] > 0 && (on || p.Started) || p.W[i] > .001f; if (!p.C[i] || !need) continue; var st = p.C[i].loadState; if (st == AudioDataLoadState.Unloaded) p.C[i].LoadAudioData(); if (st == AudioDataLoadState.Loaded) ready = true; else if (st == AudioDataLoadState.Loading && !p.Started) { ready = false; break; } }
                 if (!p.Started) { if (!ready || !on) continue; p.Started = true; p.Over = false; p.T0 = dsp + .15; p.Round = 0; }
-                Rounds(p, dsp, dt); float pow = 0; for (int i = 0; i < p.C.Length; i++) { float to = p.Goal[i], v = p.W[i] = Mathf.MoveTowards(p.W[i], to, dt / (to > p.W[i] ? 5 : 7)); float l = Mathf.Sin(v * Mathf.PI / 2) * Mathf.Pow(10, (p.Lufs[Mathf.Min(i, p.Lufs.Length - 1)] + 18) / 20); pow += l * l; }
+                // A stem that has not come in yet (its file is loading, or the round is nearly over) waits at silence, or it would jump in at full voice.
+                Rounds(p, dsp, dt); float pow = 0; for (int i = 0; i < p.C.Length; i++) { float to = p.C.Length > 1 && !p.In[i] ? 0 : p.Goal[i], v = p.W[i] = Mathf.MoveTowards(p.W[i], to, dt / (to > p.W[i] ? 5 : 7)); float l = Mathf.Sin(v * Mathf.PI / 2) * Mathf.Pow(10, (p.Lufs[Mathf.Min(i, p.Lufs.Length - 1)] + 18) / 20); pow += l * l; }
                 // Six stems at once are louder than two. Hold the whole band to a level that rises gently as you grow.
                 float level = p == theme ? Mathf.Min(1, Mathf.Lerp(1.05f, 1.3f, G.Big01) / Mathf.Max(.2f, Mathf.Sqrt(pow))) : 1; float fade = Mathf.Sin(p.Fade * Mathf.PI / 2) * all * level;
                 for (int i = 0; i < p.C.Length; i++) if (p.A[i]) p.A[i].volume = p.B[i].volume = Mathf.Clamp01(Mathf.Sin(p.W[i] * Mathf.PI / 2) * fade);

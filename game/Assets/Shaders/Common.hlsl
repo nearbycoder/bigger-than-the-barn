@@ -1,6 +1,10 @@
 // Shared by every Bttb shader: the globals Look sets each frame, and what the air does to a colour. OWNER: atmosphere agent. Names and signatures are the contract.
 #ifndef BTTB_COMMON
 #define BTTB_COMMON
+// The project keeps its shadow bias on the receiving side, so the shader has to ask for it. (It is zero whenever the casters carry it.)
+#ifndef _SHADOW_RECEIVER_NORMAL_BIAS
+#define _SHADOW_RECEIVER_NORMAL_BIAS 1
+#endif
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 float4 _BSunDir;   // xyz towards the sun, or towards the moon at night: whatever throws the shadows
@@ -66,11 +70,13 @@ half BHaze(float3 ws, out half3 air)
 /// Haze laid over a colour. Blue goes first and comes back as air light, as it does over a real valley.
 half3 BFogged(half3 c, float3 ws) { half3 air; half k = BHaze(ws, air); half3 k3 = half3(sqrt(sqrt(k)) * sqrt(k), k, k * lerp(1, k, .22)); return c * k3 + air * (1 - k3); }
 
-/// Sun shadow at a point, soft, 0..1.
-half BShadow(float3 ws)
+/// Sun shadow at a point of a surface facing n, soft, 0..1.
+half BShadow(float3 ws, float3 n)
 {
-    half s = SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(ws, false), false); return lerp(1, lerp(s, 1, GetMainLightShadowFade(ws)), LAB_SHADOW);
+    half s = SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(ws, false, n), false); return lerp(1, lerp(s, 1, GetMainLightShadowFade(ws)), LAB_SHADOW);
 }
+/// The same where no normal is at hand: stepping towards the sun does the same job.
+half BShadow(float3 ws) { return BShadow(ws, _BSunDir.xyz); }
 /// What the clouds are made of, at a place over the valley (metres): about .5 on average. The sky and the shadows on the ground read the same thing, so the shadows belong to the clouds.
 float BCloudMap(float2 xz, float lod)
 {

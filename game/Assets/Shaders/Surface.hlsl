@@ -13,6 +13,8 @@ void BScreenAO(float4 cs)
 }
 half3 BLinear(half3 c) { return c * (c * (c * .305306011 + .682171111) + .012522878); }
 half BLum(half3 c) { return dot(c, half3(.2126, .7152, .0722)); }
+/// normalize() that survives a normal blended down to nothing: one NaN and the bloom makes a black square of it.
+half3 BUnit(float3 n) { float q = dot(n, n); return q > 1e-6 ? n * rsqrt(q) : float3(0, 1, 0); }
 
 /// One layer of the sheets on a horizontal ground plane (uv in metres), for terrain. a = RGB detail (mid grey = 1x) and height, b = normal xy, AO, roughness.
 void BLayer(float2 metres, float layer, float tile, out half4 a, out half4 b) { float2 u = metres / tile; a = SAMPLE_TEXTURE2D_ARRAY(_BSurface, sampler_BSurface, u, layer); b = SAMPLE_TEXTURE2D_ARRAY(_BBump, sampler_BBump, u, layer); }
@@ -39,7 +41,7 @@ half3 BLight(BSurf s, float3 ws, half3 v)
         half through = bThin > 0 ? BShadow(ws + l * bThin) * cl : sh; half back = pow(saturate(dot(-v, normalize(l + s.normal * .28))), 4); half soft = saturate(.32 - nl * .68); c += s.throughCol * _BSunCol.rgb * (thr * through * (soft * .85 + back * (.6 + soft) * 1.7) * lerp(1, ao, .5)); c += s.throughCol * BAmbient(-s.normal) * (thr * .30 * ao);
     }
     // sunlight glancing off (GGX)
-    float r1 = max(1 - s.smooth, .055), a = r1 * r1, a2 = a * a; float3 h = normalize(v + l); float nh = saturate(dot(s.normal, h)), lh = saturate(dot(l, h)), nls = saturate(nl), d = (nh * a2 - nh) * nh + 1, D = a2 / (d * d + 1e-7), V = .5 / max(lerp(2 * nls * nv, nls + nv, a), 1e-3); half3 f0 = lerp(half3(.04, .04, .04), s.albedo, s.metal); half3 F = f0 + (1 - f0) * pow(1 - lh, 5) * saturate(1.2 - r1); c += min(D * V * nls, 30) * F * sun;
+    float r1 = max(1 - s.smooth, .055), a = r1 * r1, a2 = a * a; float3 h = BUnit(v + l); float nh = saturate(dot(s.normal, h)), lh = saturate(dot(l, h)), nls = saturate(nl), d = (nh * a2 - nh) * nh + 1, D = a2 / (d * d + 1e-7), V = .5 / max(lerp(2 * nls * nv, nls + nv, a), 1e-3); half3 f0 = lerp(half3(.04, .04, .04), s.albedo, s.metal); half3 F = f0 + (1 - f0) * pow(1 - lh, 5) * saturate(1.2 - r1); c += min(D * V * nls, 30) * F * sun;
     // light from the whole sky and from the ground, darker and warmer in corners
     half3 up = BAmbient(s.normal), many = max(ao, ((ao * (2.0404 * s.albedo - .3324) + (-4.7951 * s.albedo + .6417)) * ao + (2.7552 * s.albedo + .6903)) * ao); c += dif * up * many; c += dif * _BSunCol.rgb * half3(1, .82, .56) * (saturate(.30 - s.normal.y * .55) * .055 * ao * cl);
     float3 rd = reflect(-v, s.normal); half3 sky = lerp(BSky(rd) * _BTwi.w, _BGround.rgb * _BTwi.w, smoothstep(.04, -.28, rd.y)), env = lerp(sky, BAmbient(rd), saturate(r1 * 1.35)); float4 k = r1 * float4(-1, -.0275, -.572, .022) + float4(1, .0425, 1.04, -.04); float k1 = min(k.x * k.x, exp2(-9.28 * nv)) * k.x + k.y; float2 ab = float2(-1.04, 1.04) * k1 + k.zw; half so = saturate(pow(max(nv + ao, 1e-3), exp2(-16 * r1 - 1)) - 1 + ao); c += env * (f0 * ab.x + ab.y) * so;
@@ -54,7 +56,7 @@ static const half BBUMP[24] = { .35, .9, 1.2, 1.0, .9, .9, 1, 1.25, .5, .7, 1.05
 struct BAttr { float3 pos : POSITION; float4 nor : NORMAL; half4 col : COLOR; half4 mat : TEXCOORD0; half4 tr : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
 float BLayerOf(half m) { return floor(m * 255 + .5); }
 /// What is known about one point of a thing.
-struct BPoint { float3 ws, os; half3 n, on, v; half4 col /* linear */, mat, tr; half shut, seed, weather, glint, warm; float top; };
+struct BPoint { float3 ws, os; half3 n, on, v; half4 col /* linear */, mat, tr; half shut, weather, glint, warm; float seed, top; };
 
 /// Wind, cloth, and the push of a passing dragon. h = metres above the foot of the thing. cloth: x flies from a pole, y hangs, z height of the top.
 float3 BSway(float3 ws, float3 os, half4 mat, half4 tr, float h, float4 cloth)
@@ -72,7 +74,7 @@ float3 BSway(float3 ws, float3 os, half4 mat, half4 tr, float h, float4 cloth)
 
 void BPick(float2 u, float L, float2 gx, float2 gy, out half4 a, out half4 b) { a = SAMPLE_TEXTURE2D_ARRAY_GRAD(_BSurface, sampler_BSurface, u, L, gx, gy); b = SAMPLE_TEXTURE2D_ARRAY_GRAD(_BBump, sampler_BBump, u, L, gx, gy); b.xy = b.xy * 2 - 1; }
 /// The sheets laid on a thing from its own space. bn: which way the surface leans, in that space. Sawn wood follows its grain, roofs run down their slope, all else is projected from three sides.
-void BTri(float3 p, half3 on, float L, half axis, half seed, float3 dx, float3 dy, out half4 a, out half4 b, out half3 bn)
+void BTri(float3 p, half3 on, float L, half axis, float seed, float3 dx, float3 dy, out half4 a, out half4 b, out half3 bn)
 {
     float k = 1 / BTILE[(int)(L + .5)]; p *= k; dx *= k; dy *= k; a = 0; b = 0; bn = 0; half3 m = abs(on);
     [branch] if (L == 1)
@@ -88,10 +90,11 @@ void BTri(float3 p, half3 on, float L, half axis, half seed, float3 dx, float3 d
     [branch] if (w.y > 0) { BPick(p.xz, L, dx.xz, dy.xz, c, d); a += w.y * c; b += w.y * d; bn += w.y * half3(d.x, 0, d.y); }
     [branch] if (w.z > 0) { BPick(p.xy, L, dx.xy, dy.xy, c, d); a += w.z * c; b += w.z * d; bn += w.z * half3(d.x, d.y, 0); }
 }
-/// Leans a normal by a slope given in any space the point has a position in (own space, rest pose): works for turned, instanced and skinned things alike.
+/// Leans a normal by a slope given in any space the point has a position in (own space, rest pose): works for turned, scaled, instanced and skinned things alike. The line with sqrt takes the thing's own scale out again, so bumps are as deep on a dragon of 400 m as on one of 40 cm.
 half3 BLean(float3 n, float3 bn, float3 dx, float3 dy, float3 wx, float3 wy)
 {
-    float3 r1 = cross(wy, n), r2 = cross(n, wx); float det = dot(wx, r1), s = det < 0 ? -1 : 1; float3 g = s * (dot(bn, dx) * r1 + dot(bn, dy) * r2); float3 o = abs(det) * n + g; float q = dot(o, o); return q > 1e-30 ? o * rsqrt(q) : n;
+    float3 r1 = cross(wy, n), r2 = cross(n, wx); float det = dot(wx, r1), s = det < 0 ? -1 : 1; float3 g = s * (dot(bn, dx) * r1 + dot(bn, dy) * r2);
+    g *= sqrt((dot(wx, wx) + dot(wy, wy)) / max(dot(dx, dx) + dot(dy, dy), 1e-20)); float3 o = abs(det) * n + g; float q = dot(o, o); return q > 1e-30 ? o * rsqrt(q) : n;
 }
 /// Shiny things far away sparkle like television snow unless what is too small to see is turned into roughness.
 half BCalm(half smooth, half3 n) { float3 a = ddx(n), b = ddy(n); float v = saturate(dot(a, a) + dot(b, b)) * .5, r = 1 - smooth; r = r * r; return 1 - sqrt(sqrt(saturate(r * r + min(v, .16)))); }
@@ -99,7 +102,7 @@ half BCalm(half smooth, half3 n) { float3 a = ddx(n), b = ddy(n); float v = satu
 /// The whole recipe for anything out of the workshop: pattern, wear, dirt, moss, wet, light through, glow.
 BSurf BObject(BPoint i, float3 dx, float3 dy, float3 wx, float3 wy)
 {
-    BSurf s = (BSurf)0; float L = BLayerOf(i.mat.x); half3 alb = i.col.rgb, on = normalize(i.on), n = i.n; half smooth = i.mat.z, ao = 1 - saturate(i.shut), str = i.mat.y, thr = i.tr.x; bool leaf = L == 3 || i.tr.y > .4; float3 o = i.os + i.seed * float3(17, 5, 11);
+    BSurf s = (BSurf)0; float L = BLayerOf(i.mat.x); half3 alb = i.col.rgb, on = BUnit(i.on), n = i.n; half smooth = i.mat.z, ao = 1 - saturate(i.shut), str = i.mat.y, thr = i.tr.x; bool leaf = L == 3 || i.tr.y > .4; float3 o = i.os + i.seed * float3(17, 5, 11);
     half4 big = SAMPLE_TEXTURE2D(_BNoise, sampler_BNoise, float2(o.x + o.z * .73, o.y * .8 + o.z * .41) * .17), mid = SAMPLE_TEXTURE2D(_BNoise, sampler_BNoise, float2(o.x - o.z * .61, o.y + o.x * .23 + o.z * .52) * 1.13); half run = SAMPLE_TEXTURE2D(_BNoise, sampler_BNoise, float2((o.x + o.z) * .29, o.y * .021)).g;
     // two sizes of unevenness over every surface, so nothing is ever one colour
     half patchy = (.76 + .48 * big.r) * (.87 + .26 * mid.g); alb *= lerp(1, patchy, LAB_NOISE); alb = lerp(alb, alb * half3(1.13, .97, .80), saturate((mid.r - .35) * 1.1) * .55 * LAB_NOISE);

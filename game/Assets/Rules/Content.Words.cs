@@ -40,6 +40,9 @@ namespace Bttb.Rules
             L("bread", "Warm bread is the hardest thing in the world to fly straight with.");
             L("cushion", "You have slept on stones all your life. Nobody mentioned cushions.");
             L("hat", "Worn once a week, to be looked at by people in other hats.");
+            L("mushroom", "Safe to eat, as far as you know. You know very little about mushrooms.");
+            L("basket", "They had only gone to look at a heron.");
+            L("chest", "Kept behind the barn, by a man who always said he had no treasure. Now he is telling the truth.");
             // Act 2
             L("lantern", "It was left on so that nobody would trip. They will manage.");
             L("goblet", "It says Arthur on it. You are Arthur now, on paper.");
@@ -58,6 +61,16 @@ namespace Bttb.Rules
             L("weathervane", "The wind still comes from the west. There is just nobody up there to say so.");
             L("cow", "She chewed the whole way. You have never been so thoroughly ignored.");
             L("cart", "The horse had been unhooked for lunch. The horse tells this story better.");
+            L("sack", "There is a thin white line across the valley now. It ends at your door.");
+            L("crate", "It says THIS WAY UP. You did your best.");
+            L("birdbath", "The sparrows stayed in. They say the view is better, but there is a draught.");
+            L("bench", "It has a small plaque: for Edith, who loved this view. You have shown her some others.");
+            L("woodpile", "Six weekends of stacking. You took it from the bottom, to see.");
+            L("trough", "The pigs looked at where it had been, and then at you, and then at the time.");
+            L("plough", "It has gone in a straight line all its life. It did not care for the corners.");
+            L("outhouse", "It was occupied. He has finished his newspaper and would like to be put back.");
+            L("signpost", "It still points to the next village. Twice a flight it is even right.");
+            L("gate", "You shut it behind you, out of manners. It did not help.");
             // Act 3
             L("stall", "Two leeks fell off over the bridge, and were sold before they landed.");
             L("rowboat", "There was a man in it. He swam off quite politely.");
@@ -73,6 +86,13 @@ namespace Bttb.Rules
             L("fountain", "It carried on for a while afterwards, out of habit.");
             L("cottage", "The kettle was on. You flew level the whole way, and it boiled at the door.");
             L("dovecote", "The doves have decided that it was the valley that moved.");
+            L("lamppost", "The lamplighter came round at dusk, and stood there for a while with his pole.");
+            L("shed", "There was a husband in it. He had been hoping for something like this.");
+            L("tent", "There were boots sticking out at one end. You turned round and handed him down.");
+            L("banner", "It says BEWARE OF THE DRAGON. You have hung it by the door.");
+            L("granary", "A whole winter of barley, and one mouse who thinks this is what happens if you are good.");
+            L("forge", "He finished the horseshoe on the way. You have no horse. You kept the horseshoe.");
+            L("townhouse_b", "The family waved from every window in turn, smallest at the top.");
             // Act 4
             L("townhouse_a", "Three floors and no lift, until now.");
             L("townhouse_c", "It had leaned on the house next door for ninety years. Next door is standing up straighter.");
@@ -88,6 +108,8 @@ namespace Bttb.Rules
             L("tower", "There was a princess in it. She asked if you could go round once more.");
             L("bridge", "The troll has asked where to send his post.");
             L("keep", "It is called the keep, so you will.");
+            L("inn", "It is called the Dragon's Head. You had a word with the sign.");
+            L("townhall", "They were in a meeting about you. The vote went ahead, and you lost by nine.");
             // Act 5
             L("abbey", "The monks did not look up. Being carried off is on the rota for Thursdays.");
             L("crag", "Three men have climbed it. You have made it much easier for the fourth.");
@@ -112,6 +134,12 @@ namespace Bttb.Rules
             S("fair", "The summer fair", "It runs all year, and only you go.", "bandstand", "maypole", "carriage", "rowboat", "dovecote");
             S("skyline", "The old skyline", "Everything that used to be taller than you.", "weathervane", "barn", "windmill", "mill", "appletree");
             S("street", "A nice quiet street", "Good neighbours. No through traffic.", "cottage", "townhouse_a", "townhouse_c", "bridge", "barge");
+            S("picnic", "Lunch outdoors", "It has not rained in here once.", "basket", "mushroom", "bench", "birdbath");
+            S("yard", "Round the back", "Nobody had tidied it since the old king. You have.", "crate", "sack", "woodpile", "trough", "plough");
+            S("way", "The way to anywhere", "There were a great many people on the road today, all asking.", "signpost", "gate", "lamppost");
+            S("garden", "The bottom of the garden", "He always meant to clear it out.", "outhouse", "shed", "granary", "chest");
+            S("camp", "Under canvas", "It sleeps forty. With you outside, none of them did.", "tent", "banner", "forge");
+            S("council", "The town council", "They are still in session. They have reached any other business.", "townhall", "inn", "townhouse_b");
             S("bells", "Things with bells on", "On the hour they all go off together, more or less.", "bell", "church", "abbey");
             S("siege", "One castle, some assembly", "It took them eighty years. You have most of the pieces.", "wall", "gatehouse", "tower", "keep", "watchtower", "trebuchet");
             S("country", "The countryside", "You have left them the footpath.", "crag", "grove", "fieldroll", "stonering", "viaduct");
@@ -158,6 +186,38 @@ namespace Bttb.Rules
             F("doorbell", "A doorbell", "bell", 1.2, "You tried it. Nobody came, but you did feel at home.");
             F("biscuit", "The last biscuit", "eggcup", 1.4, "You had told everybody there were none left. You had told yourself.");
             F("jar", "A jar marked NOT JAM", "jam", 1.2, "It is jam.");
+            F("pressed", "A pressed flower", "book", .9, "Somebody picked it on a good day. You shut the book again, quite carefully.");
+            F("cheese2", "A cheese you had given up on", "cheese", 1.2, "It has changed. So have you. There is no need to make it awkward.");
+            F("catbell", "A very small bell", "thimble", 1, "It was the cat's. You remember now why you wanted it.");
+            F("fine", "A fine", "book", 1.3, "For keeping a barn in a cave without a permit. The permit is two shillings.");
+            F("comb", "A comb", "spectacles", .9, "You have no hair, so you ran it down your back. It played a scale.");
+            F("soap", "A cake of soap", "cheese", .8, "It is not a cake. You found that out yesterday.");
+            F("mittens", "Four mittens on a string", "sock", 1.2, "One for each foot. Somebody measured you while you were asleep.");
+            F("stub", "The end of a candle", "candle", .8, "There is one wish left on it. You are saving it for something big.");
+            F("thanks", "A thank-you letter", "book", 1.4, "It is from the scarecrow. The farmer wrote it down for him.");
+            F("turnip", "A turnip", "apple", .7, "Nobody stole this. It was just here.");
+            F("oar", "One oar", "candle", .9, "He went round in circles for a week before he wrote to ask.");
+            F("wig", "The judge's wig", "yarn", 1.3, "You thought it was a sheep. The judge thought you were the weather.");
+            F("compass", "A compass", "watch", 1.2, "It used to point north. It points at you now. It must be all the gold.");
+            F("pea", "A dried pea", "thimble", .8, "It was right at the bottom. You had not slept properly since Tuesday.");
+            F("violin", "A violin", "bread", 1.3, "You plucked it once. Three dogs came out, and a vicar.");
+            F("stamps", "A stamp album", "book", 1.1, "One from every country there is. You had thought there was only this one.");
+            F("chinaegg", "A china egg", "eggcup", 1.1, "Put there to encourage the hen. She saw through it at once, and sits on it out of pity.");
+            F("dearmother", "A knight's letter home", "book", 1.4, "Dear Mother, it is bigger than they said. The food is good.");
+            F("tap", "A tap", "key", .8, "Only the tap. Somewhere there is a kitchen with a strong opinion.");
+            F("kite", "A kite", "hat", 1.2, "It spent two years in an oak. You fly it at night, when nobody is out.");
+            F("toffee", "A toffee", "jam", 1.3, "It has been through the whole hoard and picked up two rings on the way.");
+            F("timetable", "A timetable for the ferry", "book", 1, "It says the ferry is late. You looked out, and it was.");
+            F("sampler", "Some needlework", "cushion", 1.2, "It says HOME SWEET HOLE. You can see where Granny tried another word first.");
+            F("papercrown", "A paper crown", "hat", 1.4, "From somebody's birthday. It is the only crown that anybody ever gave you.");
+            F("mousedoor", "A tiny front door", "teacup", 1, "You knocked. He says to come back when you are smaller.");
+            F("plumstone", "A plum stone", "thimble", .7, "You planted it in the gold. You water it every day. You are not worried yet.");
+            F("gong", "A dinner gong", "pan", 1.4, "You hit it once, and four men came out of the wood and washed their hands.");
+            F("ransom", "A ransom note", "book", 1.3, "You had meant to send it. It says PLEASE, twice.");
+            F("penny", "A penny from the well", "spoon", 1, "Somebody wished on it for a quiet summer. You feel bad about that one.");
+            F("bluefeather", "A long blue feather", "candle", 1, "The jackdaw says that it is not his, and that he has never been asked such a thing.");
+            F("bib", "A bib", "sock", 1.7, "There is a small dragon sewn on it. The bib is very old, and as big as a sail.");
+            F("tape", "A tape measure", "yarn", 1.1, "You used to be one foot four. There is a pencil mark on the wall, quite low down.");
             F("poem", "A poem about you", "book", 1.5, "It rhymes dragon with wagon, and then, bravely, with dragon.");
         }
     }

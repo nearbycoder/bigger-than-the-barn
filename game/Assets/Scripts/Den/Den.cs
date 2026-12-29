@@ -39,9 +39,11 @@ namespace Bttb
                 c.Root = new GameObject("den" + i).transform; c.Root.SetParent(transform, false); c.Root.SetPositionAndRotation(c.Pos, c.Rot); c.Root.localScale = Vector3.one * c.Scale; c.Extra = new GameObject("things").transform; c.Extra.SetParent(c.Root, false); c.Pile.Scale = c.Scale; c.Pile.To = Matrix4x4.TRS(c.Pos, c.Rot, Vector3.one * c.Scale); c.Pile.Back = c.Pile.To.inverse;
                 var rock = Put("cave", c.Root, Vector3.zero, Quaternion.identity, 0, c); c.Rock = rock; c.RockMesh = rock.GetComponent<MeshFilter>(); rock.shadowCastingMode = ShadowCastingMode.On;
             }
-            air = new Mesh { name = "den air" }; air.MarkDynamic(); BuildAir(); Bind(); BuildShelf(); Bus.Cue += Hear;
+            air = new Mesh { name = "den air" }; air.MarkDynamic(); BuildAir(); Bind(); BuildShelf(); Bus.Cue += Hear; Store.Changed += Swapped;
         }
-        void OnDestroy() { Bus.Cue -= Hear; if (sim != null) sim.On -= Told; }
+        /// <summary>Another game under the same Sim (import, start again): the rules say nothing about it, so everything is looked at afresh.</summary>
+        void Swapped() { restock = arrange = true; extrasKey = null; showcase = null; showcaseItem = null; sel = armed = null; yours = false; }
+        void OnDestroy() { Bus.Cue -= Hear; Store.Changed -= Swapped; if (sim != null) sim.On -= Told; }
         void Hear(string cue, Vector3 at, float size, float k) { if (cue == "roar" && (at - Pos).magnitude < 9 * Scale) for (int i = 0; i < 20; i++) C.Pile.Spill(C.Pile.Glint(i * 7), 2.4f); }
         /// <summary>One model standing in a den. size 0 = as modelled (den metres), otherwise its longest side in den metres. Lamps shine on it.</summary>
         MeshRenderer Put(string model, Transform parent, Vector3 at, Quaternion rot, float size, Cave c, bool foot = true)

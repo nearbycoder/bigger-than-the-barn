@@ -107,8 +107,9 @@ namespace Bttb
         {
             if (held) { Object.Destroy(held.gameObject); held = null; } if (model == null) return; held = Models.Spawn(model, inner, 1); var b = Models.Get(model).Bounds; float s = size / Mathf.Max(.01f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z))); held.localScale = Vector3.one * s; held.localPosition = new Vector3(0, up * K.H - b.min.y * s, fwd * K.H); held.gameObject.SetActive(lod < 2);
         }
-        public Vector3 HandWorld => part.Length > 1 && armR >= 0 ? part[armR].TransformPoint(K.HandR) : T.position + Vector3.up * K.H * Scale * .6f;
-        public Vector3 HeadWorld => T.position + Vector3.up * K.H * Scale * .92f;
+        // Hidden, or one mesh without arms: the transforms still stand where it was last drawn, only Pos is true.
+        public Vector3 HandWorld => shown && lod < 2 && armR >= 0 ? part[armR].TransformPoint(K.HandR) : Pos + Vector3.up * K.H * Scale * .6f;
+        public Vector3 HeadWorld => Pos + Vector3.up * K.H * Scale * .92f;
         static float To(float a, float b, float k) => a + (b - a) * k;
         /// <summary>Moves the pose towards these arm and head angles. k from 1 - exp(-rate dt).</summary>
         public void Arms(float lFwd, float lOut, float rFwd, float rOut, float k) { LFwd = To(LFwd, lFwd, k); LOut = To(LOut, lOut, k); RFwd = To(RFwd, rFwd, k); ROut = To(ROut, rOut, k); }

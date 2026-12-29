@@ -22,9 +22,9 @@ Shader "Hidden/Bttb/Post"
             {
                 float raw = SampleSceneDepth(i.texcoord);
                 #if UNITY_REVERSED_Z
-                half open = raw < 1e-6 ? 1 : 0;
+                half open = raw <= 0 ? 1 : 0;
                 #else
-                half open = raw > .999999 ? 1 : 0;
+                half open = raw >= 1 ? 1 : 0;
                 #endif
                 float2 q = (i.texcoord - _BRay.xy) * float2(_BRay.w, 1); half3 c = SAMPLE_TEXTURE2D_LOD(_BlitTexture, sampler_LinearClamp, i.texcoord, 0).rgb; half l = max(c.r, max(c.g, c.b)); c *= saturate((l - .55) * 1.4) * min(1, 3 / max(l, 1e-3)); return half4(c * open * exp(-dot(q, q) * 9), 1);
             }

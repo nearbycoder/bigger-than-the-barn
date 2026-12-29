@@ -9,9 +9,6 @@ using Bttb.Rules;
 
 namespace Bttb
 {
-    /// <summary>Hears the player just after InputReader and before the game does, so a press in a menu is never also a press in the world.</summary>
-    [DefaultExecutionOrder(-90)] public sealed class HudEar : MonoBehaviour { public Hud Hud; void Update() { if (Hud) Hud.Hear(); } }
-
     /// <summary>Everything that opens and closes: title, pause, settings, controls, Graphics lab, saves, choices, time away, credits, photographs. All of it works with a mouse, a finger, keys or a pad.</summary>
     public sealed partial class Hud
     {
@@ -33,11 +30,13 @@ namespace Bttb
         void Sure(string what, string more, string yes, Action go) { var p = Open("sure", false, true, .6f); var box = Sheet(p, 420, what, false); box.Add(Ui.Say(more, 18, Art.Soft, false, TextAnchor.UpperCenter).Gap(b: 16)); var r = Ui.Box().Row(Align.Center, Justify.Center); r.style.flexWrap = Wrap.Wrap; r.With(p.Put(Btn("Never mind", Close)).Gap(6, 4, 6, 4), p.Put(Btn(yes, () => { Close(); go(); }, null, true)).Gap(6, 4, 6, 4)); box.Add(r); p.Mark(p.Knobs[0]); }
 
         // ---------------------------------------------------------------- hearing
-        /// <summary>Called by HudEar, before the game reads the input.</summary>
+        int heard = -1;
+        /// <summary>Called by HudEar, before the game reads the input. Whoever comes later in the same frame (Story calls it as well) changes nothing.</summary>
         public void Hear()
         {
-            if (Root == null) return; bool typing = Root.panel?.focusController?.focusedElement is TextField or TextElement && Top != null && Top.Id == "save"; var i = G.In; if (paused && Time.timeScale != timeWant) Time.timeScale = timeWant; InputReader.OverUi = MenuOpen || overPause; float step = Mathf.Min(.1f, Time.unscaledDeltaTime);
-            if (photo) { Photo(ref i, step); G.In = i; return; } var p = Top; if (p == null) { if (i.MenuDown && (G.Playing || G.Den && G.Den.Inside && !(i.BackDown && !G.Playing)) && !G.Title && now - closedAt > .15f) { OpenPause(); Eat(ref i); G.In = i; } return; }
+            if (Root == null || heard == Time.frameCount) return; heard = Time.frameCount; bool typing = Root.panel?.focusController?.focusedElement is TextField or TextElement && Top != null && Top.Id == "save"; var i = G.In; if (paused && Time.timeScale != timeWant) Time.timeScale = timeWant; InputReader.OverUi = MenuOpen || overPause; float step = Mathf.Min(.1f, Time.unscaledDeltaTime);
+            if (photo) { Photo(ref i, step); G.In = i; return; } var p = Top; if (p == null) { if (i.MenuDown && (G.Playing || G.Den && G.Den.Inside && !(i.BackDown && !G.Playing) || G.Story && G.Story.Busy && i.By != Inp.Kind.Touch) && !G.Title && now - closedAt > .15f) { OpenPause(); Eat(ref i); G.In = i; } return; }
+            if (typing) { var kb = UnityEngine.InputSystem.Keyboard.current; i.BackDown = kb != null && kb.escapeKey.wasPressedThisFrame || i.BackDown && i.By == Inp.Kind.Pad; i.MenuDown = false; } else if (i.By == Inp.Kind.Touch) i.MenuDown = false;   // P and Backspace are letters while you type, and there is no pause button on a page
             if (Time.frameCount <= p.Born) { Eat(ref i); G.In = i; return; } if (p.Tick != null && !p.Tick()) { if (Top == p) Close(); Eat(ref i); G.In = i; return; } if (Top != p) { Eat(ref i); G.In = i; return; }
             if (!typing)
             {
@@ -89,7 +88,7 @@ namespace Bttb
         // ---------------------------------------------------------------- title
         Pic lettering; float titleAge; VisualElement titleHint; Label titleSay; string titleSaid; Hand titleHand = (Hand)9;
         /// <summary>The title over the live scene. start: what a press does (null: the story hears the press itself). canContinue: there is a game to go on with.</summary>
-        public void ShowTitle(Action start, bool canContinue) { if (title != null) HideTitle(); titleStart = start; titleGo = canContinue; titleHid = false; title = Open("title", true, false, 0); title.pickingMode = start != null ? PickingMode.Position : PickingMode.Ignore; title.style.opacity = 1; title.Fade = 1; titleAge = 0; if (start != null) title.RegisterCallback<PointerDownEvent>(e => { if (e.target == title) Go(); }); FillTitle(); }
+        public void ShowTitle(Action start, bool canContinue) { if (title != null) HideTitle(); titleStart = start; titleGo = canContinue; titleHid = false; title = Open("title", true, false, 0); title.pickingMode = start != null ? PickingMode.Position : PickingMode.Ignore; title.style.opacity = 1; title.Fade = 1; titleAge = 0; Silence(); if (start != null) title.RegisterCallback<PointerDownEvent>(e => { if (e.target == title) Go(); }); FillTitle(); }
         void Go() { var s = titleStart; HideTitle(); s?.Invoke(); }
         public void HideTitle() { titleHid = true; titleStart = null; if (title == null) return; var t = title; title = null; pages.Remove(t); t.RemoveFromHierarchy(); lettering = null; closedAt = now; }
         void FillTitle()
@@ -98,7 +97,7 @@ namespace Bttb
             // a warm shade behind the letters, so the scene stays the scene and the words stay words
             lettering = new Pic((q, w, h) => Letters.Title(q, w, h, G.Set.ReducedMotion ? 1 : Mathf.Clamp01(titleAge / 1.1f)), lw, lh); lettering.style.height = lh; name.Add(lettering); titleSay = Ui.Say("Everything you steal makes you bigger.", Mathf.Clamp(lw * .046f, 17, 27), Art.Cream, true, TextAnchor.UpperCenter, false).Over(); titleSay.style.maxWidth = Mathf.Max(lw, 260); name.Add(titleSay.Gap(t: 4));
             titleHint = Ui.Box().Row(Align.Center, Justify.Center); titleHand = (Hand)9; var press = p.Put(new Knob(() => { if (titleStart != null) Go(); else if (G.Story) G.Story.Begin(); }, true) { name = "start" }); press.Pad(24, 11); press.Paper(77, .9f, 3); press.Add(titleHint); press.Gap(t: side ? 20 : 16); name.Add(press); if (titleGo && G.Sim != null) { var d = G.Sim.D; name.Add(Ui.Say(G.Sim.Act.Title + "  ·  " + Metres(G.Sim.Size) + " long  ·  " + Num(d.Glint) + " glint  ·  " + Span(d.PlaySeconds), 16, Art.Cream, true, TextAnchor.UpperCenter).Over().Gap(t: 8)); }
-            var row = Ui.Box().Row(Align.FlexStart, Justify.Center); if (titleGo) row.Add(p.Put(Round("spoon", "New game", () => Sure("Start again?", "The hoard, the size, all of it goes. You go back to the first windowsill.", "Start again", () => { Unlearn(); HideTitle(); if (G.Story) G.Story.NewGame(); else Store.Reset(); })))); row.Add(p.Put(Round("gear", "Settings", OpenSettings))); Knob snd = null; snd = p.Put(Round("sound", "Sound", () => { bool off = G.Set.Master > .01f; if (off) masterWas = G.Set.Master; G.Set.Master = off ? 0 : Mathf.Max(.3f, masterWas); G.Set.Save(); snd.userData = off ? "mute" : "sound"; (snd.Q<VisualElement>("pic") as Pic)?.Again(); })); snd.userData = G.Set.Master > .01f ? "sound" : "mute"; row.Add(snd); row.Add(p.Put(Round("eye", "Graphics lab", OpenLab))); foreach (var c in row.Children()) { c.Gap(5, 0, 5); c.RegisterCallback<PointerLeaveEvent>(_ => p.Mark(press, false)); } row.Gap(t: 14); if (side || high > 560) name.Add(row); else { row.At(0, null, 0, 0); p.Add(row); } if (!side) { row.RemoveFromHierarchy(); row.At(0, null, 0, iB); p.Add(row); }
+            var row = Ui.Box().Row(Align.FlexStart, Justify.Center); if (titleGo) row.Add(p.Put(Round("spoon", "New game", () => Sure("Start again?", "The hoard, the size, all of it goes. You go back to the first windowsill.", "Start again", () => { Unlearn(); HideTitle(); if (G.Story) G.Story.NewGame(); else Store.Reset(); })))); row.Add(p.Put(Round("gear", "Settings", OpenSettings))); Knob snd = null; snd = p.Put(Round("sound", "Sound", () => { bool off = G.Set.Master > .01f; if (off) masterWas = G.Set.Master; G.Set.Master = off ? 0 : Mathf.Max(.3f, masterWas); G.Set.Save(); snd.userData = off ? "mute" : "sound"; (snd.Q<VisualElement>("pic") as Pic)?.Again(); })); snd.userData = G.Set.Master > .01f ? "sound" : "mute"; row.Add(snd); row.Add(p.Put(Round("eye", "Graphics lab", OpenLab))); if (Application.platform is RuntimePlatform.OSXPlayer or RuntimePlatform.WindowsPlayer or RuntimePlatform.LinuxPlayer) row.Add(p.Put(Round("cross", "Quit", Application.Quit))); foreach (var c in row.Children()) { c.Gap(5, 0, 5); c.RegisterCallback<PointerLeaveEvent>(_ => p.Mark(press, false)); } row.Gap(t: 14); if (side || high > 560) name.Add(row); else { row.At(0, null, 0, 0); p.Add(row); } if (!side) { row.RemoveFromHierarchy(); row.At(0, null, 0, iB); p.Add(row); }
             p.Mark(press, false); press.Mark(false); titleHand = (Hand)9;
         }
         float masterWas = .9f;
@@ -117,7 +116,7 @@ namespace Bttb
         void FillPause(Page p)
         {
             var b = Sheet(p, 440, "Caught your breath"); if (G.Sim != null) { var d = G.Sim.D; int n = 0; foreach (var q in d.Taken) n += q.Value; b.Add(Ui.Say(G.Sim.Act.Title + "  ·  " + Metres(G.Sim.Size) + " nose to tail", 18, Art.Ink, true, TextAnchor.UpperCenter)); b.Add(Ui.Say(Num(n) + (n == 1 ? " thing stolen" : " things stolen") + "  ·  " + Num(d.HoardWorth) + " in the hoard  ·  " + Span(d.PlaySeconds), 16, Art.Soft, false, TextAnchor.UpperCenter).Gap(b: 10)); }
-            void Add(string t, Action go, string icon, bool strong = false) { var k = p.Put(Btn(t, go, icon, strong)); k.Gap(6, 5, 6, 5); b.Add(k); } Add("Fly on", Close, "swoop", true); Add("Settings", OpenSettings, "gear"); Add("Controls", OpenControls, "claws"); Add("Graphics lab", OpenLab, "eye"); if (G.Dragon && !(G.Den && G.Den.Inside)) Add("Take a photograph", OpenPhoto, "camera"); if (ToTitle != null) Add("Save and stop here", () => { Store.Save(); CloseAll(); ToTitle(); }, "den"); p.Mark(p.Knobs[0], false);
+            void Add(string t, Action go, string icon, bool strong = false) { var k = p.Put(Btn(t, go, icon, strong)); k.Gap(6, 5, 6, 5); b.Add(k); } Add("Fly on", Close, "swoop", true); Add("Settings", OpenSettings, "gear"); Add("Controls", OpenControls, "claws"); Add("Graphics lab", OpenLab, "eye"); if (G.Dragon && G.Playing) Add("Take a photograph", OpenPhoto, "camera"); if (ToTitle != null) Add("Save and stop here", () => { Store.Save(); CloseAll(); ToTitle(); }, "den"); p.Mark(p.Knobs[0], false);
         }
 
         // ---------------------------------------------------------------- settings
@@ -129,7 +128,7 @@ namespace Bttb
             Head(b, "Sound"); Slide(p, b, "Everything", 0, 1, .05f, () => s.Master, v => s.Master = v, Pc); Slide(p, b, "Music", 0, 1, .05f, () => s.Music, v => s.Music = v, Pc); Slide(p, b, "Effects", 0, 1, .05f, () => s.Sfx, v => s.Sfx = v, Pc);
             Head(b, "Picture"); Pick(p, b, "Quality", s.Quality < 0 ? "Auto keeps it smooth. Now: " + tiers[Mathf.Clamp(Look.Tier, 0, 3) + 1] : null, tiers, () => s.Quality + 1, v => { s.Quality = v - 1; if (s.Quality >= 0) Look.SetTier(s.Quality); }); Slide(p, b, "Text size", .8f, 1.5f, .1f, () => s.TextSize, v => s.TextSize = v, Pc); Slide(p, b, "Camera shake", 0, 1, .1f, () => s.Shake, v => s.Shake = v, Pc); Tick(p, b, "Less motion", "No swoops of the camera, no bouncing words.", () => s.ReducedMotion, v => s.ReducedMotion = v); Tick(p, b, "No flashes", null, () => s.NoFlashes, v => s.NoFlashes = v); Tick(p, b, "Shapes as well as colours", "An arrow over what you can lift, a weight over what you cannot.", () => s.ColourCues, v => s.ColourCues = v); if (!Application.isMobilePlatform) Tick(p, b, "Full screen", null, () => fullWant, v => { fullWant = v; Screen.fullScreen = v; });
             Head(b, "Steering"); Slide(p, b, "Sensitivity", .4f, 2, .1f, () => s.Sensitivity, v => s.Sensitivity = v, Pc); Tick(p, b, "Upside down", "Pull back to climb.", () => s.InvertY, v => s.InvertY = v); Tick(p, b, "Hold to steer", "The mouse steers only while its button is down. A short click swoops.", () => s.HoldToSteer, v => s.HoldToSteer = v); Tick(p, b, "Left-handed touch", "Buttons on the left, steering on the right.", () => s.LeftHanded, v => s.LeftHanded = v); { var k = Line(p, b, "Controls", "Every key and button.", Ui.Icon("right", 26, Art.Wax), OpenControls, null); k = Line(p, b, "Graphics lab", "Twelve switches, live over the valley.", Ui.Icon("right", 26, Art.Wax), OpenLab, null); }
-            Head(b, "Your game"); Line(p, b, "Move your save", "As text, to another machine and back.", Ui.Icon("right", 26, Art.Wax), OpenSave, null); Line(p, b, "Who made this", null, Ui.Icon("right", 26, Art.Wax), () => { CloseAll(); Credits(); }, null); Line(p, b, "Start again", "Back to the first windowsill. Asks first.", Ui.Icon("right", 26, Art.Wax), () => Sure("Start again?", "The hoard, the size, all of it goes. You go back to the first windowsill.", "Start again", () => { CloseAll(); Unlearn(); if (G.Story) G.Story.NewGame(); else Store.Reset(); }), null); Back(p, b, "Done"); p.Mark(p.Knobs[0], false);
+            Head(b, "Your game"); Line(p, b, "Move your save", "As text, to another machine and back.", Ui.Icon("right", 26, Art.Wax), OpenSave, null); Line(p, b, "Who made this", null, Ui.Icon("right", 26, Art.Wax), () => Credits(true), null); Line(p, b, "Start again", "Back to the first windowsill. Asks first.", Ui.Icon("right", 26, Art.Wax), () => Sure("Start again?", "The hoard, the size, all of it goes. You go back to the first windowsill.", "Start again", () => { CloseAll(); Unlearn(); if (G.Story) G.Story.NewGame(); else Store.Reset(); }), null); Back(p, b, "Done"); p.Mark(p.Knobs[0], false);
         }
         bool fullWant;
 
@@ -151,7 +150,24 @@ namespace Bttb
         void FillSave(Page p)
         {
             var b = Sheet(p, 560, "Move your save"); TextField Field(string v, bool only) { var f = new TextField { multiline = true, isReadOnly = only, value = v, maxLength = -1 }; f.style.height = 96; f.style.marginLeft = f.style.marginRight = 0; f.style.whiteSpace = WhiteSpace.Normal; f.style.fontSize = 14; if (TextBold) f.style.unityFontDefinition = FontDefinition.FromFont(Text); var i = f.Q<VisualElement>(TextField.textInputUssName); if (i != null) { i.style.backgroundColor = Art.C(0xFFFAEB); i.style.color = Art.Ink; i.style.borderLeftColor = i.style.borderRightColor = i.style.borderTopColor = i.style.borderBottomColor = Art.Burnt; i.style.borderLeftWidth = i.style.borderRightWidth = i.style.borderTopWidth = i.style.borderBottomWidth = 1.5f; i.style.whiteSpace = WhiteSpace.Normal; i.style.unityTextAlign = TextAnchor.UpperLeft; i.style.overflow = Overflow.Hidden; } return f; }
-            b.Add(Ui.Say("Copy this text and keep it somewhere safe.", 17, Art.Ink)); string text = Store.Export(); b.Add(Field(text, true).Gap(t: 6)); var c = p.Put(Btn("Copy it", () => { Copy(text); Toast("Copied", "check"); }, "check")); c.style.alignSelf = Align.Center; c.Gap(t: 8, b: 14); b.Add(c); b.Add(Ui.Say("Or put a save in here. It replaces the game you have now.", 17, Art.Ink)); var put = Field("", false).Gap(t: 6); b.Add(put); var g = p.Put(Btn("Use this one", () => { if (string.IsNullOrWhiteSpace(put.value)) { string clip = Clip(); if (!string.IsNullOrEmpty(clip)) put.value = clip; if (string.IsNullOrWhiteSpace(put.value)) { Toast("There is nothing in the box yet", "cross"); return; } } if (Store.Import(put.value)) { CloseAll(); Toast("Welcome back", "check"); } else { Bus.Raise("nope", Vector3.zero); Toast(string.IsNullOrEmpty(Store.Why) ? "That is not a save" : Store.Why, "cross"); } }, "den")); g.style.alignSelf = Align.Center; g.Gap(t: 8); b.Add(g); Back(p, b); p.Mark(c, false);
+            b.Add(Ui.Say("Copy this text and keep it somewhere safe.", 17, Art.Ink)); string text = Store.Export(); b.Add(Field(text, true).Gap(t: 6)); var c = p.Put(Btn("Copy it", () => { Copy(text); Toast("Copied", "check"); }, "check")); c.style.alignSelf = Align.Center; c.Gap(t: 8, b: 14); b.Add(c); bool web = Application.platform == RuntimePlatform.WebGLPlayer; b.Add(Ui.Say(web ? "Or bring one in. It replaces the game you have now." : "Or put a save in here. It replaces the game you have now.", 17, Art.Ink));
+            if (web) { var w = p.Put(Btn("Paste a save", () => AskPaste(gameObject.name), "den")); w.style.alignSelf = Align.Center; w.Gap(t: 8); b.Add(w); Back(p, b); p.Mark(c, false); return; } var put = Field("", false).Gap(t: 6); b.Add(put); var g = p.Put(Btn("Use this one", () => { if (string.IsNullOrWhiteSpace(put.value)) { string clip = Clip(); if (!string.IsNullOrEmpty(clip)) put.value = clip; if (string.IsNullOrWhiteSpace(put.value)) { Toast("There is nothing in the box yet", "cross"); return; } } UseSave(put.value); }, "den")); g.style.alignSelf = Align.Center; g.Gap(t: 8); b.Add(g); Back(p, b); p.Mark(c, false);
+        }
+        void UseSave(string s) { if (Store.Import(s)) { CloseAll(); Toast("Welcome back", "check"); } else { Bus.Raise("nope", Vector3.zero); Toast(string.IsNullOrEmpty(Store.Why) ? "That is not a save" : Store.Why, "cross"); } }
+        // A browser does not let a game read the clipboard, but it lets people paste into a box of its own (HudWeb.jslib).
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void BttbPaste(string to, string head, string yes, string no);
+        static void AskPaste(string to) { try { WebGLInput.captureAllKeyboardInput = false; BttbPaste(to, "Put your save in here", "Use this one", "Never mind"); } catch (Exception e) { Debug.LogException(e); WebGLInput.captureAllKeyboardInput = true; } }
+#else
+        static void AskPaste(string to) { }
+#endif
+        /// <summary>The page hands over what was put in its box; empty when the player thought better of it.</summary>
+        [UnityEngine.Scripting.Preserve] public void Pasted(string text)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebGLInput.captureAllKeyboardInput = true;
+#endif
+            if (!string.IsNullOrWhiteSpace(text)) UseSave(text);
         }
         static string Clip() { try { return GUIUtility.systemCopyBuffer; } catch { return ""; } }
         static void Copy(string s)
@@ -200,9 +216,11 @@ namespace Bttb
         // ---------------------------------------------------------------- credits
         Page credits; VisualElement roll; float rollAt, rollHold; /// <summary>True while the names roll. CreditsDone is called when they have, or were skipped.</summary>
         public bool CreditsRolling => credits != null; public Action CreditsDone;
-        public void Credits()
+        public void Credits() => Credits(false);
+        /// <summary>own: opened from the settings, over a game that stands still. It ends nothing but itself.</summary>
+        void Credits(bool own)
         {
-            if (credits != null) return; credits = Open("credits", true, true, .30f); Bus.Raise("credits", Vector3.zero); credits.Closed = () => { credits = null; roll = null; if (!rolled && G.Story && !G.Playing && !G.Title) G.Story.Skip(); var d = CreditsDone; CreditsDone = null; d?.Invoke(); }; rolled = false; credits.Again = FillCredits; rollAt = 0; FillCredits(credits);
+            if (credits != null) return; ownRoll = own; credits = Open("credits", !own, true, own ? .78f : .30f); if (!own) Bus.Raise("credits", Vector3.zero); credits.Closed = () => { credits = null; roll = null; if (!own && !rolled && G.Story && !G.Playing && !G.Title) G.Story.Skip(); var d = CreditsDone; CreditsDone = null; d?.Invoke(); }; rolled = false; credits.Again = FillCredits; rollAt = 0; FillCredits(credits);
         }
         void FillCredits(Page p)
         {
@@ -211,8 +229,8 @@ namespace Bttb
             void Part(string head, params string[] body) { Say(head, 24, true, 52, gold); foreach (var s in body) Say(s, 19, false, 5); }
             Part("Made by", "nearbycoder", "with Claude, by Anthropic, who wrote the code, the rules, the words and the sound"); Part("Models and textures", "Made in Bloodshot, from text", "The barn, the spoon, the cat's house and your mother"); Part("Engine", "Unity 7 and the Universal Render Pipeline"); Part("Letters", "Caprasimo, by The DocRepair Project, Phaedra Charles and Flavia Zimbardi", "Alegreya Sans, by Juan Pablo del Peral, Huerta Tipográfica", "Both under the SIL Open Font Licence"); Part("Music", "Written in numbers and played by the game itself"); Part("Thanks", "To the hens, who were carried and complained", "To the farmer, for leaving the window open", "To the cat, who was right about you", "And to you, for bringing it all back"); roll.Add(new Pic((q, x, y) => Art.Dragon(q, new Vector2(x * .48f, y * .78f), y * .66f, Art.Skin.First, false), 130, 130).Gap(t: 60)); Say("The spoon is on the sill.", 26, true, 14); var tip = Ui.Say(touch ? "Hold to leave" : "Hold to leave, or press Esc", 15, Art.Cream, true, TextAnchor.LowerRight).Over(); tip.At(null, null, iR, iB); tip.style.opacity = .6f; p.Add(tip); p.pickingMode = PickingMode.Position; p.RegisterCallback<PointerDownEvent>(_ => rollPress = true); p.RegisterCallback<PointerUpEvent>(_ => rollPress = false); rollPress = false; rollHold = 0;
         }
-        bool rollPress, rolled;
-        void Roll() { if (roll == null || credits == null || paused) return; if (G.Playing && Top == credits) { rolled = true; Close(); return; } bool h = rollPress || okHeld; rollHold = h ? rollHold + dt : 0; if (rollHold > .9f && Time.frameCount > credits.Born + 30) { Close(); return; } float tall_ = roll.resolvedStyle.height; if (!(tall_ > 10)) return; rollAt += dt * (h ? 3.2f : 1) * Mathf.Clamp((tall_ + H * .3f) / 58, 26, 74); float y = H * .92f - rollAt, end = -(tall_ - H * .62f); if (y < end) { if (y < end - 48 * 7) { rolled = true; Close(); return; } y = end; } roll.style.translate = new Translate(0, y); }
+        bool rollPress, rolled, ownRoll;
+        void Roll() { if (roll == null || credits == null || paused && !ownRoll) return; if (!ownRoll && G.Playing && Top == credits) { rolled = true; Close(); return; } bool h = rollPress || okHeld; rollHold = h ? rollHold + dt : 0; if (rollHold > .9f && Time.frameCount > credits.Born + 30) { Close(); return; } float tall_ = roll.resolvedStyle.height; if (!(tall_ > 10)) return; rollAt += dt * (h ? 3.2f : 1) * Mathf.Clamp((tall_ + H * .3f) / 58, 26, 74); float y = H * .92f - rollAt, end = -(tall_ - H * .62f); if (y < end) { if (y < end - 48 * 7) { rolled = true; Close(); return; } y = end; } roll.style.translate = new Translate(0, y); }
 
         // ---------------------------------------------------------------- photographs
         float phYaw, phPitch, phFar, phFov; bool phHint; Label photoL; Vector2 phWas;

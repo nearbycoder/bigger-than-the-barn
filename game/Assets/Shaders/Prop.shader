@@ -2,12 +2,13 @@
 // Per thing: the matrix (turn, lean, hop, pop and fade-out by size are already in it) and _PI: own shade 0..1, warmth of the mark, sweep of light, fade between levels (1 none, >0 going, <0 coming).
 Shader "Bttb/Prop"
 {
-    Properties { _Weather("How much weather it has seen", Range(0, 1)) = 1 }
+    Properties { _Weather("How much weather it has seen", Range(0, 1)) = 1 _PKind("Set per kind: cloth flies, hangs, top; weather", Vector) = (0,0,1,1) }
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
         HLSLINCLUDE
         #include "Surface.hlsl"
+        #include "FxLight.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float _Weather; float4 _PKind;
         CBUFFER_END
@@ -37,12 +38,12 @@ Shader "Bttb/Prop"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            struct V { float4 cs : SV_POSITION; centroid float4 ws : TEXCOORD0; centroid float3 os : TEXCOORD1; centroid half3 n : TEXCOORD2; centroid half3 on : TEXCOORD3; centroid half4 col : TEXCOORD4; nointerpolation half4 mat : TEXCOORD5; nointerpolation half4 tr : TEXCOORD6; nointerpolation half4 bits : TEXCOORD7; };
-            V vert(BAttr v) { V o; UNITY_SETUP_INSTANCE_ID(v); o.ws = float4(Place(v), v.nor.w); o.cs = TransformWorldToHClip(o.ws.xyz); o.os = v.pos; o.on = v.nor.xyz; o.n = TransformObjectToWorldNormal(v.nor.xyz); o.col = half4(BLinear(v.col.rgb), v.col.a); o.mat = v.mat; o.tr = v.tr; o.bits = BITS; return o; }
+            struct V { float4 cs : SV_POSITION; centroid float4 ws : TEXCOORD0; centroid float3 os : TEXCOORD1; centroid half3 n : TEXCOORD2; centroid half3 on : TEXCOORD3; centroid half4 col : TEXCOORD4; half4 mat : TEXCOORD5; half4 tr : TEXCOORD6; float4 bits : TEXCOORD7; /* the same at all three corners. Not nointerpolation: flat varyings are slow in WebGL */ };
+            V vert(BAttr v) { V o; UNITY_SETUP_INSTANCE_ID(v); o.ws = float4(Place(v), v.nor.w); o.cs = TransformWorldToHClip(o.ws.xyz); o.os = v.pos; o.on = v.nor.xyz; o.n = TransformObjectToWorldNormal(v.nor.xyz); o.col = half4(BLinear(v.col.rgb), v.col.a); o.mat = v.mat; o.tr = v.tr; o.bits = BITS; o.bits.x = floor(o.bits.x * 1023 + .5); return o; }
             half4 frag(V i) : SV_Target
             {
-                Fade(i.cs, i.bits.w); BScreenAO(i.cs); BPoint p; p.ws = i.ws.xyz; p.os = i.os; p.v = normalize(_WorldSpaceCameraPos - p.ws); p.n = normalize(i.n); p.on = i.on; p.col = max(i.col, 0); p.mat = i.mat; p.tr = i.tr; p.shut = i.ws.w; p.seed = i.bits.x; p.warm = i.bits.y; p.glint = i.bits.z; p.top = _PKind.z; p.weather = _Weather * _PKind.w;
-                BSurf s = BObject(p, ddx(i.os), ddy(i.os), ddx(p.ws), ddy(p.ws)); half3 c = BNotice(p, s, BLight(s, p.ws, p.v)); return half4(max(BFogged(min(c, 90), p.ws), 0), 1);
+                Fade(i.cs, i.bits.w); BScreenAO(i.cs); BPoint p; p.ws = i.ws.xyz; p.os = i.os; p.v = normalize(_WorldSpaceCameraPos - p.ws); p.n = BUnit(i.n); p.on = i.on; p.col = max(i.col, 0); p.mat = i.mat; p.tr = i.tr; p.shut = i.ws.w; p.seed = floor(i.bits.x + .5) / 1023; /* whole numbers, or the hashes made of it would sparkle */ p.warm = i.bits.y; p.glint = i.bits.z; p.top = _PKind.z; p.weather = _Weather * _PKind.w;
+                BSurf s = BObject(p, ddx(i.os), ddy(i.os), ddx(p.ws), ddy(p.ws)); half3 c = BNotice(p, s, BLight(s, p.ws, p.v) + s.albedo * BFireLight(p.ws, s.normal)); return half4(max(BFogged(min(c, 90), p.ws), 0), 1);
             }
             ENDHLSL
         }
@@ -71,7 +72,7 @@ Shader "Bttb/Prop"
             #pragma multi_compile_instancing
             #pragma instancing_options assumeuniformscaling
             #pragma multi_compile_local_fragment _ _FADE
-            struct V { float4 cs : SV_POSITION; nointerpolation half f : TEXCOORD0; };
+            struct V { float4 cs : SV_POSITION; half f : TEXCOORD0; };
             V vert(BAttr v) { V o; UNITY_SETUP_INSTANCE_ID(v); o.cs = TransformWorldToHClip(Place(v)); o.f = BITS.w; return o; }
             half4 frag(V i) : SV_Target { Fade(i.cs, i.f); return i.cs.z; }
             ENDHLSL
@@ -86,7 +87,7 @@ Shader "Bttb/Prop"
             #pragma multi_compile_instancing
             #pragma instancing_options assumeuniformscaling
             #pragma multi_compile_local_fragment _ _FADE
-            struct V { float4 cs : SV_POSITION; half3 n : TEXCOORD0; nointerpolation half f : TEXCOORD1; };
+            struct V { float4 cs : SV_POSITION; half3 n : TEXCOORD0; half f : TEXCOORD1; };
             V vert(BAttr v) { V o; UNITY_SETUP_INSTANCE_ID(v); o.cs = TransformWorldToHClip(Place(v)); o.n = TransformObjectToWorldNormal(v.nor.xyz); o.f = BITS.w; return o; }
             half4 frag(V i) : SV_Target { Fade(i.cs, i.f); return half4(normalize(i.n), 0); }
             ENDHLSL

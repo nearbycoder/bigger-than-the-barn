@@ -29,6 +29,8 @@ namespace Bttb
 
         // ---------------------------------------------------------------- story lines
         VisualElement sayAt; struct Said { public string Who, Text; public float T; } readonly Queue<Said> lines = new(); Said line; float lineT = -1, lineK; bool lineOn;
+        /// <summary>Everything that is being said, shown or asked for goes at once: the title, or another game, is a different scene.</summary>
+        void Silence() { lines.Clear(); lineOn = false; cardAge = -1; card?.See(false); itemQ.Clear(); itemT = Mathf.Min(itemT, .01f); promptKey = promptText = null; tributeT = -1; tribute = 0; tributeN = 0; }
         void OnLine(string who, string text, float secs) { if (string.IsNullOrWhiteSpace(text)) return; if (lineOn && line.Text == text) { line.T = Mathf.Max(line.T, lineT + secs); return; } if (lines.Count > 5) lines.Dequeue(); lines.Enqueue(new Said { Who = who ?? "", Text = text, T = Mathf.Clamp(secs, 1.2f, 30) }); }
         static (string, Color) Speaker(string who) => who switch { "" or "narrator" => ("", Art.Gold), "cat" => ("The cat", Art.C(0x8A4B22)), "granny" => ("Granny", Art.C(0x7A3F62)), "farmer" => ("The farmer", Art.C(0x5E7B38)), "mayor" => ("The Mayor", Art.C(0x3F6A8C)), "king" => ("The King", Art.C(0x8E2A20)), "mother" => ("Your mother", Art.C(0x2F5B4A)), "you" => ("You", Art.C(0x3F7F5A)), _ => (Cap(who), Art.C(0x6B5040)) };
         void Saying()
@@ -46,7 +48,7 @@ namespace Bttb
         /// <summary>Act titles. When the title is the one of an act, its number is pressed into the seal.</summary>
         public void Card(string title, string sub, float seconds = 4)
         {
-            if (card == null) return; int n = 0; foreach (var a in Content.Acts) if (a.Title == title) n = a.N; cardT.text = title ?? ""; cardS.text = sub ?? ""; cardS.See(!string.IsNullOrEmpty(sub)); cardN.text = n switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", 7 => "VII", _ => "" }; float u = Mathf.Clamp(Mathf.Min(W / 760, H / 520), .5f, 1.25f), fit = Mathf.Min(1, (W - 90) / Mathf.Max(1, (title ?? "").Length * 58 * u * .60f)); cardT.style.fontSize = Mathf.Max(24, 58 * u * fit); cardS.style.fontSize = Mathf.Clamp(24 * u, 16, 30) * Mathf.Min(1.15f, Ui.K); cardBand.style.maxWidth = W + 20; cardBand.style.width = tall ? W + 20 : Mathf.Min(W + 20, 900 * u); cardBand.style.paddingTop = cardBand.style.paddingBottom = 28 * u; cardAge = 0; cardFor = Mathf.Max(1.6f, seconds); cardSeal.parent.See(n > 0);
+            if (card == null) return; int n = 0; foreach (var a in Content.Acts) if (a.Title == title) n = a.N; cardT.text = title ?? ""; cardS.text = sub ?? ""; cardS.See(!string.IsNullOrEmpty(sub)); cardN.text = n switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", 7 => "VII", _ => "" }; float u = Mathf.Clamp(Mathf.Min(W / 760, H / 520), .5f, 1.25f), fit = Mathf.Min(1, (W - 90) / Mathf.Max(1, (title ?? "").Length * 58 * u * .60f)); cardT.style.fontSize = Mathf.Max(24, 58 * u * fit); cardS.style.fontSize = Mathf.Clamp(24 * u, 16, 30) * Mathf.Min(1.15f, Ui.K); cardBand.style.maxWidth = W + 20; cardBand.style.width = tall ? W + 20 : Mathf.Min(W + 20, 900 * u); cardBand.style.paddingTop = cardBand.style.paddingBottom = 28 * u; card.style.paddingBottom = H * .3f; /* over your head, not over you */ cardAge = 0; cardFor = Mathf.Max(1.6f, seconds); cardSeal.parent.See(n > 0);
         }
         void Titles(bool hide)
         {
@@ -98,12 +100,12 @@ namespace Bttb
         }
 
         // ---------------------------------------------------------------- what to press
-        string promptKey, promptText, promptShown; Inp.Kind promptBy = (Inp.Kind)99; float promptK; bool promptOwn; readonly Dictionary<string, float> did = new(); readonly HashSet<string> learnt = new();
+        string promptKey, promptText, promptShown, promptShownKey; Inp.Kind promptBy = (Inp.Kind)99; float promptK; bool promptOwn; readonly Dictionary<string, float> did = new(); readonly HashSet<string> learnt = new();
         /// <summary>
         /// Shows a key and a few words. key: steer, swoop, flap, fire, roar, lob, hover, menu, back, ok, look. text null: the usual words. Prompt(null, null) takes it away.
         /// While flying it goes away by itself once the player has done it, and is not shown again.
         /// </summary>
-        public void Prompt(string key, string text) { if (string.IsNullOrEmpty(key) && string.IsNullOrEmpty(text)) { promptKey = promptText = null; return; } if (key != null && G.Playing && learnt.Contains(key)) { promptKey = promptText = null; return; } promptKey = key; promptText = text ?? Usual(key); }
+        public void Prompt(string key, string text) { if (string.IsNullOrEmpty(key) && string.IsNullOrEmpty(text)) { promptKey = promptText = null; return; } if (key != null && G.Playing && learnt.Contains(key) && (text == null || text == Usual(key))) { promptKey = promptText = null; return; } promptKey = key; promptText = text ?? Usual(key); }
         public bool Learned(string key) => learnt.Contains(key);
         void Learnt() { learnt.Clear(); foreach (var s in PlayerPrefs.GetString("bttb.learnt", "").Split(',')) if (s != "") learnt.Add(s); }
         /// <summary>Forget what has been learnt, for a new game.</summary>
@@ -117,7 +119,7 @@ namespace Bttb
         void Prompts()
         {
             if (tributeT > 0 && (tributeT -= dt) <= 0) { tributeT = -1; Toast(tributeN == 1 && tributeName != null ? tributeName + ", brought to you  +" + Num(tribute) : tributeN + " things brought to you  +" + Num(tribute), "flag"); tribute = 0; tributeN = 0; }
-            bool on = promptText != null && !photo && (Top == null || Top.Id == "title"); promptK = Mathf.MoveTowards(promptK, on ? 1 : 0, dt * 6); if (on && (promptShown != promptKey + promptText || promptBy != G.In.By)) { promptShown = promptKey + promptText; promptBy = G.In.By; promptKeys.Clear(); promptL.text = promptText; foreach (var k in KeysOf(promptKey, Hands)) promptKeys.Add(new KeyPic(k, 34).Gap(r: 6)); promptL.style.marginLeft = promptKeys.childCount > 0 ? 5 : 0; }
+            bool on = promptText != null && !photo && (Top == null || Top.Id == "title"); promptK = Mathf.MoveTowards(promptK, on ? 1 : 0, dt * 6); if (on && (promptShown != promptText || promptShownKey != promptKey || promptBy != G.In.By)) { promptShown = promptText; promptShownKey = promptKey; promptBy = G.In.By; promptKeys.Clear(); promptL.text = promptText; foreach (var k in KeysOf(promptKey, Hands)) promptKeys.Add(new KeyPic(k, 34).Gap(r: 6)); promptL.style.marginLeft = promptKeys.childCount > 0 ? 5 : 0; }
             if (promptK <= 0 && !promptBox.Seen()) return; promptBox.Show(promptK, G.Set.ReducedMotion ? 0 : 10); bool low1 = lineK > .01f && sayBox.parent != high; promptBox.style.position = Position.Absolute; float w = promptBox.resolvedStyle.width; if (!(w > 1)) w = 200; promptBox.style.left = (W - w) / 2; float up = iB + (touch ? tall ? 214 : 44 : 46); if (low1 && sayBox.parent == over) up = Mathf.Max(iB + 18, H * .095f) + sayBox.resolvedStyle.height + 14; else if (low1) up = Mathf.Max(up, H - sayBox.worldBound.yMin + 8); promptBox.style.bottom = float.IsNaN(up) ? iB + 46 : up;
         }
 

@@ -3,7 +3,7 @@ Shader "Hidden/Bttb/LandBake"
 {
     SubShader
     {
-        Tags { "RenderPipeline"="UniversalPipeline" } Cull Off ZWrite Off ZTest Always
+        Cull Off ZWrite Off ZTest Always // no pipeline tag: this runs in Awake, before a player has a pipeline to match it with
         HLSLINCLUDE
         #pragma target 3.5
         #include "Land.hlsl"

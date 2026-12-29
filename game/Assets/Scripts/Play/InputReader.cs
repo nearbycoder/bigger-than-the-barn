@@ -22,7 +22,7 @@ namespace Bttb
         /// <summary>True once there has been any input at all (browsers want one before they allow sound).</summary>
         public static bool Any;
 
-        Inp.Kind by = Inp.Kind.Mouse; bool swoop, flap, soft, armed = true, mouseLive; float still, moved, leftFor, touchAgo = 99, tapT; Vector2 lastMouse; bool mouseSwoop; int stick = -1; Vector2 stickV;
+        Inp.Kind by = Inp.Kind.Mouse; bool swoop, flap, soft, armed = true, mouseLive, flew, anew = true; float still, moved, leftFor, touchAgo = 99, tapT, hold01; Vector2 lastMouse, mouseFrom; bool mouseSwoop; int stick = -1; Vector2 stickV;
         sealed class Pad { public int Finger = -1; public bool Down; } readonly Pad pSwoop = new(), pFlap = new(), pFire = new(), pRoar = new(), pLob = new(), pHover = new(), pMenu = new(); Pad[] pads; int pointer = -1;
 
         void Awake() { if (Application.isMobilePlatform) by = Inp.Kind.Touch; pads = new[] { pSwoop, pFlap, pFire, pRoar, pLob, pHover, pMenu }; Layout(); }
@@ -31,7 +31,7 @@ namespace Bttb
         /// <summary>Everything up. Whatever is still physically down has to be pressed again.</summary>
         public void LetGo()
         {
-            if (!PilotOn) G.In = new Inp { By = by, Pointer = G.In.Pointer }; swoop = flap = false; armed = false; mouseLive = false; mouseSwoop = false; stick = pointer = -1; StickOn = false; stickV = Vector2.zero; Look = Vector2.zero; leftFor = 0; if (pads != null) foreach (var p in pads) { p.Finger = -1; p.Down = false; } SwoopHeld = FlapHeld = FireHeld = RoarHeld = LobHeld = HoverHeld = false;
+            if (!PilotOn) G.In = new Inp { By = by, Pointer = G.In.Pointer }; swoop = flap = false; armed = false; mouseLive = false; anew = true; mouseSwoop = false; stick = pointer = -1; StickOn = false; stickV = Vector2.zero; Look = Vector2.zero; leftFor = 0; if (pads != null) foreach (var p in pads) { p.Finger = -1; p.Down = false; } SwoopHeld = FlapHeld = FireHeld = RoarHeld = LobHeld = HoverHeld = false;
         }
 
         void Update()
@@ -64,13 +64,15 @@ namespace Bttb
             // ---- mouse: fly towards the pointer
             if (m != null && touchAgo > .8f)
             {
-                var p = m.position.ReadValue(); float w = Mathf.Max(1, Screen.width), h = Mathf.Max(1, Screen.height); float go = (p - lastMouse).magnitude / Mathf.Min(w, h); lastMouse = p; moved = arrows != Vector2.zero ? 0 : Mathf.Max(0, moved + go - dt * .02f); still = go > .0005f ? 0 : still + dt; bool l = m.leftButton.isPressed, r = m.rightButton.isPressed; if (l || r || m.middleButton.isPressed) Any = true;
-                if (by != Inp.Kind.Mouse && arrows == Vector2.zero && (moved > .05f || by != Inp.Kind.Keys && (l || r))) { by = Inp.Kind.Mouse; mouseLive = true; } if (by == Inp.Kind.Mouse) { if (go > .001f || l) mouseLive = true; moved = Mathf.Min(moved, .03f); }
+                var p = m.position.ReadValue(); float w = Mathf.Max(1, Screen.width), h = Mathf.Max(1, Screen.height); float go = (p - lastMouse).magnitude / Mathf.Min(w, h); lastMouse = p; moved = arrows != Vector2.zero ? 0 : Mathf.Max(0, moved + go - dt * .02f); still = go > .0005f ? 0 : still + dt; bool l = m.leftButton.isPressed, r = m.rightButton.isPressed; if (anew || fly && !flew) { anew = mouseLive = false; mouseFrom = p; hold01 = 0; } /* the wings are ours from now on: where the mouse happens to lie means nothing until it moves or clicks */ if (l || r || m.middleButton.isPressed) Any = true;
+                if (by != Inp.Kind.Mouse && arrows == Vector2.zero && (moved > .05f || by != Inp.Kind.Keys && (l || r))) { by = Inp.Kind.Mouse; mouseLive = true; } if (by == Inp.Kind.Mouse) { if (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || (p - mouseFrom).magnitude > .012f * Mathf.Min(w, h)) mouseLive = true; hold01 = mouseLive && fly ? Mathf.Min(1, hold01 + dt / .6f) : 0; moved = Mathf.Min(moved, .03f); }
                 n.Pointer = p; n.PointerDown |= m.leftButton.wasPressedThisFrame; n.PointerHeld |= l; bool rest = set != null && set.HoldToSteer; if (m.leftButton.wasPressedThisFrame) mouseSwoop = fly && !OverUi; soft |= l && !fly; leftFor = l ? leftFor + dt : 0;
                 if (fly) { if (l && mouseSwoop && !(rest && leftFor > .2f)) sw = true; if (r && !OverUi) { if (G.Sim != null && G.Sim.P.Fire > 0) n.Fire = true; else fl = true; } n.RoarDown |= m.middleButton.wasPressedThisFrame && !OverUi; float z = m.scroll.ReadValue().y; if (z != 0) n.Zoom += Mathf.Clamp(z, -1, 1); }
-                if (by == Inp.Kind.Mouse && mouseLive && fly && (!rest || leftFor > .2f)) { var o = (p - new Vector2(w, h) * .5f) / (Mathf.Min(w, h) * .43f); if (Mathf.Abs(o.x) < w && still < 25) { n.Steer += Round(o * sens, .07f, 1.4f); n.Steering = true; } }
+                if (by == Inp.Kind.Mouse && mouseLive && fly && (!rest || leftFor > .2f)) { var o = (p - new Vector2(w, h) * .5f) / (Mathf.Min(w, h) * .43f); if (Mathf.Abs(o.x) < w && still < 25) { n.Steer += Round(o * sens, .07f, 1.4f) * (hold01 * hold01 * (3 - 2 * hold01)); n.Steering = true; } }
             }
             if (arrows != Vector2.zero && by is Inp.Kind.Keys or Inp.Kind.Mouse) { if (arrows != Vector2.zero) { n.Steer = Vector2.ClampMagnitude(arrows, 1.2f); by = Inp.Kind.Keys; } }
+
+            flew = fly;
 
             // ---- all together
             if (set != null && set.InvertY) n.Steer.y = -n.Steer.y; n.Steer = new Vector2(Mathf.Clamp(n.Steer.x, -1, 1), Mathf.Clamp(n.Steer.y, -1, 1)); n.Steering |= n.Steer.sqrMagnitude > .0004f; n.Nav = new Vector2(Mathf.Clamp(n.Nav.x, -1, 1), Mathf.Clamp(n.Nav.y, -1, 1));

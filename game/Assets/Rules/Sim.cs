@@ -14,18 +14,18 @@ namespace Bttb.Rules
         /// <summary>Things up to this share of your size jump onto you as you pass (0 = off), from this many body lengths away.</summary>
         public double Magnet, MagnetRange = 2.5;
         public int Jackdaws; public bool Knight, GooseCart, Festival, Ferry;
-        /// <summary>Read by the rules only: what helpers bring · what cooking multiplies · seconds between digs · worth per full shelf · hoard earnings.</summary>
-        public double HelpMul = 1, CookMul = 2, DigWait = 150, ShelfEach = 0, HoardMul = 1; public bool Ledge, FullLoad, SleepGrow, Smelter, Larder;
+        /// <summary>Read by the rules only: what helpers bring · what cooking multiplies · seconds between digs · worth per full shelf · hoard earnings · first of a kind · each swoop in a row · how much far flights count, and at most.</summary>
+        public double HelpMul = 1, CookMul = 2, DigWait = 150, ShelfEach = 0, HoardMul = 1, FirstMul = 3, AgainMul = .1, HaulPow = .5, HaulMost = 2; public bool Rested, Ledge, FullLoad, SleepGrow, Smelter, Larder;
     }
 
     public enum HoardStyle { None, Gleaming, Cosy, Delicious }
     public enum EvKind { Glint, Grew, ActTurn, Bought, Refunded, ShedReady, Shed, FirstOfKind, ShelfDone, Brazier, Dug, Tribute, StyleSet, Woke, GaveBack, SpoonHome, Ended, /* you outgrew the den (or shed): D.Den changed, A = new den */ Moved }
-    public struct Ev { public EvKind Kind; public string Id; public double A, B; }
+    public struct Ev { public EvKind Kind; public string Id; /* FirstOfKind and Dug: B = 1 when it turned up inside something else you brought home */ public double A, B; }
 
     /// <summary>One thing brought home.</summary>
     public struct Loot { public ItemKind Kind; public bool Cooked, Swallowed, Echo; public int Streak; }
-    /// <summary>Growth: metres gained. Haul: how much more it counted because it took a while to bring (1 = as usual). Full: the doormat bonus.</summary>
-    public struct Delivery { public double Glint, Growth, Haul; public int Count, Firsts; public bool Full; }
+    /// <summary>Growth: metres gained. Haul: how much more it counted because it took a while to bring (1 = as usual). Full: the doormat bonus. Rested: the lie-in bonus.</summary>
+    public struct Delivery { public double Glint, Growth, Haul; public int Count, Firsts; public bool Full, Rested; }
     public struct Find { public string Id, Name, Line, Model; public double Glint; }
     public sealed class Away { public double Seconds, Glint; public Find[] Finds; }
     public struct Goal { public string Id, Text; public double Progress; /* 0..1 */ public string Place; /* Valley place id, or null */ }
@@ -37,14 +37,14 @@ namespace Bttb.Rules
         public List<string> Owned = new(), Skins = new() { "first" }, Seen = new(), Flags = new(); public Dictionary<string, int> Taken = new(), Hoard = new(); public List<int> Braziers = new(); public List<string> Dug = new();
         /// <summary>Last things put on the pile, newest last (ids, at most 400): what the pile is made of on screen.</summary>
         public List<string> Pile = new(); public int GiveStage; public string Kept; public long SavedAtUtc;
-        /// <summary>Hoard by flavour · how far the smelter or larder has come (0..2) · play time of the next dig · dice thrown so far · awake seconds since the last load · seconds in this act or since the shed · how much slower than the plan this player usually is (1 = not) · full shelves · last visit of each helper.</summary>
-        public double Gleam, Cosy, Tasty, Ripe, DigAt, SinceLoad, ActTime, Help = 1; public int Rolls; public List<string> Shelves = new(); public Dictionary<string, double> Helped = new();
+        /// <summary>Hoard by flavour · how far the smelter or larder has come (0..2) · play time of the next dig · dice thrown so far · awake seconds since the last load · seconds in this act or since the shed · how much slower than the plan this player usually is (1 = not) · full shelves · last visit of each helper · awake seconds since anything new happened · seconds slept since the last load.</summary>
+        public double Quiet, Rest, Gleam, Cosy, Tasty, Ripe, DigAt, SinceLoad, ActTime, Help = 1; public int Rolls; public List<string> Shelves = new(); public Dictionary<string, double> Helped = new();
     }
 
     /// <summary>The rules: growth, money, upgrades, acts, shedding, the hoard, helpers, the ending. No Unity in here. OWNER: rules agent. The members below are the contract; everything behind them may change.</summary>
     public sealed partial class Sim
     {
-        public SaveData D = new(); public Perks P = new(); public event Action<Ev> On; void Tell(EvKind k, string id = null, double a = 0, double b = 0) => On?.Invoke(new Ev { Kind = k, Id = id, A = a, B = b });
+        public SaveData D = new(); public Perks P = new(); public event Action<Ev> On; void Tell(EvKind k, string id = null, double a = 0, double b = 0) { if (k is EvKind.FirstOfKind or EvKind.Bought or EvKind.ShelfDone or EvKind.ActTurn or EvKind.Shed or EvKind.ShedReady or EvKind.Dug or EvKind.Brazier) D.Quiet = 0; On?.Invoke(new Ev { Kind = k, Id = id, A = a, B = b }); }
 
         // ---- size
         public const double Hatch = .4, Giant = 420;

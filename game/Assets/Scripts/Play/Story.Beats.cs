@@ -77,7 +77,7 @@ namespace Bttb
             float s = G.S; var hide = Floor(townSign.Root.position - f * (s * .95f + 1)); Vector3 low = hide - Vector3.up * s * .5f, up = hide + Vector3.up * .155f * s; Put(low, Quaternion.LookRotation(f)); Pose("look"); LookTo(m + f * 4); Veil.To(0, .3f); StartCoroutine(Rise(low, up, f));
             yield return Shot(m + f * 8.5f + r * 1.6f - Vector3.up * .4f, m + Vector3.up * .5f, m + f * 10.5f + r * .4f + Vector3.up * .3f, m + Vector3.up * 1.5f, 46, 6, .9f); yield return Said("mayor", "There. It is official."); yield return Said("mayor", "Nobody is to turn round."); yield return Fade(1, .2f); d.Place(back, yaw); LookAway(); yield return null;
         }
-        IEnumerator Rise(Vector3 a, Vector3 b, Vector3 f) { yield return new WaitForSeconds(1.6f); for (float t = 0; t < 1 && cur != null; t += Time.deltaTime / 1.6f) { Put(Vector3.Lerp(a, b, Ease(t)), Quaternion.LookRotation(f)); yield return null; } }
+        IEnumerator Rise(Vector3 a, Vector3 b, Vector3 f) { var me = cur; yield return new WaitForSeconds(1.6f); for (float t = 0; t < 1 && me != null && cur == me && !skip; t += Time.deltaTime / 1.6f) { Put(Vector3.Lerp(a, b, Ease(t)), Quaternion.LookRotation(f)); yield return null; } }
         /// <summary>Somebody has been to the cave, and left something, and run.</summary>
         IEnumerator Gift()
         {

@@ -7,13 +7,15 @@ namespace Bttb
     /// <summary>Choosing what to steal, diving at it, closing the claws, and what happens when it is too heavy.</summary>
     public sealed partial class Dragon
     {
-        enum End { Grab, Mouth, Pile, Out, Give } enum Stage { Path, Free, Strain }
+        enum End { Grab, Mouth, Pile, Out, Give, Kick } enum Stage { Path, Free, Strain }
         Stage stage; End end; Vector3 a, av, b, bv; float rt, rdur = 1, dive01, freeT, want, failT, scanT, rear; int prey = -1, failed = -1, lastPicked = -1; bool latch, ringed; float strainT, nudgeT, seenT; int blind = -1; float blindT, glintT;
         readonly List<int> near = new(); readonly HashSet<int> cooked = new(), ghosts = new();
 
         /// <summary>How far a swoop reaches now, in metres.</summary>
-        public float Range => V * 1.75f * LongestSwoop + .6f * S;
+        public float Range => (V * 1.75f * LongestSwoop + .6f * S) * (Green ? 1.35f : 1);
         float LongestSwoop => Mathf.Lerp(.9f, 1.55f, G.Big01);
+        /// <summary>Nothing stolen yet, ever: a longer arm, and an eye for the bright thing on the first sill, so that the first press takes the first spoon.</summary>
+        bool Green => G.Sim.D.Act == 1 && G.Sim.D.Pile.Count == 0 && Load.Count == 0; int first = -1;
         /// <summary>Claws and bags are full (the belly may still have room).</summary>
         public bool Full { get { int n = 0; for (int i = 0; i < Load.Count; i++) if (!Load[i].Swallowed && !Load[i].Echo && !InTail(Load[i])) n++; return n >= Mathf.Max(1, G.Sim.P.Slots); } }
         bool BellyFree { get { if (!G.Sim.P.Belly) return false; for (int i = 0; i < Load.Count; i++) if (Load[i].Swallowed) return false; return true; } }
@@ -38,14 +40,14 @@ namespace Bttb
             var pr = G.Props; if (!pr) return; blindT -= dt; bool can = G.Playing && (State == Mode.Fly || State == Mode.Swoop && stage == Stage.Free || State == Mode.Perch) && !Giving;
             if (State == Mode.Swoop && stage != Stage.Free) { MarkIt(prey, prey >= 0 && (stage != Stage.Strain)); return; }
             if (!can || !Room) { MarkIt(-1, false); return; }
-            float range = Range; scanT -= dt; if (scanT <= 0) { scanT = .11f; pr.Loot(Pos + Dir(yaw, pitch * .4f) * (range * .4f), range * .85f, near); int keep = 0; for (int k = 0; k < near.Count; k++) { var q = pr.KindOf(near[k]); if (q != null && q.H >= G.Sim.Size * .055) near[keep++] = near[k]; } near.RemoveRange(keep, near.Count - keep); if (Target >= 0 && !near.Contains(Target) && pr.Here(Target)) near.Add(Target); Shiny(dt); }
+            float range = Range; scanT -= dt; if (scanT <= 0) { scanT = .11f; pr.Loot(Pos + Dir(yaw, pitch * .4f) * (range * .4f), range * .85f, near); int keep = 0; for (int k = 0; k < near.Count; k++) { var q = pr.KindOf(near[k]); if (q != null && q.H >= G.Sim.Size * .055) near[keep++] = near[k]; } near.RemoveRange(keep, near.Count - keep); first = Green && Valley.Has("sill") ? pr.Find("spoon", Valley.At("sill").Pos, 1.2f) : -1; if (Target >= 0 && !near.Contains(Target) && pr.Here(Target)) near.Add(Target); Shiny(dt); }
             float best = -.2f, size = Mathf.Max(.05f, (float)G.Sim.Size), lift = Mathf.Max(.05f, (float)G.Sim.P.Lift) * size; int pick = -1; bool reach = false; float ahead = yaw + sx * 13;
             for (int k = 0; k < near.Count; k++)
             {
                 int i = near[k]; if (i == blind && blindT > 0 || i == failed && failT > 0 || !pr.Here(i)) continue; var kind = pr.KindOf(i); if (kind == null || kind.H < size * .055f) continue; var at = pr.MidOf(i); var to = at - Pos; float d = to.magnitude, r = pr.RadiusOf(i), gap = Mathf.Max(0, d - r); if (gap > range) continue;
                 float flat = Mathf.Sqrt(to.x * to.x + to.z * to.z), az = flat < r * .7f + S * .3f ? 0 : Mathf.Abs(Mathf.DeltaAngle(ahead, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg)), el = Mathf.Atan2(to.y, Mathf.Max(flat, .01f)) * Mathf.Rad2Deg - pitch * .5f; if (az > (gap < 2.5f * S ? 125 : 78) || el > 62) continue;
                 bool ok = Lifts(kind, DiveOf(at)), some = ok || Grips(kind) || Breaks(kind); if (!some && kind.H > lift * 4) continue; float fit = Mathf.Clamp01((float)kind.H / lift);
-                float score = 1.15f * (1 - gap / range) + 1.35f * (1 - az / 62) - .35f * Mathf.Abs(el + 12) / 60 + .75f * Mathf.Sqrt(fit) + (cooked.Contains(i) ? .3f : 0) - (some ? 0 : 1.45f + (az > 14 ? 1.3f : 0)) - (ok ? 0 : .2f) + (i == Target ? .34f : 0) + (i == lastPicked ? -.2f : 0);
+                float score = 1.15f * (1 - gap / range) + 1.35f * (1 - az / 62) - .35f * Mathf.Abs(el + 12) / 60 + .75f * Mathf.Sqrt(fit) + (cooked.Contains(i) ? .3f : 0) - (some ? 0 : 1.45f + (az > 14 ? 1.3f : 0)) - (ok ? 0 : .2f) + (i == Target ? .34f : 0) + (i == lastPicked ? -.2f : 0) + (i == first ? 1 : 0);
                 if (score > best) { best = score; pick = i; reach = some; }
             }
             if (pick >= 0 && pick != Target || (seenT -= dt) <= 0)
@@ -56,7 +58,11 @@ namespace Bttb
         }
         bool Hidden(int i)
         {
-            var m = G.Props.MidOf(i) + Vector3.up * (S * .15f); var to = m - Pos; float r = G.Props.RadiusOf(i); if (to.magnitude < r + S * 2) return false; for (int k = 1; k <= 3; k++) { var q = Pos + to * (k * .22f); if ((m - q).magnitude < r * 1.3f + S * .5f) break; if (TopAt(q, S * .08f) > q.y + S * .25f || Valley.Height(q) > q.y + S * .3f) return true; } return false;
+            var m = G.Props.MidOf(i) + Vector3.up * (S * .15f); var to = m - Pos; float r = G.Props.RadiusOf(i); if (to.magnitude < r + S * 2) return false; for (int k = 1; k <= 3; k++) { var q = Pos + to * (k * .22f); if ((m - q).magnitude < r * 1.3f + S * .5f) break; if (Valley.Height(q) > q.y + S * .3f) return true; if (TopAt(q, S * .08f) <= q.y + S * .25f) continue;
+                // something reaches higher than the line here, but it may be the eaves or a branch: feel along the line itself
+                float len = to.magnitude - r * 1.3f - S * .5f, ball = Mathf.Max(S * .12f, len / 22); for (float u = ball * 2; u < len - ball; u += ball * 1.8f) if (G.Props.Solid(Pos + to * (u / to.magnitude), ball, out _, out int by) && by != i) return true; return false;
+            }
+            return false;
         }
         void MarkIt(int i, bool reach) { if (i == Target && reach == TargetReach) return; Target = i; TargetReach = i >= 0 && reach; if (G.Props) G.Props.Mark(i, TargetReach); }
         /// <summary>Goggles and tail lantern: the thing most worth having glints now and then.</summary>
@@ -81,7 +87,8 @@ namespace Bttb
         }
         void GoFor(int i)
         {
-            prey = i; stage = Stage.Path; end = End.Grab; State = Mode.Swoop; var at = GrabAt(i); dive01 = DiveOf(at); float d = (at - Pos).magnitude, quick = G.Sim.P.Again && StreakNow > 0 ? .76f : 1; SetPath(at, Mathf.Clamp(d / (1.75f * V), .35f * Mathf.Pow(tk, .4f), LongestSwoop) * quick, 1.45f); SwoopCue();
+            prey = i; stage = Stage.Path; end = End.Grab; State = Mode.Swoop; var at = GrabAt(i); dive01 = DiveOf(at); float d = (at - Pos).magnitude, quick = G.Sim.P.Again && StreakNow > 0 ? .76f : 1; // with a wall behind the thing it comes in like something about to land, not like something about to ring the bell
+            bool wall = G.Props && Walled(at, YawOf(at - Pos), S * 2.4f) > 0; SetPath(at, Mathf.Clamp(d / ((wall ? 1.6f : 1.75f) * V), .35f * Mathf.Pow(tk, .4f), LongestSwoop * (Green ? 1.3f : 1)) * quick, wall ? .7f : 1.45f); SwoopCue();
         }
         /// <summary>Where the dragon has to be for its claws to close on the thing.</summary>
         Vector3 GrabAt(int i) { float r = G.Props.RadiusOf(i); var k = G.Props.KindOf(i); return G.Props.MidOf(i) + Vector3.up * (Mathf.Min(r * .5f, S * .55f) + .17f * S) + (k != null && k.Alive ? Dir(yaw, 0) * (.05f * S) : Vector3.zero); }
@@ -98,7 +105,7 @@ namespace Bttb
         {
             rt += dt; float u = Mathf.Clamp01(rt / rdur), d = (b - a).magnitude; Vector3 m0 = Limit(av * rdur, d * 1.25f + S * .3f), m1 = Limit(bv * rdur, d * 1.15f + S * .2f); float u2 = u * u, u3 = u2 * u; var p = a * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + m1 * (u3 - u2);
             if (end == End.Grab) p.y = Mathf.Max(p.y, Mathf.Min(Valley.Floor(p.x, p.z) + .13f * S, Mathf.Max(b.y, p.y))); var v = (p - Pos) / dt; Pos = p; float s = v.magnitude; if (s > 1e-4f) { Vel = Limit(v, V * 4.5f); speed = Mathf.Lerp(speed, Mathf.Min(s, V * 3), Ease(dt, .05f)); }
-            var f = Flat(Vel); float was = yaw; if (f.magnitude > .1f * V) yaw = Mathf.LerpAngle(yaw, YawOf(f), Ease(dt, .05f * tk)); float turn = Mathf.DeltaAngle(was, yaw) / dt; pitch += (Mathf.Clamp(Mathf.Asin(Mathf.Clamp(Vel.y / Mathf.Max(.01f, Vel.magnitude), -1, 1)) * Mathf.Rad2Deg, -80, 60) - pitch) * Ease(dt, .05f * tk);
+            var f = Flat(Vel); float was = yaw; if (f.magnitude > .1f * V) yaw = Mathf.LerpAngle(yaw, YawOf(f), Ease(dt, (end == End.Kick ? .1f : .05f) * tk)); float turn = Mathf.DeltaAngle(was, yaw) / dt; pitch += (Mathf.Clamp(Mathf.Asin(Mathf.Clamp(Vel.y / Mathf.Max(.01f, Vel.magnitude), -1, 1)) * Mathf.Rad2Deg, -80, 60) - pitch) * Ease(dt, .05f * tk);
             float full = 72, w = 13 / tk; bankV += ((Mathf.Clamp(turn / TurnAt(S) * 60, -full, full) - bank) * w * w - 1.5f * w * bankV) * dt; bank = Mathf.Clamp(bank + bankV * dt, -85, 85); return u >= 1;
         }
 
@@ -109,7 +116,7 @@ namespace Bttb
             if (end == End.Grab) { if (!G.Props || !G.Props.Here(prey)) { Bus.Raise("miss", Pos, S, .6f); PullUp(.4f, false); prey = -1; State = Mode.Fly; return; } Aim(GrabAt(prey), aimed); }
             bool there = Along(dt); float u = rt / rdur; High = Mathf.Max(0, (Pos.y - Valley.Floor(Pos.x, Pos.z)) / S);
             // wings shut for the fall, then open like a parachute with the claws in front
-            rear = end == End.Out ? 0 : Smooth((u - .7f) / .3f); Tuck01 = end == End.Out ? 0 : Smooth(u / .16f) * (1 - Smooth((u - .68f) / .2f)); Brake01 = rear; Flap01 = end == End.Out ? 1 : 0; Face(dt * 3, rear * (end == End.Grab ? 40 : 24)); Leaves();
+            bool away = end is End.Out or End.Kick; rear = away ? 0 : Smooth((u - .7f) / .3f); Tuck01 = away ? 0 : Smooth(u / .16f) * (1 - Smooth((u - .68f) / .2f)); Brake01 = rear; Flap01 = away ? 1 : 0; Face(dt * 3, rear * (end == End.Grab ? 40 : 24)); Leaves();
             if (!there) return;
             switch (end)
             {
@@ -117,6 +124,7 @@ namespace Bttb
                 case End.Mouth: end = End.Pile; SetPath(G.Den.PileTop + Vector3.up * (.16f * S), .62f * tk, .25f); break;
                 case End.Pile: Settle(); break;
                 case End.Give: PutDown(); break;
+                case End.Kick: State = Mode.Fly; pull = .22f * tk; pullTurns = false; speed = Mathf.Max(speed, 1.2f * V); break;
                 case End.Out: State = Mode.Fly; deepIn = false; ghost = .3f * tk; pull = .5f * tk; pullTurns = false; speed = Mathf.Max(speed, 1.3f * V); break;
             }
         }
@@ -160,7 +168,7 @@ namespace Bttb
             if (swallow) { Bus.Raise("swallow", Pos, (float)k.H, 1); } if (k.Alive) Bus.Raise(k.Id switch { "hen" => "cluck", "sheep" => "baa", "pig" => "oink", _ => "moo" }, Claws, (float)k.H, 1); Bus.Raise("flap", Pos, S, 1); if (Rig) Rig.Flap(); Grabbed?.Invoke(c);
             if (P.Echo && !echo) { if (MoonSkin && k.H < 60) { int g = G.Props.Add(k.Id, stood, turned, sized, true); if (g >= 0) ghosts.Add(g); } if (!MoonSkin || G.Sim.Has("echo")) { var e = Twin(c); Grabbed?.Invoke(e); } }
             if (P.TailGrab && !TailBusy) TailGrab(G.Props.MidOf(i), G.Props.RadiusOf(i), i);
-            prey = -1; State = Mode.Fly; PullUp(.55f, true);
+            prey = -1; State = Mode.Fly; if (!KickOff()) PullUp(.55f, true);
         }
         bool MoonSkin => G.Sim.D.Skins.Contains("moon");
         /// <summary>Takes a prop out of the world and into the claws.</summary>
@@ -170,10 +178,22 @@ namespace Bttb
             var p = G.Props.PosOf(i); var q = G.Props.RotOf(i); float s = G.Props.ScaleOf(i); c.View = Models.Spawn(k.Model); c.View.SetPositionAndRotation(p, q); c.View.localScale = Vector3.one * s; if (echo || c.Cooked) Glow(c.View, echo ? 1 : 0, c.Cooked ? 1 : 0); G.Props.Take(i, Back(i, k)); Load.Add(c); var h = HangOf(c); h.Scale = s; h.P = p + q * (h.Mid * s); h.V = Vel * .3f; h.R = q; return c;
         }
 
+        /// <summary>Something solid close by in this direction, a little uphill? 0 = open, else the nearer the more, to .9.</summary>
+        float Walled(Vector3 from, float way, float reach, float wide = .42f)
+        {
+            var d = Dir(way, 0); for (int j = 1; j <= 3; j++) { float f = reach * j / 3; var q = from + d * f + Vector3.up * (f * .3f); if (Valley.Floor(q.x, q.z) > q.y || G.Props.Solid(q, S * wide, out _)) return 1.15f - j * .25f; } return 0;
+        }
+        /// <summary>Grabbed right in front of a wall: feet against it and off, up and round in one curve, instead of a pull-up through the bedroom. False: no wall, or no way out.</summary>
+        bool KickOff()
+        {
+            if (!G.Props || Walled(Pos, yaw, S * 2.4f) <= 0) return false; float best = 1e9f, go = 0; for (int k = 0; k < 16; k++) { float w = k * 22.5f, off = Mathf.Abs(Mathf.DeltaAngle(yaw + sx * 40, w)); if (off > 170 || Walled(Pos, w, S * 3) > 0) continue; off += Walled(Pos, w, S * 3, .85f) * 90; if (off < best) { best = off; go = w; } } if (best > 1e8f) return false;
+            var d = Dir(go, 0); stage = Stage.Path; end = End.Kick; State = Mode.Swoop; deepIn = false; latch = false; ghost = 0; Vel = Vector3.up * (.55f * V) - Dir(yaw, 0) * (.15f * V); SetPath(Pos + d * (S * 3.1f) + Vector3.up * (S * 1.2f), .4f * Mathf.Pow(tk, .8f), 1.25f); bv = (d + Vector3.up * .35f).normalized * (1.3f * V); return true;
+        }
+
         /// <summary>Up and away after a dive: towards open air when there is a wall in front.</summary>
         void PullUp(float seconds, bool look)
         {
-            pull = seconds * tk; deepIn = false; speed = Mathf.Max(speed * .9f, 1.3f * V); if (speed > 1.75f * V) speed = 1.75f * V; pullTurns = false; if (!look || !G.Props) return; float best = 1e9f, reach = S * 3 + V * .35f; int pick = -1; ghost = .22f * tk;
+            pull = seconds * tk; deepIn = false; speed = Mathf.Max(speed * .9f, 1.3f * V); if (speed > 1.75f * V) speed = 1.75f * V; pullTurns = false; if (!look || !G.Props) return; float best = 1e9f, reach = S * 3 + V * .35f; int pick = -1; ghost = .06f * tk;
             for (int k = 0; k < 8; k++) { var d = Around[k]; float off = Mathf.Abs(Mathf.DeltaAngle(yaw + sx * 30, YawOf(d))), wall = 0; for (int j = 1; j <= 2; j++) { var q = Pos + d * (reach * j * .5f); float over = Mathf.Max(TopAt(q, S * .3f), Valley.Floor(q.x, q.z)) - (Pos.y + reach * j * .3f); if (over > 0) wall += 150 / j; } if (off + wall < best) { best = off + wall; pick = k; } }
             var f = Pos + Dir(yaw, 0) * (reach * .6f); if (pick < 0 || Mathf.Max(TopAt(f, S * .3f), Valley.Floor(f.x, f.z)) < Pos.y + reach * .15f) return; pullYaw = YawOf(Around[pick]); pullTurns = true; pull *= 1.25f;
         }

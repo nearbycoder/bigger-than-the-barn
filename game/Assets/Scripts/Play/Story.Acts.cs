@@ -53,7 +53,7 @@ namespace Bttb
         // ---- the moment the game is named after
         void Grabbed(Carried c)
         {
-            swooped = true; if (c?.Kind == null) return; string id = c.Kind.Id; if (id == "barn" && Once("barn")) Play("barn", Barn, 9, () => { Slow(1); dolly = false; if (G.Cam) G.Cam.Free(1); }, free: true, first: true); if (id == "spoon") Once("firstspoon");
+            swooped = true; if (c?.Kind == null) return; string id = c.Kind.Id; if (id == "barn" && Once("barn")) Play("barn", Barn, 9, () => { Slow(1); dolly = false; if (G.Cam) G.Cam.Free(1); }, free: true, first: true); if (id == "spoon" && Once("firstspoon")) { lessonT = 0; Hush(); }
         }
         IEnumerator Barn()
         {
@@ -103,7 +103,7 @@ namespace Bttb
         /// <summary>Whatever happened to the scene, the shed has happened, the dragon is visible and it is outside.</summary>
         void ShedDone()
         {
-            if (G.Sim.ShedReady) { var c = G.Sim.ShedChoices; G.Sim.Shed(c.Count > 0 ? c[Mathf.Clamp(picked, 0, c.Count - 1)].Id : ""); Burst(0); } LoseHusk(); Show(true); Look.Shelter = 0; if (G.Den) G.Den.Hush = false; Veil.Colour(Color.black); G.S = (float)G.Sim.Size;
+            if (G.Sim.ShedReady) { var c = G.Sim.ShedChoices; G.Sim.Shed(c.Count > 0 ? c[Mathf.Clamp(picked, 0, c.Count - 1)].Id : ""); Burst(0); } LoseHusk(); Show(true); Look.Shelter = 0; if (G.Den) G.Den.Hush = false; Veil.Colour(Color.black); G.S = (float)G.Sim.Size; Restock();   // a new skin: the valley has had time to replace its spoons
         }
         void Burst(int n)
         {
@@ -127,7 +127,7 @@ namespace Bttb
             Cue("caw", birds[0].position, .4f, .6f); Bus.Say("narrator", string.Format(wokeTo[(int)(secs % 3)], HowLong(secs)), 4.5f); for (float t = 0; t < 1.6f; t += Dt) { for (int i = 0; i < birds.Count; i++) { var q = birds[i]; if (q) q.position += Vector3.up * (Mathf.Sin(t * 9 + i * 2) > .3f ? .2f : -.2f) * Mathf.Min(Dt, .05f) * q.localScale.x; } yield return null; }
             Pose("look"); if (d.Rig) d.Rig.Shake(); Cue("clink", top, s, .6f); yield return .5f; foreach (var b in birds) if (b) Cue("caw", b.position, .4f, .3f); LoseBirds();
             if (a?.Finds != null && a.Finds.Length > 0) { var names = new string[a.Finds.Length]; var texts = new string[names.Length]; for (int i = 0; i < names.Length; i++) { names[i] = a.Finds[i].Name; texts[i] = a.Finds[i].Line + "  +" + Hud.Num(a.Finds[i].Glint); } yield return Ask(a.Glint > 0 ? "The hoard earned " + Hud.Num(a.Glint) + ". Three things have come to the top. Keep one." : "Three things have come to the top. Keep one.", names, texts); G.Sim.TakeFind(a.Finds[Mathf.Clamp(picked, 0, a.Finds.Length - 1)]); Cue("dig", top, s, .7f); Cue("coin", top, s, .7f); if (d.Rig) d.Rig.Chomp(); yield return .6f; }
-            Look.Shelter = 0; yield return Fade(1, .2f); titleSill = false; Launch(); if (G.Sim.D.Act == 6) giveS = GiveS.Fetch; Song(SongOf(G.Sim.D.Act)); if (G.Cam) { G.Cam.Free(0); G.Cam.SnapNow(); } yield return null;
+            Look.Shelter = 0; yield return Fade(1, .2f); titleSill = false; Launch(); if (G.Sim.D.Act == 6) { giveS = GiveS.Fetch; giveT = 0; } Song(SongOf(G.Sim.D.Act)); if (G.Cam) { G.Cam.Free(0); G.Cam.SnapNow(); } yield return null;
         }
         void LoseBirds() { foreach (var b in birds) if (b) Destroy(b.gameObject); birds.Clear(); }
         void LoadGone() { LoseBirds(); LoseHusk(); Show(true); Haul.Drop(); giveS = GiveS.None; ClearLanterns(); Look.Shelter = 0; }

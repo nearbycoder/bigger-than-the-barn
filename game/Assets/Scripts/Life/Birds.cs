@@ -54,6 +54,8 @@ namespace Bttb
             var dr = G.Dragon; float S = G.S; var dp = dr ? dr.Pos : eye; var dv = dr ? dr.Vel : Vector3.forward; if (dt <= 0) return; t += dt; air.Begin();
             Starlings(dt, dp, dv, S); Geese(dt, dp, S, eye); Butterflies(dt, dp, dv, S); air.End(dp); Bits(dt, dp); SwallowsTick(dt, dp, dv, S, eye); EaglesTick(dt, dr, dp, dv, S, eye);
         }
+        /// <summary>While you are in the den: nobody hangs still in the air outside the door. What was already falling goes on falling.</summary>
+        public void Indoors(float dt, Vector3 dp) { if (dt <= 0) return; t += dt; air.Begin(); air.End(dp); Bits(dt, dp); for (int i = 0; i < Swallows; i++) sw[i].Lod(-1); for (int i = 0; i < Eagles; i++) eg[i].Lod(-1); if (eagleLeft > -4 && eagleLeft != 0) eagleLeft = -5; swSet = false; }
         void Starlings(float dt, Vector3 dp, Vector3 dv, float S)
         {
             int want = Look.Tier switch { 0 => at.Length / 4, 1 => at.Length / 2, 2 => at.Length * 3 / 4, _ => at.Length }; flock = Mathf.Min(want, at.Length); float R0 = 11 + 1.05f * S, size = Mathf.Max(.34f, S * .0075f), sp0 = 13 * Mathf.Sqrt(Mathf.Max(1, S / 9)); reAnchor -= dt;

@@ -5,7 +5,7 @@
 TEXTURE2D(_LSunTex); SAMPLER(sampler_LSunTex);  // r height the sun clears here, metres; g how soft the edge of the shadow is
 float4 _LSunOn;                                 // x how much of it to believe
 /// Sun that gets past the hills, 0..1. Works at any height, so roofs catch the last light before the street does.
-half LSunVis(float3 ws) { float2 s = SAMPLE_TEXTURE2D_LOD(_LSunTex, sampler_LSunTex, ws.xz / 4096 + .5, 0).rg; return lerp(1, smoothstep(-s.g, s.g, ws.y + s.g * .4 - s.r), _LSunOn.x); }
+half LSunVis(float3 ws) { float2 s = SAMPLE_TEXTURE2D_LOD(_LSunTex, sampler_LSunTex, ws.xz / 4096 + .5, 0).rg; float g = max(s.g, .01); return lerp(1, smoothstep(-g, g, ws.y + g * .4 - s.r), _LSunOn.x); }
 half LClouds(float3 ws) { return BClouds(ws) * LSunVis(ws); }
 #define BClouds(ws) LClouds(ws)
 #include "Surface.hlsl"

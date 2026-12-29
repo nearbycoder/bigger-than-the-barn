@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Unity.Collections;
-using UnityEngine.Rendering;
 
 namespace Bttb
 {
@@ -12,14 +10,24 @@ namespace Bttb
         sealed class Shape
         {
             const int H = 24; public Vector3 Lo; float cx, cz; readonly float[] top = new float[H * H]; public float Step; int nx, ny, nz; int[] start, list; Vector3[] v; int[] ix;
-            public static Shape Make(Mesh mesh)
+            int stage, at; /// <summary>False while it is still being cut.</summary>
+            public bool Ready => stage > 2;
+            /// <summary>The hard parts of a model. Null if it has none. Go cuts it.</summary>
+            public static Shape Make(string file, Func<string, bool> take)
             {
-                if (!mesh || mesh.vertexCount == 0 || !mesh.isReadable) return null; var s = new Shape(); using var md = Mesh.AcquireReadOnlyMeshData(mesh); var d = md[0]; var V = d.GetVertexData<Models.Vert>(); int ni = d.GetSubMesh(0).indexCount; var keep = new List<int>(ni); s.v = new Vector3[V.Length]; for (int i = 0; i < V.Length; i++) s.v[i] = V[i].P;
-                void Take(int a, int b, int c) { if (V[a].T.g > 30) return; /* leaves let you through */ keep.Add(a); keep.Add(b); keep.Add(c); }
-                if (d.indexFormat == IndexFormat.UInt16) { var I = d.GetIndexData<ushort>(); for (int i = 0; i + 2 < ni; i += 3) Take(I[i], I[i + 1], I[i + 2]); } else { var I = d.GetIndexData<uint>(); for (int i = 0; i + 2 < ni; i += 3) Take((int)I[i], (int)I[i + 1], (int)I[i + 2]); }
-                if (keep.Count == 0) return null; s.ix = keep.ToArray(); Vector3 lo = s.v[s.ix[0]], hi = lo; foreach (int i in s.ix) { lo = Vector3.Min(lo, s.v[i]); hi = Vector3.Max(hi, s.v[i]); } s.Lo = lo - Vector3.one * .001f; var z = hi - s.Lo + Vector3.one * .001f; s.cx = z.x / H; s.cz = z.z / H; s.Step = Mathf.Max(z.x, Mathf.Max(z.y, z.z)) / 18; s.nx = Mathf.Max(1, Mathf.CeilToInt(z.x / s.Step)); s.ny = Mathf.Max(1, Mathf.CeilToInt(z.y / s.Step)); s.nz = Mathf.Max(1, Mathf.CeilToInt(z.z / s.Step)); Array.Fill(s.top, -1e9f);
-                int cells = s.nx * s.ny * s.nz; s.start = new int[cells + 1]; int total = 0; for (int pass = 0; pass < 2; pass++) { if (pass == 1) { int run = 0; for (int c = 0; c <= cells; c++) { int k = s.start[c]; s.start[c] = run; run += k; } total = run; s.list = new int[total]; } for (int t = 0; t < s.ix.Length; t += 3) s.Drop(t, pass == 1); if (pass == 1) { for (int c = cells; c > 0; c--) s.start[c] = s.start[c - 1]; s.start[0] = 0; } }
-                for (int t = 0; t < s.ix.Length; t += 3) s.Stamp(s.v[s.ix[t]], s.v[s.ix[t + 1]], s.v[s.ix[t + 2]]); return s;
+                if (!Models.Hard(file, take, out var v, out var ix)) return null; var s = new Shape { v = v, ix = ix };
+                Vector3 lo = v[ix[0]], hi = lo; foreach (int i in ix) { lo = Vector3.Min(lo, v[i]); hi = Vector3.Max(hi, v[i]); } s.Lo = lo - Vector3.one * .001f; var z = hi - s.Lo + Vector3.one * .001f; s.cx = z.x / H; s.cz = z.z / H; s.Step = Mathf.Max(z.x, Mathf.Max(z.y, z.z)) / 18; s.nx = Mathf.Max(1, Mathf.CeilToInt(z.x / s.Step)); s.ny = Mathf.Max(1, Mathf.CeilToInt(z.y / s.Step)); s.nz = Mathf.Max(1, Mathf.CeilToInt(z.z / s.Step)); Array.Fill(s.top, -1e9f); s.start = new int[s.nx * s.ny * s.nz + 1]; return s;
+            }
+            /// <summary>Goes on until it is ready (true) or the clock says stop: counts how many triangles each box holds, puts them in, then draws the map of tops.</summary>
+            public bool Go(long until)
+            {
+                for (int k = 1; stage < 3; k++)
+                {
+                    if (at < ix.Length) { if (stage < 2) Drop(at, stage == 1); else Stamp(v[ix[at]], v[ix[at + 1]], v[ix[at + 2]]); at += 3; }
+                    else { at = 0; int cells = start.Length - 1; if (stage == 0) { int run = 0; for (int c = 0; c <= cells; c++) { int m = start[c]; start[c] = run; run += m; } list = new int[run]; } else if (stage == 1) { for (int c = cells; c > 0; c--) start[c] = start[c - 1]; start[0] = 0; } stage++; }
+                    if ((k & 63) == 0 && until != long.MaxValue && System.Diagnostics.Stopwatch.GetTimestamp() > until) return stage > 2;
+                }
+                return true;
             }
             void Drop(int t, bool write)
             {
@@ -53,7 +61,9 @@ namespace Bttb
                 var cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp); if (d6 >= 0 && d5 <= d6) return c; float vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + ac * (d2 / Mathf.Max(d2 - d6, 1e-12f)); float va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (c - b) * ((d4 - d3) / Mathf.Max(d4 - d3 + (d5 - d6), 1e-12f)); float s = va + vb + vc; if (Mathf.Abs(s) < 1e-14f) return a; s = 1 / s; return a + ab * (vb * s) + ac * (vc * s);
             }
         }
-        Shape ShapeOf(Kind K) { if (K.HitTried) return K.Hit; K.HitTried = true; try { K.Hit = Shape.Make(K.T0 > 20000 ? K.Lod[1] : K.Lod[0]); } catch (Exception e) { Debug.LogException(e); } return K.Hit; }
+/// <summary>Begins to cut the shape of a kind; ShapeOf finishes it at once, Warm bit by bit.</summary>
+        void Cut(Kind K) { if (K.HitTried) return; K.HitTried = true; try { int l = K.T0 > 20000 ? K.Real[1] : 0; K.Hit = Shape.Make(Models.File(K.M.Name, l), K.Take); } catch (Exception e) { Debug.LogException(e); } }
+        Shape ShapeOf(Kind K) { if (!K.HitTried) Cut(K); var h = K.Hit; if (h != null && !h.Ready) h.Go(long.MaxValue); return h; }
 
         /// <summary>Roof height or top of props at a point, for landing and for not flying through houses: highest solid top within r, or -1e9.</summary>
         public float TopAt(Vector3 p, float r)

@@ -22,18 +22,31 @@ namespace Bttb
             var den = G.Den; giveT += t; int st = Mathf.Clamp(S.D.GiveStage, 0, 5); if (giveS == GiveS.None) { giveS = GiveS.Fetch; giveT = 0; Mood("giving", 6); Hour(HourAt(st), 8); }
             if (giveS == GiveS.Fetch)
             {
-                var m = den && den.Mouth != Vector3.zero ? den.Mouth : Porch(out _); Aim(fetch[st], m); float far = (d.Pos - m).magnitude, r = (den ? den.MouthR : 3) * 1.2f + G.S * 1.3f; if (fresh6 && giveT > 1.5f && G.Playing) { fresh6 = false; Card("Giving Back", "Everything you give makes you smaller.", 4.5f); }
+                var m = den && den.Mouth != Vector3.zero ? den.Mouth : Porch(out _); Aim(fetch[st], m); float far = (d.Pos - m).magnitude, r = (den ? den.MouthR : 3) * 1.2f + G.S * 1.3f; if (st == 0 && giveT > 1.5f && G.Playing && Once("giving")) Card("Giving Back", "Everything you give makes you smaller.", 4.5f);
+                if (giveT < (st == 0 ? 4 : 1)) return;   // at full size you wake with your chin already on the doorstep
                 if (far < r || den && den.Inside || giveT > 110) { if (giveT > 110) Bus.Say("narrator", "The jackdaws have got tired of waiting, and brought it out to you.", 4); Load(st); } return;
             }
-            if (!G.Playing) return; if (d.Load.Count == 0 && Haul.Things.Count == 0) { giveS = GiveS.Fetch; return; }
+            if (!G.Playing) return; if (d.Load.Count == 0 && Haul.Things.Count == 0) { giveS = GiveS.Fetch; giveT = 0; return; }
             var p = Valley.At(S.GivePlace); if (p.Id == null) { S.GiveBack(); giveS = GiveS.Fetch; giveT = 0; return; } var to = p.Pos; Aim(null); var flat = d.Pos - to; float up = flat.y; flat.y = 0; float dist = flat.magnitude, late = 1 + Mathf.Max(0, giveT - 90) / 60;
             if (st == 5) { bool near = (d.Pos - Sill).magnitude < 1.5f * late || (d.Pos - Sill).magnitude < 4.5f * late && (G.In.Swoop || d.State == Dragon.Mode.Swoop); if (near || giveT > 240) Play("the spoon", SpoonHome, 60, AfterSpoon, first: true); return; }
-            float zone = (Mathf.Max(p.Radius * .95f, G.S * 3.3f) + d.Cruise * 1.1f) * late; if (dist > zone || up > G.S * 9 + p.Radius) { inZone = Mathf.Max(0, inZone - t); return; } inZone += t; if (inZone > 1.8f && inZone < 2.2f) Prompt("swoop", "Set it down"); if (G.In.SwoopDown || G.In.Swoop && inZone > .3f || inZone > 9) { Prompt(null, null); inZone = 0; Play("set down " + st, SetDown, 26, AfterSetDown, first: true); }
+            // a dive counts from as far out as the dragon itself would answer it, and from any height: whoever swoops here means it
+            float zone = (Mathf.Max(p.Radius * .95f, G.S * 3.3f) + d.Cruise * 1.1f) * late, reach = Mathf.Max(zone, p.Radius * .9f + d.Range * 1.1f); bool dive = giveT > 2 && dist < reach && (G.In.SwoopDown || d.State == Dragon.Mode.Swoop);
+            if (!dive && (dist > zone || up > G.S * 9 + p.Radius)) { inZone = Mathf.Max(0, inZone - t); if (inZone < 1) Hush(); return; } inZone += t; if (inZone > 1.8f && !prompting) Tell("swoop", "Set it down"); if (dive || G.In.Swoop && inZone > .3f || inZone > 9) { Hush(); inZone = 0; G.In.Swoop = G.In.SwoopDown = false; Play("set down " + st, SetDown, 26, AfterSetDown, first: true); }
+        }
+        /// <summary>The dragon has let go of everything over the right place by itself: that counts.</summary>
+        void Given(string at)
+        {
+            if (G.Sim == null || G.Sim.D.Act != 6 || giveS != GiveS.Carry || cur != null) return; Hush(); inZone = 0; int st = G.Sim.D.GiveStage; if (st >= 5) Play("the spoon", SpoonHome, 60, AfterSpoon, first: true); else Play("set down " + st, SetDown, 26, AfterSetDown, first: true);
+        }
+        /// <summary>What you carry is missing where it belongs, whatever has grown back since and whatever the save forgot: every id gets its own hole, the nearest one, and it stays open until the thing is back in it.</summary>
+        void Hollow(List<string> ids)
+        {
+            var q = G.Props; var p = Valley.At(G.Sim.GivePlace); if (!q || p.Id == null) return; var mine = new List<int>(); foreach (var id in ids) { int best = -1; float d = 1e18f; for (int i = 0, n = q.Count; i < n; i++) { if (q.ModelOf(i) != id || mine.Contains(i)) continue; float e = (q.PosOf(i) - p.Pos).sqrMagnitude; if (e < d) { d = e; best = i; } } if (best < 0) continue; mine.Add(best); q.PutBack(best, false); q.Take(best, 0); }
         }
         /// <summary>The den hands over a heap: some for the claws, the rest on ropes from tail and wings.</summary>
         void Load(int st)
         {
-            var d = G.Dragon; giveS = GiveS.Carry; giveT = 0; inZone = 0; var from = G.Den ? G.Den.PileTop : d.Pos; var ids = G.Sim.GiveLoad(); var rest = new List<string>(); int claws = st == 5 ? 1 : 2; for (int i = 0; i < ids.Count; i++) { bool ok = false; if (i < claws) try { ok = d.Carry(ids[i], from) != null; } catch (Exception e) { Debug.LogException(e); } if (!ok) rest.Add(ids[i]); }
+            var d = G.Dragon; giveS = GiveS.Carry; giveT = 0; inZone = 0; var from = G.Den ? G.Den.PileTop : d.Pos; foreach (var l in d.Load) if (l.View) Destroy(l.View.gameObject); d.Load.Clear(); var ids = G.Sim.GiveLoad(); if (st < 5) Hollow(ids); var rest = new List<string>(); int claws = st == 5 ? 1 : 2; for (int i = 0; i < ids.Count; i++) { bool ok = false; if (i < claws) try { ok = d.Carry(ids[i], from) != null; } catch (Exception e) { Debug.LogException(e); } if (!ok) rest.Add(ids[i]); }
             foreach (var x in extra[st]) if (Models.Exists(x)) rest.Add(x); Haul.Hang(rest); Cue("grabbig", d.Claws, G.S * .5f, .8f); Cue("clink", from, G.S, .8f); if (d.Rig) d.Rig.Flap(); if (st == 5) LightTheWay(d.Pos, Sill); if (st == 0) Bus.Say("mother", "The castle first. It is always the castle that sulks.", 4.5f); Store.Soon();
         }
 

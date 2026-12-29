@@ -24,7 +24,7 @@ namespace Bttb.Rules
             p.Magnet = Has("static2") ? .26 : Has("magnet") ? .13 : 0; p.MagnetRange = Has("static2") ? 4 : 2.5; if (Wore("moss")) { p.Magnet = Math.Max(p.Magnet + .08, .22); p.MagnetRange += 1; }
             p.Jackdaws = Has("jackdaw2") ? 7 : Has("jackdaw1") ? 1 : 0; p.GooseCart = Has("goosecart"); p.Knight = Has("knight"); p.Festival = Has("festival"); p.Ferry = Has("ferryman"); p.HelpMul = Has("bunting") ? 2 : 1;
             p.Ledge = Has("ledge"); p.SleepMul = Has("nest") ? 3 : 1; p.OfflineHours = Has("quilt") ? 24 : 8; p.SleepGrow = Has("winks"); p.HoardMul = (Has("mirror") ? 2 : 1) * (Has("lake") ? 2 : 1); p.DigWait = Has("sieve") ? 75 : 150; p.Smelter = Has("smelter"); p.Larder = Has("larder");
-            p.CookMul = Has("salt") ? 3 : 2; p.FullLoad = Has("doormat"); p.ShelfEach = Has("cabinet") ? .16 : Has("shelf") ? .08 : 0;
+            p.CookMul = Has("salt") ? 3 : 2; p.FullLoad = Has("doormat"); p.Rested = Has("liein"); p.FirstMul = Has("guestbook") ? 8 : 3; p.AgainMul = Has("encore") ? .25 : .1; if (Has("longway")) { p.HaulPow = .75; p.HaulMost = 3; } p.ShelfEach = Has("cabinet") ? .12 : Has("shelf") ? .06 : 0;
             p.Growth = Math.Pow(ShedGrowth, D.Sheds) * (Has("chew") ? 1.33 : 1) * (Has("breakfast") ? 1.5 : 1);
             // A style doubles its flavour (WorthOf) and changes how you fly and live.
             if (st == HoardStyle.Gleaming) { p.Speed *= 1.12; p.Glide = true; } else if (st == HoardStyle.Cosy) { p.SleepMul *= 1.6; p.Hover = true; } else if (st == HoardStyle.Delicious) { p.DiveLift += .25; p.Growth *= 1.2; }
@@ -53,7 +53,8 @@ namespace Bttb.Rules
 
         // ---- shelves
         public bool ShelfFull(ShelfDef s) { foreach (var i in s.Items) if (!D.Taken.ContainsKey(i)) return false; return true; }
-        void Shelve() { if (P.ShelfEach <= 0) return; bool any = false; foreach (var s in Content.Shelves) if (!D.Shelves.Contains(s.Id) && ShelfFull(s)) { D.Shelves.Add(s.Id); any = true; Tell(EvKind.ShelfDone, s.Id, D.Shelves.Count, Content.Shelves.Count); } if (any) Refresh(); }
+        // One at a time: whoever buys the shelf late has a dozen of them to fill, and every one deserves to be seen.
+        void Shelve() { if (P.ShelfEach <= 0 || D.Shelves.Count >= Content.Shelves.Count) return; foreach (var s in Content.Shelves) if (!D.Shelves.Contains(s.Id) && ShelfFull(s)) { D.Shelves.Add(s.Id); Refresh(); Tell(EvKind.ShelfDone, s.Id, D.Shelves.Count, Content.Shelves.Count); return; } }
 
         // ---- small facts that must survive a reload
         public bool Flagged(string f) => D.Flags.Contains(f);

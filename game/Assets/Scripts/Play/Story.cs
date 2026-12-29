@@ -36,7 +36,7 @@ namespace Bttb
 
         void Start_(Scene s)
         {
-            cur = s; stack.Clear(); hold = null; sceneT = heldT = tapT = 0; skip = armed = hinted = false; if (!s.Free) { Control(false); Veil.Bars(true); } try { stack.Push(s.Run()); } catch (Exception e) { Debug.LogException(e); Finish(); }
+            cur = s; stack.Clear(); hold = null; sceneT = heldT = tapT = 0; skip = armed = hinted = false; if (!s.Free) { Hush(); Control(false); Veil.Bars(true); } try { stack.Push(s.Run()); } catch (Exception e) { Debug.LogException(e); Finish(); }
         }
         void Finish()
         {
@@ -49,7 +49,7 @@ namespace Bttb
             sceneT += dt; Skipping(); if (sceneT > cur.Most) skip = true; if (sceneT > cur.Most + 90) { Debug.LogWarning("story: gave up on " + cur.Name); Finish(); return; }
             for (int guard = 0; guard < 400; guard++)
             {
-                if (hold != null) { var h = hold; bool over = h.Done != null && Safe(h.Done); if (guard == 0) { h.Left -= dt; tapT += dt; } if (h.Tap && tapT > .35f && (G.In.SwoopDown || G.In.OkDown || G.In.FlapDown)) over = true; if (!over && h.Left > 0 && (!skip || h.Firm)) return; hold = null; tapT = 0; }
+                if (hold != null) { var h = hold; bool over = h.Done != null && Safe(h.Done); if (guard == 0) { h.Left -= dt; tapT += dt; } if (h.Tap && tapT > .35f && (G.In.SwoopDown || G.In.OkDown || G.In.FlapDown || G.In.PointerDown)) over = true; if (!over && h.Left > 0 && (!skip || h.Firm)) return; hold = null; tapT = 0; }
                 if (stack.Count == 0) { Finish(); return; } var top = stack.Peek(); bool more; try { more = top.MoveNext(); } catch (Exception e) { Debug.LogException(e); Finish(); return; } if (cur == null) return; if (!more) { stack.Pop(); continue; }
                 switch (top.Current) { case IEnumerator e: stack.Push(e); break; case Hold h: hold = h; tapT = 0; break; case float f: hold = new Hold { Left = f }; break; case int i: hold = new Hold { Left = i }; break; default: if (!skip) return; break; }
             }
@@ -74,6 +74,8 @@ namespace Bttb
         /// <summary>Standing, sitting or asleep, the chest is this many lengths above the ground.</summary>
         const float Stand = .155f;
         static void LookTo(Vector3 p) { var d = G.Dragon; if (!d) return; d.LookAt = p; d.HasLook = true; if (d.Rig) { d.Rig.LookAt = p; d.Rig.HasLook = true; } } static void LookAway() { var d = G.Dragon; if (!d) return; d.HasLook = false; if (d.Rig) d.Rig.HasLook = false; }
+        /// <summary>A hint of the story's own that is still up. Taken down when its moment has passed or a scene begins.</summary>
+        bool prompting; void Tell(string key, string text) { prompting = true; Prompt(key, text); } void Hush() { if (!prompting) return; prompting = false; Prompt(null, null); }
         static void Prompt(string key, string text) { if (G.Hud) try { G.Hud.Prompt(key, text); } catch (Exception e) { Debug.LogException(e); } }
         static void Card(string t, string s, float secs) { if (G.Hud) try { G.Hud.Card(t, s, secs); } catch (Exception e) { Debug.LogException(e); } }
         static void Song(string m) { if (G.Sound) try { G.Sound.Song(m switch { "title" or "den" or "credits" or "finale" or "none" => m, "mother" or "sill" => "giving", "shed" => "den", _ => m.StartsWith("give") ? "giving" : "theme" }); } catch (Exception e) { Debug.LogException(e); } }
@@ -132,7 +134,7 @@ namespace Bttb
         public Mother Mum; int simCount; float quiet;
         public void Build()
         {
-            G.Story = this; Mum = Mother.Make(transform); Haul.Make(transform); if (G.Sim != null) { G.Sim.On -= Heard; G.Sim.On += Heard; } if (G.Dragon) { G.Dragon.Grabbed += Grabbed; G.Dragon.Delivered += Delivered; } Bus.Line += Line; Bus.Cue += OnCue; Store.Changed += Again; Store.Back += CameBack; if (G.Hud) G.Hud.ToTitle ??= ToTitle; ShowTitle();
+            G.Story = this; Mum = Mother.Make(transform); Haul.Make(transform); if (G.Sim != null) { G.Sim.On -= Heard; G.Sim.On += Heard; } if (G.Dragon) { G.Dragon.Grabbed += Grabbed; G.Dragon.Delivered += Delivered; G.Dragon.Gave += Given; } Bus.Line += Line; Bus.Cue += OnCue; Store.Changed += Again; Store.Back += CameBack; if (G.Hud) G.Hud.ToTitle ??= ToTitle; ShowTitle();
         }
         void OnDestroy() { if (G.Sim != null) G.Sim.On -= Heard; Bus.Line -= Line; Bus.Cue -= OnCue; Store.Changed -= Again; Store.Back -= CameBack; if (slow != 1) Time.timeScale = calm; }
         void Line(string who, string text, float s) => quiet = -s;
@@ -141,16 +143,25 @@ namespace Bttb
         public void ToTitle()
         {
             if (G.Title) return; if (cur != null) try { if (asking || cur.Name == "shed" && G.Sim.ShedReady) { LoseHusk(); Show(true); Look.Shelter = 0; if (G.Den) G.Den.Hush = false; Veil.Colour(Color.black); } else cur.After?.Invoke(); } catch (Exception e) { Debug.LogException(e); }   // a choice that was not made is asked again
-            asking = false; Store.Save(); Store.AwaySeconds = 0; Again();
+            asking = false; Store.Save(); Store.AwaySeconds = 0; Clear(); ShowTitle();
         }
         /// <summary>After an import or a reset: back to the title with the new state.</summary>
-        void Again() { if (cur != null) { cur.After = null; cur.Free = true; Finish(); } queue.Clear(); LoadGone(); ClearSigns(); Aim(null); Mum.Sleep(); if (G.Den) try { if (G.Den.Inside) G.Den.Leave(); } catch (Exception e) { Debug.LogException(e); } ShowTitle(); }
+        void Again() { Clear(); Restock(); Dress(); ShowTitle(); }
+        /// <summary>Nothing of the last game may be left over: no scene, no load, no hint, no clock.</summary>
+        void Clear()
+        {
+            if (cur != null) { cur.After = null; cur.Free = true; Finish(); } queue.Clear(); LoadGone(); ClearSigns(); Aim(null); Hush(); HideDial(); Mum.Sleep(); if (G.Den) try { if (G.Den.Inside) G.Den.Leave(); } catch (Exception e) { Debug.LogException(e); }
+            taughtSpoon = taughtNear = swooped = false; taught = null; endAt = 0; beatIn = 50; shedNag = wakeNag = wakeNear = giveT = inZone = 0; hourTo = -1; sizeTo = -1; likeWas = -1;
+        }
+        static void Restock() { if (G.Props) try { G.Props.Restock(); } catch (Exception e) { Debug.LogException(e); } }
+        /// <summary>The dragon wears what this save owns. The rig only looks once, when it is made.</summary>
+        static void Dress() { var r = G.Dragon ? G.Dragon.Rig : null; if (!r) return; try { var k = G.Sim.D.Skins; r.SetSkin(k.Count > 0 ? k[^1] : "first"); foreach (var id in DragonRig.Wearables) r.Wear(id, G.Sim.Has(id)); } catch (Exception e) { Debug.LogException(e); } }
 
         void Update()
         {
-            Store.Tick(Time.unscaledDeltaTime); if (G.Sim == null || G.Paused) return; dt = Mathf.Min(Time.deltaTime / Mathf.Max(slow, .01f), .1f * Mathf.Max(1, calm * Mathf.Max(1, Time.timeScale))); if (!(dt > 0)) return; quiet += dt; Veil.Tick(dt); Sky(dt); Dolly(cur != null ? Dt : dt);
+            if (G.Hud) G.Hud.Hear(); Store.Tick(Time.unscaledDeltaTime); if (G.Sim == null || G.Paused) { HideDial(); return; } dt = Mathf.Min(Time.deltaTime / Mathf.Max(slow, .01f), .1f * Mathf.Max(1, calm * Mathf.Max(1, Time.timeScale))); if (!(dt > 0)) return; quiet += dt; Veil.Tick(dt); Sky(dt); Dolly(cur != null ? Dt : dt);
             if (cur != null) Run(); else if (queue.Count > 0) for (int i = 0; i < queue.Count; i++) { var s = queue[i]; if (s.When != null && !Safe(s.When)) continue; if (s.When == null && !s.Now && !G.Playing) continue; queue.RemoveAt(i); Start_(s); break; }
-            if (G.Title) { TitleTick(); return; } Mountain(dt); Summer(dt); Giving(dt); if (cur == null && G.Playing) { Lessons(dt); Beats(dt); } else if (cur == null && G.Den && G.Den.Inside) DenTick(dt);
+            Summer(dt); if (G.Title) { TitleTick(); return; } Mountain(dt); Giving(dt); if (cur == null && G.Playing) { Lessons(dt); Beats(dt); } else if (cur == null && G.Den && G.Den.Inside) DenTick(dt);
         }
 
         // ---- time of day, when the story moves it

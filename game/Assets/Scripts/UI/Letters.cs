@@ -31,10 +31,12 @@ namespace Bttb
         static void Trace(Painter2D p, char c, Vector2 o, float s, float turn, Vector2 off)
         {
             string g = Glyph(c, out _); float sn = Mathf.Sin(turn * Mathf.Deg2Rad), cs = Mathf.Cos(turn * Mathf.Deg2Rad); s /= 1000; Vector2 V(float x, float y) { x *= s; y *= -s; return new Vector2(o.x + off.x + x * cs - y * sn, o.y + off.y + x * sn + y * cs); }
-            int i = 0; char op = 'M'; while (i < g.Length)
+            Vector2 last = default; int i = 0; char op = 'M'; while (i < g.Length)
             {
                 op = g[i++]; if (op == 'Z') { p.ClosePath(); continue; } int want = op == 'Q' ? 4 : 2; for (int k = 0; k < want; k++) { while (i < g.Length && g[i] == ' ') i++; bool neg = false; if (g[i] == '-') { neg = true; i++; } float v = 0; while (i < g.Length && g[i] >= '0' && g[i] <= '9') v = v * 10 + (g[i++] - '0'); num[k] = neg ? -v : v; }
-                if (op == 'M') p.MoveTo(V(num[0], num[1])); else if (op == 'L') p.LineTo(V(num[0], num[1])); else p.QuadraticCurveTo(V(num[0], num[1]), V(num[2], num[3]));
+                if (op == 'M') p.MoveTo(last = V(num[0], num[1])); else if (op == 'L') p.LineTo(last = V(num[0], num[1]));
+                // Curves are cut into straight pieces here: Unity 7 strokes a curve that directly follows a MoveTo from the corner of the panel.
+                else { Vector2 a = last, b = V(num[0], num[1]), e = V(num[2], num[3]); int n = Mathf.Clamp((int)(Mathf.Sqrt((b - a).magnitude + (e - b).magnitude) * .9f), 2, 12); for (int k = 1; k <= n; k++) { float t = k / (float)n, r = 1 - t; p.LineTo(a * (r * r) + b * (2 * r * t) + e * (t * t)); } last = e; }
             }
         }
         struct Put { public char C; public Vector2 At; public float S, Turn; public int Row; }
@@ -76,7 +78,7 @@ namespace Bttb
         static void Ribbon(Painter2D p, Vector2 c, float w, float h, float deg)
         {
             if (w < 2) return; float sn = Mathf.Sin(deg * Mathf.Deg2Rad), cs = Mathf.Cos(deg * Mathf.Deg2Rad); Vector2 V(float x, float y) => c + new Vector2(x * cs - y * sn, x * sn + y * cs); float a = w / 2, b = h / 2, t = h * .34f;
-            void Shape(float g, float dx, float dy) { p.BeginPath(); p.MoveTo(V(-a - g + dx, -b - g + dy)); p.QuadraticCurveTo(V(dx, -b - g + dy - h * .10f), V(a + g + dx, -b - g + dy)); p.LineTo(V(a - t + dx + g * .3f, dy)); p.LineTo(V(a + g + dx, b + g + dy)); p.QuadraticCurveTo(V(dx, b + g + dy - h * .10f), V(-a - g + dx, b + g + dy)); p.LineTo(V(-a + t + dx - g * .3f, dy)); p.ClosePath(); }
+            void Shape(float g, float dx, float dy) { p.BeginPath(); Art.From(p, V(-a - g + dx, -b - g + dy)); p.QuadraticCurveTo(V(dx, -b - g + dy - h * .10f), V(a + g + dx, -b - g + dy)); p.LineTo(V(a - t + dx + g * .3f, dy)); p.LineTo(V(a + g + dx, b + g + dy)); p.QuadraticCurveTo(V(dx, b + g + dy - h * .10f), V(-a - g + dx, b + g + dy)); p.LineTo(V(-a + t + dx - g * .3f, dy)); p.ClosePath(); }
             p.fillColor = new Color(.08f, .04f, .02f, .4f); Shape(h * .06f, h * .03f, h * .10f); p.Fill(); p.fillColor = Art.Char; Shape(h * .055f, 0, 0); p.Fill(); p.fillColor = Art.Burnt; Shape(h * .025f, 0, 0); p.Fill(); p.fillColor = Art.Paper; Shape(0, 0, 0); p.Fill(); p.strokeColor = new Color(.45f, .26f, .12f, .35f); p.lineWidth = h * .025f; Shape(-h * .09f, 0, 0); p.Stroke();
         }
     }

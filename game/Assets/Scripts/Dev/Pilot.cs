@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using Bttb.Rules;
-using Auto = global::Kit.Test.Autopilot;
+using Auto = global::Kit.Test.Autopilot; using Capture = global::Kit.Test.Capture;
 
 namespace Bttb
 {
@@ -21,7 +21,7 @@ namespace Bttb
     [DefaultExecutionOrder(-90)]
     public sealed partial class Pilot : MonoBehaviour
     {
-        static Pilot me; static readonly CultureInfo C = CultureInfo.InvariantCulture; static Pilot I { get { if (me) return me; var g = new GameObject("Pilot") { hideFlags = HideFlags.DontSave }; DontDestroyOnLoad(g); g.AddComponent<PilotEye>(); return me = g.AddComponent<Pilot>(); } }
+        static Pilot me; static readonly CultureInfo C = CultureInfo.InvariantCulture; static Pilot I { get { if (me) return me; var g = new GameObject("Pilot") { hideFlags = HideFlags.DontSave }; DontDestroyOnLoad(g); g.AddComponent<PilotEye>(); g.AddComponent<Photo>(); return me = g.AddComponent<Pilot>(); } }
         /// <summary>A script is running: nobody real is playing.</summary>
         public static bool On => Auto.On;
 
@@ -30,16 +30,39 @@ namespace Bttb
         static void Boot()
         {
             me = null; Words(); string s = Auto.Arg("-test") ?? FromAddress(); if (string.IsNullOrEmpty(s)) return; if (s.StartsWith("@")) { try { s = File.ReadAllText(s.Substring(1)); } catch (Exception e) { Debug.LogError("PILOT no script: " + e.Message); return; } }
-            // Saves: a test never touches a real game. -save lets it (for the save tests, which bring their own empty folder).
-            I.keep = Array.IndexOf(Environment.GetCommandLineArgs(), "-save") >= 0 || (Application.absoluteURL ?? "").Contains("save=1"); Application.runInBackground = true; var dir = Auto.Arg("-shots"); if (!string.IsNullOrEmpty(dir)) Auto.OutDir = dir; Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", "PILOT script: " + s.Replace('\n', ' ')); Auto.Run(Translate(s));
+            var dir = Auto.Arg("-shots"); if (!string.IsNullOrEmpty(dir)) Auto.OutDir = dir; Run(s);
         }
+        /// <summary>Plays a script in the words of this game: from the command line, from the address, or from the editor (Peek).</summary>
+        public static void Run(string s)
+        {
+            // Saves: a test never touches a real game. -save lets it write where the game writes (for the save tests, which bring their own empty home).
+            I.keep = Keeps(out var worry); if (!I.keep) Private(); Application.runInBackground = true; Sound.KeepOn = true;
+            if (Application.isBatchMode && !Application.isEditor) { if (int.TryParse(Auto.Arg("-screen-width", ""), out int w) && w > 0) Capture.Width = w; if (int.TryParse(Auto.Arg("-screen-height", ""), out int h) && h > 0) Capture.Height = h; }
+            Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", "PILOT script: " + s.Replace('\n', ' ')); Auto.Run(Translate(s)); if (worry != null) Debug.LogError("PILOT " + worry);
+        }
+        static bool Keeps(out string worry)
+        {
+            worry = null; if (Array.IndexOf(Environment.GetCommandLineArgs(), "-save") < 0) return (Application.absoluteURL ?? "").Contains("save=1");
+            string v = Application.platform is RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor ? "CFFIXED_USER_HOME" : Application.platform is RuntimePlatform.LinuxPlayer or RuntimePlatform.LinuxEditor ? "XDG_CONFIG_HOME" : null; if (v == null) return true;
+            static string Plain(string p) => Path.GetFullPath(p).Replace("/private/", "/"); string home = Environment.GetEnvironmentVariable(v); if (!string.IsNullOrEmpty(home) && Plain(Application.persistentDataPath).StartsWith(Plain(home), StringComparison.Ordinal)) return true;
+            worry = $"-save without a private home ({v}): the saves of this run go to a temporary folder, the real ones in {Application.persistentDataPath} are left alone"; return false;
+        }
+        static string mine, prefs; const string PREFS = "bttb.settings";
+        /// <summary>Points the saves at a new empty folder and remembers the settings. Before the game wakes up, or it has read the real save already.</summary>
+        public static void Private()
+        {
+            if (mine != null && global::Kit.Saves.Folder == mine) return; mine = Path.Combine(Application.temporaryCachePath, "pilot", Guid.NewGuid().ToString("N").Substring(0, 12)); try { Directory.CreateDirectory(mine); } catch (Exception e) { Debug.LogException(e); } global::Kit.Saves.Folder = mine; if (string.IsNullOrEmpty(global::Kit.Saves.Game)) global::Kit.Saves.Game = "bigger-than-the-barn-test";
+            prefs = PlayerPrefs.GetString(PREFS, ""); Auto.Finished -= Tidy; Auto.Finished += Tidy;
+        }
+        /// <summary>The settings as they were before the test.</summary>
+        public static void Tidy(int code = 0) { if (prefs == null) return; if (prefs == "") PlayerPrefs.DeleteKey(PREFS); else PlayerPrefs.SetString(PREFS, prefs); prefs = null; PlayerPrefs.Save(); }
         static string FromAddress() { string u = Application.absoluteURL; int q = string.IsNullOrEmpty(u) ? -1 : u.IndexOf('?'); if (q < 0) return null; foreach (var p in u.Substring(q + 1).Split('#')[0].Split('&')) if (p.StartsWith("test=")) return Uri.UnescapeDataString(p.Substring(5).Replace('+', ' ')); return null; }
         /// <summary>Short forms of this game into the kit's own words.</summary>
         public static string Translate(string s)
         {
             string R(string t, string a, string b) => Regex.Replace(t, @"(^|[;\n{])(\s*)" + a + @"(?=\s*(;|\n|\}|$))", "$1$2" + b);
             s = R(s, @"until\s+ready", "until ready 180"); s = R(s, @"until\s+act\s+(\d+)", "playto act>=$3"); s = R(s, @"until\s+shed\s+(\d+)", "playto sheds>=$3"); s = R(s, @"until\s+credits", "playto credits"); s = R(s, @"until\s+size\s+([\d.]+)", "playto size>=$3"); s = R(s, @"size\s+([\d.]+)", "grow $3");
-            s = R(s, @"shot\s+(\S+)", "still; shot $3; unstill"); return s;
+            s = R(s, @"shot\s+(\S+)", Application.isBatchMode ? "still; photo $3; unstill" : "still; shot $3; unstill"); return s;
         }
 
         static bool ready, credits, told; static double t0; bool keep; Sim heardOf; static readonly Dictionary<string, int> cues = new(); static readonly List<string> stuck = new(); static int bought, grabs, deliveries;
@@ -48,7 +71,7 @@ namespace Bttb
         {
             if (heardOf != G.Sim && G.Sim != null) { if (heardOf != null) heardOf.On -= Heard; heardOf = G.Sim; heardOf.On += Heard; Bus.Cue -= Cued; Bus.Cue += Cued; HookDragon(); }
             if (!keep && On) Store.Off = true; if (!told && Ready) { told = true; ready = true; t0 = Time.realtimeSinceStartupAsDouble; Say($"ready {Time.realtimeSinceStartup:0.0} s, {G.Props.Count} props, {Screen.width}x{Screen.height}, tier {Look.Tier}"); FpsMeter.Clear(); }
-            if (holdHour >= 0) Look.Hour = holdHour; Think();
+            if (holdHour >= 0) Look.Hour = holdHour; if (Application.isBatchMode && G.Cam && G.Cam.C) G.Cam.C.aspect = Capture.Width / Mathf.Max(1f, Capture.Height); /* the shape of the pictures, not of a window that is not there; what is outside is left out */ Think();
         }
         void Heard(Ev e) { if (e.Kind == EvKind.Ended) credits = true; if (e.Kind == EvKind.Bought) bought++; }
         void Cued(string c, Vector3 at, float size, float k) { if (c == "credits") credits = true; cues[c] = cues.TryGetValue(c, out var n) ? n + 1 : 1; }
@@ -63,7 +86,7 @@ namespace Bttb
         {
             ready = credits = told = false; cues.Clear(); stuck.Clear(); bought = grabs = deliveries = 0;
             Auto.OnSpeed = Speed; Auto.OnSkip = s => { for (double left = s; left > 0; left -= 1) G.Sim.Tick(Math.Min(1, left), false); };
-            Auto.Watch("ready", () => ready); Auto.Watch("credits", () => credits); Auto.Watch("size", () => G.Sim?.Size ?? 0); Auto.Watch("act", () => G.Sim?.D.Act ?? 0); Auto.Watch("sheds", () => G.Sim?.D.Sheds ?? 0); Auto.Watch("glint", () => G.Sim?.D.Glint ?? 0); Auto.Watch("perSecond", () => G.Sim?.GlintPerSecond(false) ?? 0);
+            Auto.Watch("ready", () => I && ready); Auto.Watch("credits", () => credits); Auto.Watch("size", () => G.Sim?.Size ?? 0); Auto.Watch("act", () => G.Sim?.D.Act ?? 0); Auto.Watch("sheds", () => G.Sim?.D.Sheds ?? 0); Auto.Watch("glint", () => G.Sim?.D.Glint ?? 0); Auto.Watch("perSecond", () => G.Sim?.GlintPerSecond(false) ?? 0);
             Auto.Watch("minutes", () => (G.Sim?.D.PlaySeconds ?? 0) / 60); Auto.Watch("owned", () => G.Sim?.D.Owned.Count ?? 0); Auto.Watch("give", () => G.Sim?.D.GiveStage ?? 0); Auto.Watch("title", () => G.Title); Auto.Watch("playing", () => G.Playing); Auto.Watch("paused", () => G.Paused); Auto.Watch("busy", () => G.Story && G.Story.Busy); Auto.Watch("inside", () => G.Den && G.Den.Inside);
             Auto.Watch("load", () => G.Dragon ? G.Dragon.Load.Count : 0); Auto.Watch("marked", () => G.Dragon && G.Dragon.Target >= 0); Auto.Watch("target", () => G.Dragon && G.Dragon.Target >= 0 ? G.Props.ModelOf(G.Dragon.Target) : ""); Auto.Watch("mode", () => G.Dragon ? G.Dragon.State.ToString() : ""); Auto.Watch("pos", () => G.Dragon ? G.Dragon.Pos.ToString("0.0", C) : "");
             Auto.Watch("goal", () => G.Sim?.Goal.Text ?? ""); Auto.Watch("grabs", () => grabs); Auto.Watch("deliveries", () => deliveries); Auto.Watch("bought", () => bought); Auto.Watch("props", () => G.Props ? G.Props.Count : 0); Auto.Watch("drawn", () => Props.Drawn); Auto.Watch("triangles", () => Props.Triangles); Auto.Watch("tier", () => Look.Tier); Auto.Watch("hour", () => Look.Hour); Auto.Watch("doing", () => me ? me.doing : "");
@@ -79,7 +102,7 @@ namespace Bttb
             Auto.Step("goto", Goto); Auto.Step("den", _ => { G.Dragon.LandInDen(); }); Auto.Step("leave", _ => { G.Dragon.LeaveDen(); });
             Auto.Step("look", a => PilotEye.I.Set(string.Join(",", a))); Auto.Step("follow", _ => { PilotEye.I.Free(); if (G.Cam) G.Cam.SnapNow(); }); Auto.Step("freeze", a => PilotEye.I.Freeze(a.Length == 0 || a[0] != "0"));
             Auto.Step("hour", a => { float h = F(a[0]); I.holdHour = h; if (h >= 0) Look.Hour = h; }); Auto.Step("mood", a => Look.Mood(a[0], a.Length > 1 ? F(a[1]) : 0)); Auto.Step("lab", Lab); Auto.Step("tier", a => Look.SetTier((int)F(a[0]))); Auto.Step("ui", a => { if (G.Hud && G.Hud.Root != null) G.Hud.Root.style.display = a[0] == "0" ? DisplayStyle.None : DisplayStyle.Flex; });
-            Auto.Step("still", _ => Still(true)); Auto.Step("unstill", a => Still(false)); Auto.Step("save", _ => { bool off = Store.Off; Store.Off = false; if (!Store.Save()) Debug.LogError("PILOT the game could not be saved"); Store.Off = off; }); Auto.Step("export", ExportImport); Auto.Step("text", a => Resize(F(a[0]))); Auto.Step("fpsclear", _ => FpsMeter.Clear()); Auto.Step("pick", a => { if (!Press(a.Length > 0 ? string.Join(" ", a) : null)) Debug.LogError("PILOT nothing to press called " + string.Join(" ", a)); });
+            Auto.Step("photo", Photo.Take); Auto.Step("still", _ => Still(true)); Auto.Step("unstill", a => Still(false)); Auto.Step("save", _ => { bool off = Store.Off; Store.Off = false; if (!Store.Save()) Debug.LogError("PILOT the game could not be saved"); Store.Off = off; }); Auto.Step("export", ExportImport); Auto.Step("text", a => Resize(F(a[0]))); Auto.Step("fpsclear", _ => FpsMeter.Clear()); Auto.Step("pick", a => { if (!Press(a.Length > 0 ? string.Join(" ", a) : null)) Debug.LogError("PILOT nothing to press called " + string.Join(" ", a)); });
         }
 
         // ---- time. Fast means many small steps, not big ones: every frame moves the game the same short bit, pictures are left out.
@@ -152,7 +175,7 @@ namespace Bttb
         /// <summary>Presses a button of the game's own screens: the one with these words, name or class, or (null) the first choice on offer.</summary>
         static bool Press(string what)
         {
-            if (!G.Hud || G.Hud.Root == null) return false; Button hit = null; int n = 0; G.Hud.Root.Query<Button>().ForEach(b => { if (!Seen(b)) return; if (what == null) { if (b is Knob k && k.Home != null && k.Home.Awake && (!k.Home.CanBack || (k.Home.Id ?? "").Contains("choice")) || b.ClassListContains("choice")) { if (UnityEngine.Random.Range(0, ++n) == 0) hit = b; } } else if (hit == null && (b.name == what || b.ClassListContains(what) || Has(b, what))) hit = b; }); if (hit == null) return false;
+            if (!G.Hud || G.Hud.Root == null) return false; Button hit = null; int n = 0; G.Hud.Root.Query<Button>().ForEach(b => { if (!Seen(b)) return; if (what == null) { if (b is Knob k && k.Home != null && k.Home.Awake && k.Home.Id != "title" && (!k.Home.CanBack || (k.Home.Id ?? "").Contains("choice")) || b.ClassListContains("choice")) { if (UnityEngine.Random.Range(0, ++n) == 0) hit = b; } } else if (hit == null && (b.name == what || b.ClassListContains(what) || Has(b, what))) hit = b; }); if (hit == null) return false;
             if (hit is Knob q) { q.Press(); return true; } using (var e = NavigationSubmitEvent.GetPooled()) { e.target = hit; hit.SendEvent(e); } return true;
         }
         static bool Has(VisualElement e, string words) { bool yes = false; e.Query<TextElement>().ForEach(t => { if (!yes && t.text != null && t.text.IndexOf(words, StringComparison.OrdinalIgnoreCase) >= 0) yes = true; }); return yes; }
@@ -166,24 +189,5 @@ namespace Bttb
             at.y = Valley.Floor(at.x, at.z); shown = Models.Spawn(a[0]); shown.SetPositionAndRotation(at, Quaternion.Euler(0, turn - 25, 0)); var mid = at + Vector3.up * m.Bounds.center.y; var eye = mid - Quaternion.Euler(pitch, 25, 0) * Vector3.forward * r * back; PilotEye.I.Set(string.Format(C, "{0},{1},{2},25,{3},36", eye.x, eye.y, eye.z, -pitch)); PilotEye.I.Near(r); yield return null; yield return null; yield return null;
         }
         float holdHour = -1; readonly List<string> miles = new();
-    }
-
-    /// <summary>
-    /// A camera for photographs. look x,y,z,yaw,pitch,fov stands in the valley; look @right,up,ahead,yaw,pitch,fov is measured from the dragon in its own lengths, and yaw 180 looks back at it.
-    /// Moves after Cam (100) and before anything draws (200).
-    /// </summary>
-    [DefaultExecutionOrder(150)]
-    public sealed class PilotEye : MonoBehaviour
-    {
-        public static PilotEye I; bool on, body; Vector3 at; float yaw, pitch, fov = 50; float near, far, close; void Awake() => I = this; public void Near(float r) => close = Mathf.Max(.01f, r * .1f);
-        public void Set(string s) { body = s.StartsWith("@"); var v = Array.ConvertAll(s.TrimStart('@').Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries), x => float.Parse(x, NumberStyles.Float, CultureInfo.InvariantCulture)); at = new Vector3(v[0], v[1], v[2]); yaw = v.Length > 3 ? v[3] : 0; pitch = v.Length > 4 ? v[4] : 0; fov = v.Length > 5 ? v[5] : 50; if (!on && G.Cam && G.Cam.C) { near = G.Cam.C.nearClipPlane; far = G.Cam.C.farClipPlane; } close = 0; on = true; }
-        public void Free() { if (on && G.Cam && G.Cam.C) { G.Cam.C.nearClipPlane = near; G.Cam.C.farClipPlane = far; } on = false; Freeze(false); }
-        /// <summary>Holds the world still, water and wind too, so that two pictures differ only in what was switched.</summary>
-        public void Freeze(bool still) { if (still) { Time.captureDeltaTime = 0; Time.timeScale = 0; } else if (Time.timeScale == 0) Time.timeScale = 1; }
-        void LateUpdate()
-        {
-            if (!on || !G.Cam || !G.Cam.C || !G.Dragon) return; var c = G.Cam.C; Vector3 p = at; float y = yaw; if (body) { float h = G.Dragon.Rot.eulerAngles.y; p = G.Dragon.Pos + Quaternion.Euler(0, h, 0) * at * G.S; y += h; } if (p.y < Valley.Floor(p.x, p.z) + .05f) p.y = Valley.Floor(p.x, p.z) + .05f;
-            c.transform.SetPositionAndRotation(p, Quaternion.Euler(-pitch, y, 0)); c.fieldOfView = fov; c.nearClipPlane = close > 0 ? close : body ? Mathf.Max(.02f, G.S * .05f) : Mathf.Clamp(G.S * .1f, .05f, 2); c.farClipPlane = Mathf.Max(far, 6000);
-        }
     }
 }

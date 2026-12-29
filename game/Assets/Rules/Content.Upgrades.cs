@@ -7,15 +7,15 @@ namespace Bttb.Rules
         {
             const Branch W = Branch.Wear, G = Branch.Grow, D = Branch.Den, F = Branch.Folk;
             // act, branch, id, name, cost, changes the verb, what it does, line, needs, or, model
-            U(1, G, "claw1", "Longer toes", 4, false, "Lift bigger things.", "They came in overnight. You have been clicking them on the floor.");
-            U(1, W, "scarf", "Sock scarf", 15, true, "Warm in the wind: let go and you glide on without sinking.", "It was a sock on Monday.", model: "scarf");
-            U(1, G, "claw2", "Second set of claws", 30, true, "Carry two things at once.", "One for now and one for later.", needs: "claw1");
-            U(1, W, "colander", "Colander helmet", 55, true, "Brooms, cats and doors bounce off. You do not tumble.", "The holes are for thinking.", model: "colander");
-            U(1, D, "ledge", "Somewhere to sit", 45, false, "The hoard earns while you are out.", "The hoard likes to be looked at while you are out.");
-            U(1, G, "stoop", "Folded wings", 70, true, "Dive fast and you can lift half as much again.", "Tuck everything in and think of a brick.");
-            U(1, G, "fire1", "Hiccup", 110, true, "A small flame. Lights braziers, and cooks what it touches.", "You were as surprised as the curtain.");
-            U(1, W, "goggles", "Farmer's spectacles", 90, true, "The best thing near you glints.", "Everything has edges. Some of the edges are silver.", model: "goggles");
-            U(1, G, "wing1", "Proper wings", 135, true, "A big flap: a burst of speed whenever you like.", "You knocked over a chair just standing up.");
+            U(1, G, "claw1", "Longer toes", 2, false, "Lift bigger things.", "They came in overnight. You have been clicking them on the floor.");
+            U(1, W, "scarf", "Sock scarf", 11, true, "Warm in the wind: let go and you glide on without sinking.", "It was a sock on Monday.", model: "scarf");
+            U(1, G, "claw2", "Second set of claws", 26, true, "Carry two things at once.", "One for now and one for later.", needs: "claw1");
+            U(1, W, "colander", "Colander helmet", 50, true, "Brooms, cats and doors bounce off. You do not tumble.", "The holes are for thinking.", model: "colander");
+            U(1, D, "ledge", "Somewhere to sit", 40, false, "The hoard earns while you are out.", "The hoard likes to be looked at while you are out.");
+            U(1, G, "stoop", "Folded wings", 65, true, "Dive fast and you can lift half as much again.", "Tuck everything in and think of a brick.");
+            U(1, G, "fire1", "Hiccup", 105, true, "A small flame. Lights braziers, and cooks what it touches.", "You were as surprised as the curtain.");
+            U(1, W, "goggles", "Farmer's spectacles", 80, true, "The best thing near you glints.", "Everything has edges. Some of the edges are silver.", model: "goggles");
+            U(1, G, "wing1", "Proper wings", 130, true, "A big flap: a burst of speed whenever you like.", "You knocked over a chair just standing up.");
 
             U(2, G, "tail1", "A tail with opinions", 900, true, "Your tail grabs the thing next to the thing.", "It has started taking things without telling you.");
             U(2, W, "bags", "Boots for saddlebags", 1400, true, "Carry two more things.", "A pair at last. Both of them left feet.", model: "bags");
@@ -55,12 +55,15 @@ namespace Bttb.Rules
             U(4, D, "mirror", "A very big mirror", 3.7e6, false, "The hoard looks twice as big, and so earns twice as much.", "It is a nice surprise every time.");
             U(4, G, "wing2", "Storm wings", 4.2e6, true, "Your big flap never runs out.", "You turned over in bed and it rained in town.", needs: "gust");
             U(4, D, "quilt", "All the quilts", 2.4e6, false, "Sleep up to a whole day without missing anything.", "Eleven of them, by eleven grandmothers who are not speaking.");
+            U(4, D, "guestbook", "A guest book", 680e3, true, "The first of every kind is worth eight times as much, not three.", "Everything has to sign. The sheep made a very fair try.");
             U(4, G, "deadfall", "Dead drop", 750e3, true, "Dive fast and lift nearly twice as much.", "For a moment nobody can see you. Then everybody can.", needs: "stoop");
             U(4, D, "salt", "A cellar of salt", 1e6, false, "Cooked things are worth three times as much, not twice.", "The whole cellar, stairs and all. You take large pinches.");
             U(4, W, "marquee", "A marquee for a satchel", 1.15e6, true, "Carry two more things.", "There was a wedding in it. There still is, a bit.", needs: "bags");
             U(4, G, "static2", "Wool socks", 1.45e6, true, "Bigger things stick to you, from further away.", "Four of them. You shuffle.", needs: "magnet");
             U(4, D, "doormat", "A doormat", 2e6, true, "Come home with your claws full, and the whole load is worth half as much again.", "It says WELCOME. It was at somebody else's door, but it said it to you.");
             U(4, G, "chew", "Table manners", 2.8e6, false, "You chew now. Everything grows you a third more.", "Your mother would be proud. She is closer than you think.");
+            U(4, G, "longway", "The long way round", 5.4e6, true, "Far flights count for a good deal more.", "There is always something nice just past the last nice thing.");
+            U(4, D, "liein", "A lie-in", 7.6e6, true, "Sleep first: the next load home counts twice.", "You have never once been sorry that you had one.");
 
             U(5, F, "festival", "Festival committee", 4.8e6, true, "They celebrate you now. Gifts pile up in every square.", "There is a subcommittee for bunting. There was a vote.", model: "maypole");
             U(5, G, "fire3", "Furnace", 7.5e6, true, "Your fire reaches the next hill and cooks everything in between.", "You lit a candle on a windowsill from the next hill. Show-off.", needs: "fire2");
@@ -73,6 +76,7 @@ namespace Bttb.Rules
             U(5, F, "bunting", "Four miles of bunting", 6.4e6, true, "Everyone who helps you brings twice as much.", "It goes all the way to your door. It is mostly trousers.");
             U(5, G, "breakfast", "Second breakfast", 8e6, false, "Everything grows you half as much again.", "Also lunch.", needs: "chew");
             U(5, D, "cabinet", "The good cabinet", 9e6, false, "Every full shelf counts double.", "It has a glass door. You have only walked into it twice.", needs: "shelf");
+            U(5, G, "encore", "Encore", 14e6, true, "Swoops in a row are worth far more, and more again.", "People have begun to clap. Some of it may be relief.", needs: "again");
         }
     }
 }

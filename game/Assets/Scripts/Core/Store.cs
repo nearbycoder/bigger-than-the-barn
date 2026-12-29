@@ -31,13 +31,13 @@ namespace Bttb
         {
             Hook(); HasSave = false; AwaySeconds = 0; Recovered = false; Why = ""; string text = null;
             try { text = Get(out var away, out var rec, out var why); Recovered = rec; Why = why; AwaySeconds = Clean(away); } catch (Exception e) { Debug.LogException(e); Recovered = true; Why = "The save could not be opened. The old file is kept beside it."; }
-            var s = Parse(text); if (s != null) { HasSave = s.D.PlaySeconds > 2 || s.D.Pile.Count > 0; if (!HasSave) AwaySeconds = 0; return s; }
+            if (Recovered && string.IsNullOrEmpty(text) && Why.StartsWith("The last save")) Why = "The save was damaged, so this is a new game. The old file is kept beside it."; var s = Parse(text); if (s != null) { HasSave = s.D.PlaySeconds > 2 || s.D.Pile.Count > 0; if (!HasSave) AwaySeconds = 0; return s; }
             if (!string.IsNullOrEmpty(text)) { Recovered = true; Why = "The save was damaged, so this is a new game. The old file is kept beside it."; } AwaySeconds = 0; return new Sim();
         }
         /// <summary>Never throws. False when there was nothing to write or nowhere to write it.</summary>
         public static bool Save()
         {
-            since = 0; soon = -1; if (Off || G.Sim == null || !Application.isPlaying) return false;
+            since = 0; soon = -1; if (Off || G.Sim == null || !Application.isPlaying) return false; if (G.Title && AwaySeconds > 0) return HasSave;   // the time away has not been paid out yet, and a new date would lose it
             try { var d = G.Sim.D; if (d.PlaySeconds < 1 && d.Pile.Count == 0 && !HasSave) return false; d.SavedAtUtc = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); string t = G.Sim.Write(); if (string.IsNullOrEmpty(t)) return false; bool ok = Put(t); if (ok) HasSave = true; return ok; } catch (Exception e) { Debug.LogException(e); return false; }
         }
         /// <summary>Asks for a save within the next second, however often it is called.</summary>

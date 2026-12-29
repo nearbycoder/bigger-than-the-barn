@@ -41,8 +41,7 @@ namespace Bttb
         }
         void AfterWake()
         {
-            Mum.Talking = false; Mum.Open = .72f; Mum.Lift = .2f; if (G.Sim.D.Act == 5) G.Sim.Wake(); var d = G.Dragon; LookAway(); var way = Flat(Mum.Forward); var p = Mum.Rest + way * (G.S * .9f + 120); d.Place(Over(p, G.S * 1.1f + 40), Yaw(way)); if (G.Cam) { G.Cam.Free(0); G.Cam.SnapNow(); } Song("give0"); Mood("giving", 8); giveS = GiveS.Fetch; giveT = 0; fresh6 = true; Store.Save();
+            Mum.Talking = false; Mum.Open = .72f; Mum.Lift = .2f; if (G.Sim.D.Act == 5) G.Sim.Wake(); var d = G.Dragon; LookAway(); var way = Flat(Mum.Forward); var p = Mum.Rest + way * (G.S * .9f + 120); d.Place(Over(p, G.S * 1.1f + 40), Yaw(way)); if (G.Cam) { G.Cam.Free(0); G.Cam.SnapNow(); } Song("give0"); Mood("giving", 8); giveS = GiveS.Fetch; giveT = 0; Store.Save();
         }
-        bool fresh6;
     }
 }

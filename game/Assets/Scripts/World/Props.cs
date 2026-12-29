@@ -8,7 +8,7 @@ namespace Bttb
     /// <summary>
     /// Everything that stands in the valley, drawn by the thousand with instancing: scenery and loot alike, with levels of detail, culling by cell and by size on screen, and a mirror pass. OWNER: surface agent.
     /// A prop is an int. Things that move (carried, flying, sinking) are taken out of here and become ordinary objects (Models.Spawn) until they are put back.
-    /// Props.cs: what is where. Props.Draw.cs: pictures. Props.Shape.cs: what it is like to fly into. Props.Scars.cs: bare earth where a house was.
+    /// Props.cs: what is where. Props.Draw.cs: pictures. Props.Load.cs: unpacking models as they are needed. Props.Shape.cs: what it is like to fly into. Props.Scars.cs: bare earth where a house was.
     /// </summary>
     [DefaultExecutionOrder(200)]
     public sealed partial class Props : MonoBehaviour
@@ -19,8 +19,14 @@ namespace Bttb
         /// <summary>One model, and how it behaves.</summary>
         sealed class Kind
         {
-            public string Name; public Model M; public readonly Mesh[] Lod = new Mesh[3]; public ItemKind Item; public Vector3 C; public float R, Top; public bool Solid, Plant; public float T0, T1; /* triangles */ public float Keep = 1; public Vector4 Cloth; /* flies from a pole, hangs, height of the top, how much weather it has seen */
+            public string Name; public Model M; public readonly Mesh[] Lod = new Mesh[3]; /* null until unpacked: see Near */ public ItemKind Item; public Vector3 C; public float R, Top; public bool Solid, Plant; public float T0, T1; /* triangles */ public float Keep = 1; public Vector4 Cloth; /* flies from a pole, hangs, height of the top, how much weather it has seen */
             public int Part = -1; public Vector3 Pivot, Axis; public float Spin; public Shape Hit; public bool HitTried; public float Foot;
+            /// <summary>Which level each level really is, which are unpacked (bits), how badly each is wanted in this frame, and the node that is left out of this kind or is all of it.</summary>
+            public readonly int[] Real = new int[3]; public int Have; public readonly float[] Want = new float[3]; public string Skip, Only; public Func<string, bool> Take;
+            /// <summary>The level to draw for the one that is wanted: itself, or a coarser one until it is unpacked, or a finer one. -1 nothing yet.</summary>
+            public int Near(int l) { if ((Have & 1 << l) != 0) return l; for (int k = l + 1; k < 3; k++) if ((Have & 1 << k) != 0) return k; for (int k = l - 1; k >= 0; k--) if ((Have & 1 << k) != 0) return k; return -1; }
+            public void Ask(int l, float q) { if ((Have & 1 << l) != 0) return; l = Real[l]; if (q > Want[l]) Want[l] = q; }
+            public void Give(int l, Mesh m) { for (int k = 0; k < 3; k++) if (Real[k] == l) { Lod[k] = m; Have |= 1 << k; } }
         }
         readonly List<Kind> kinds = new(); readonly Dictionary<string, int> kindBy = new();
         int n, cap; ushort[] kind; byte[] flag; Vector4[] ball; /* middle, radius */ Matrix4x4[] mtx; Vector4[] extra; /* own shade 0..1, warmth of the mark, glint, fade */ Vector3[] pos; Quaternion[] rot; float[] scl; int[] next; float[] again;
@@ -102,7 +108,7 @@ namespace Bttb
         {
             if (waiting.Count == 0) return; float now = Time.time; var me = G.Dragon ? G.Dragon.Pos : Vector3.zero; for (int k = 0; k < 12 && waiting.Count > 0; k++)
             {
-                waitAt = (waitAt + 1) % waiting.Count; int i = waiting[waitAt]; if (now < again[i]) continue; float d = ((Vector3)ball[i] - me).magnitude - ball[i].w, need = Mathf.Max(9, G.S * 11); if (d < need) continue; bool seen = eyeOn && Sphere(ball[i], ball[i].w); if (seen && d < need * 3.5f) continue; PutBack(i, true); if (seen && ball[i].w * 60 > d) Bus.Raise("leaves", ball[i], ball[i].w * 2, .25f);
+                waitAt = (waitAt + 1) % waiting.Count; int i = waiting[waitAt]; if (now < again[i]) continue; float d = ((Vector3)ball[i] - me).magnitude - ball[i].w, need = Mathf.Clamp(G.S * 11, 9, 600); /* the valley is only 4 km wide: a giant must not keep all of it bare */ if (d < need) continue; bool seen = eyeOn && Sphere(ball[i], ball[i].w); if (seen && d < need * 3.5f) continue; PutBack(i, true); if (seen && ball[i].w * 60 > d) Bus.Raise("leaves", ball[i], ball[i].w * 2, .25f);
             }
         }
 
@@ -113,18 +119,16 @@ namespace Bttb
         static readonly HashSet<string> airy = new() { "bush", "tuft", "tallgrass", "flowers_a", "flowers_b", "reeds", "lily", "fern", "wheat", "mushroom", "cloud", "lakemoon", "bunting", "coins", "coin", "gem" };
         int KindNo(string name)
         {
-            if (string.IsNullOrEmpty(name)) name = "crate"; if (kindBy.TryGetValue(name, out int k)) return k; var m = Models.Get(name); var K = new Kind { Name = name, M = m, Item = Content.Item(name) }; k = kinds.Count; kinds.Add(K); kindBy[name] = k; K.Lod[0] = m.Lod(0); K.Lod[1] = m.Lod(1); K.Lod[2] = m.Lod(2);
-            var b = m.Bounds; K.C = b.center; K.R = Mathf.Max(b.extents.magnitude, .02f); K.Top = b.max.y; K.Foot = Mathf.Min(b.extents.x, b.extents.z); K.Plant = plants.Contains(name); K.Solid = !airy.Contains(name) && m.Size > .75f; K.T0 = Tri(K.Lod[0]); K.T1 = Tri(K.Lod[1]);
+            if (string.IsNullOrEmpty(name)) name = "crate"; if (kindBy.TryGetValue(name, out int k)) return k; var m = Models.Get(name); var K = new Kind { Name = name, M = m, Item = Content.Item(name) }; k = kinds.Count; kinds.Add(K); kindBy[name] = k; for (int l = 0; l < 3; l++) K.Real[l] = m.Real(l);
+            var b = m.Bounds; K.C = b.center; K.R = Mathf.Max(b.extents.magnitude, .02f); K.Top = b.max.y; K.Foot = Mathf.Min(b.extents.x, b.extents.z); K.Plant = plants.Contains(name); K.Solid = !airy.Contains(name) && m.Size > .75f; K.T0 = m.TrisAt(0); K.T1 = m.TrisAt(K.Real[1]);
             K.Keep = m.Size > 6 ? .55f : K.Plant ? 1.25f : K.Item != null && m.Size < 1 ? .85f : 1; K.Cloth = name switch { "banner" => new Vector4(.16f, 0, 0, 0), "laundry" => new Vector4(0, .15f, 0, 0), "bunting" => new Vector4(0, .30f, 0, 0), "scarecrow" => new Vector4(0, .05f, 0, 0), "maypole" => new Vector4(.05f, 0, 0, 0), "stall" or "tent" => new Vector4(0, .025f, 0, 0), _ => default }; K.Cloth.z = Mathf.Max(K.Top, .01f); K.Cloth.w = m.Size > 2.2f ? 1 : m.Size > 1 ? .7f : K.Plant ? .5f : .12f;
-            if (name == "windmill") Moving(k, "sails", Vector3.forward, 26, new Vector3(0, 11.6f, 3.9f)); else if (name == "mill") Moving(k, "wheel", Vector3.right, 20, new Vector3(-4.75f, 2.7f, .4f)); return k;
+            if (name == "windmill") Moving(k, "sails", Vector3.forward, 26, new Vector3(0, 11.6f, 3.9f)); else if (name == "mill") Moving(k, "wheel", Vector3.right, 20, new Vector3(-4.75f, 2.7f, .4f)); Coarse(K); return k;
         }
-        static float Tri(Mesh m) => m && m.vertexCount > 0 ? m.GetIndexCount(0) / 3f : 0;
         /// <summary>Takes a turning part out of all three levels of a model and makes it a kind of its own, drawn with its owner.</summary>
         void Moving(int k, string node, Vector3 axis, float spin, Vector3 hub)
         {
-            var K = kinds[k]; if (K.M.Nodes.Count < 2 || K.M.Node(node) == null) return; var P = new Kind { Name = K.Name + "/" + node, M = K.M, Axis = axis, Spin = spin, R = 1 };
-            for (int l = 0; l < 3; l++) { string s = K.Name + (l == 0 ? "" : "_l" + l); if (l > 0 && !Models.Exists(s)) { P.Lod[l] = P.Lod[l - 1]; K.Lod[l] = K.Lod[l - 1]; continue; } var part = Models.Build(s, "/" + node, q => q == node); if (part.vertexCount == 0) { P.Lod[l] = l > 0 ? P.Lod[l - 1] : part; if (l > 0) K.Lod[l] = K.Lod[l - 1]; continue; } P.Lod[l] = part; K.Lod[l] = Models.Build(s, "/still", q => q != node); }
-            var b = P.Lod[0].bounds; P.Pivot = b.Contains(hub) ? hub : b.center; P.Cloth = new Vector4(0, 0, K.Top, 1); P.Top = K.Top; P.C = b.center; P.R = b.extents.magnitude; P.T0 = Tri(P.Lod[0]); P.T1 = Tri(P.Lod[1]); K.Part = kinds.Count; kindBy[P.Name] = K.Part; kinds.Add(P);
+            var K = kinds[k]; bool there = false; foreach (var q in K.M.Nodes) there |= q.Name == node; if (K.M.Nodes.Count < 2 || !there) return; var P = new Kind { Name = K.Name + "/" + node, M = K.M, Axis = axis, Spin = spin, Only = node, Take = q => q == node }; K.Skip = node; K.Take = q => q != node; for (int l = 0; l < 3; l++) P.Real[l] = K.Real[l];
+            var b = Models.Box(K.Name, P.Take); P.Pivot = b.Contains(hub) ? hub : b.center; P.Cloth = new Vector4(0, 0, K.Top, 1); P.Top = K.Top; P.C = b.center; P.R = Mathf.Max(b.extents.magnitude, .02f); P.T0 = K.T0; P.T1 = K.T1; K.Part = kinds.Count; kindBy[P.Name] = K.Part; kinds.Add(P); Coarse(P);
         }
         void Set(int i, int k, Vector3 p, Quaternion q, float s)
         {
@@ -138,11 +142,11 @@ namespace Bttb
         }
         public void Build()
         {
-            Refs.Bind(); n = 0; big.Clear(); waiting.Clear(); free.Clear(); busyN = 0; Array.Fill(head, -1); var far = new Vector3(1e9f, 1e9f, 1e9f); Array.Fill(cMin, far); Array.Fill(cMax, -far); Array.Fill(tMin, far); Array.Fill(tMax, -far); Array.Clear(cR, 0, cR.Length); Array.Clear(tR, 0, tR.Length); var S = Valley.Spots; Room(Mathf.Max(256, S.Count + 768));
+            Refs.Bind(); Scars.Clear(); ScarStamp++; n = 0; big.Clear(); waiting.Clear(); free.Clear(); busyN = 0; Array.Fill(head, -1); var far = new Vector3(1e9f, 1e9f, 1e9f); Array.Fill(cMin, far); Array.Fill(cMax, -far); Array.Fill(tMin, far); Array.Fill(tMax, -far); Array.Clear(cR, 0, cR.Length); Array.Clear(tR, 0, tR.Length); var S = Valley.Spots; Room(Mathf.Max(256, S.Count + 768));
             // neighbours in the valley become neighbours in memory
             var key = new long[S.Count]; var idx = new int[S.Count]; for (int i = 0; i < S.Count; i++) { idx[i] = i; key[i] = ((long)CellAt(S[i].Pos.x, S[i].Pos.z) << 40) | ((long)KindNo(S[i].Kind) << 24) | (uint)i; } Array.Sort(key, idx); SpotAt = idx;
             for (int j = 0; j < idx.Length; j++) { var s = S[idx[j]]; var up = s.Up.sqrMagnitude > .1f ? s.Up.normalized : Vector3.up; Set(j, KindNo(s.Kind), s.Pos, Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0, s.Yaw, 0), s.Scale); } n = idx.Length; for (int j = n - 1; j >= 0; j--) Link(j);
-            built = true; BuildDraw();
+            built = true; BuildDraw(); Filling = true; fillT = 0; asked = given = 0;
         }
         /// <summary>Prop number to its place in Valley.Spots (props added later are not in it).</summary>
         public int[] SpotAt = Array.Empty<int>();

@@ -10,7 +10,7 @@ namespace Bttb.Rules
 
         // How much a thing as big as you (share 1) grows you, in natural logs of your length, before P.Growth. One curve for the whole game: each skin makes everything below its predecessor's limit go by in minutes.
         static readonly double[] biteAt = { .4, .55, .9, 1.4, 2.6, 6.0, 6.6, 12, 25, 27.5, 50, 100, 110, 200, 420 };
-        static readonly double[] bite = { .21, .064, .0305, .0185, .0101, .0080, 6.2e-4, 2.8e-4, 2.3e-4, 4.4e-5, 1.75e-5, 1.36e-5, 3.2e-6, 1.7e-6, 1.42e-6 };
+        static readonly double[] bite = { .21, .064, .0305, .0185, .0101, .0080, 6.2e-4, 2.8e-4, 2.3e-4, 4.6e-5, 2.15e-5, 1.75e-5, 3.9e-6, 2.2e-6, 1.9e-6 };
         public const double ShedGrowth = 14;
         static double Bite(double s)
         {
@@ -31,8 +31,8 @@ namespace Bttb.Rules
         }
         /// <summary>False when the skin is full, while giving back, and in the long summer.</summary>
         public bool Growing => D.Act <= 5 && Size < Cap * .99999;
-        // Nobody is left behind: whoever is slower than the plan (seconds per act; after a shed, per regrowth) grows up to 2.8 times as much per thing (5 in the first act), and is paid a little more,, until they are back on it. Whoever is faster notices nothing.
-        static readonly double[] plan = { 640, 1700, 3250, 2950, 2200 }, replan = { 1, 190, 260, 230 };
+        // Nobody is left behind: whoever is slower than the plan (seconds per act; after a shed, per regrowth) grows up to 2.8 times as much per thing (5 in the first act), and is paid a little more, until they are back on it. Whoever is faster notices nothing.
+        static readonly double[] plan = { 580, 1550, 2500, 3400, 2300 }, replan = { 1, 170, 240, 280 };
         double Late
         {
             get
@@ -69,17 +69,33 @@ namespace Bttb.Rules
         public Delivery Deliver(IReadOnlyList<Loot> load)
         {
             var d = new Delivery { Haul = 1 }; if (load == null || load.Count == 0) return d; int n = load.Count, real = 0; for (int i = 0; i < n; i++) if (load[i].Kind != null) real++; if (real == 0) return d;
-            // Things that took longer to bring count for more: far flights and beginners are not left behind. Waiting about is never the better plan.
-            double usual = 9 + 4 * (real - 1); d.Haul = Clean(Math.Pow(D.SinceLoad / usual, .5), .8, 2, 1); D.SinceLoad = 0; double was = Size, logs = 0, s = was, late = Late, paid = D.Act == 1 ? late : Math.Pow(late, .8); d.Full = P.FullLoad && real >= Math.Max(2, P.Slots); bool shelf = false;
-            for (int i = 0; i < n; i++)
+            d.Haul = Far(load, real); double was = Size, logs = 0, s = was, late = Late, paid = D.Act == 1 ? late : Math.Pow(late, .8); d.Full = P.FullLoad && real >= Math.Max(2, P.Slots); if (P.Rested && D.Rest >= 60 && D.SinceLoad == 0) { d.Rested = true; D.Rest = 0; }
+            void Take(Loot l, bool inside)
             {
-                var l = load[i]; var k = l.Kind; if (k == null) continue; bool cooked = l.Cooked || P.HotClaws; double w = WorthOf(k, cooked) * d.Haul * paid; if (P.Again) w *= 1 + .1 * Math.Clamp(l.Streak, 0, 10); if (l.Echo) w *= .6; if (d.Full) w *= 1.5;
-                bool first = !D.Seen.Contains(k.Id); /* what helpers brought does not spoil it */ if (first) { w *= 3; d.Firsts++; shelf = true; } D.Taken[k.Id] = D.Taken.GetValueOrDefault(k.Id) + 1; Stow(k, w); d.Glint += w; d.Count++;
-                double g = Step(s, k, cooked, l.Swallowed, l.Echo, d.Haul * late); logs += g; s *= Math.Exp(g);
-                if (first) { D.Seen.Add(k.Id); Tell(EvKind.FirstOfKind, k.Id, w); }
+                var k = l.Kind; if (k == null) return; bool cooked = l.Cooked || P.HotClaws; double w = WorthOf(k, cooked) * d.Haul * paid; if (P.Again) w *= 1 + P.AgainMul * Math.Clamp(l.Streak, 0, 10); if (l.Echo) w *= .6; if (d.Full) w *= 1.5; if (d.Rested) w *= 2;
+                bool first = !D.Seen.Contains(k.Id); /* what helpers brought does not spoil it */ if (first) { w *= P.FirstMul; d.Firsts++; } D.Taken[k.Id] = D.Taken.GetValueOrDefault(k.Id) + 1; Stow(k, w); d.Glint += w; d.Count++;
+                double g = Step(s, k, cooked, l.Swallowed, l.Echo, d.Haul * late * (d.Rested ? 2 : 1)); logs += g; s *= Math.Exp(g);
+                if (first) { D.Seen.Add(k.Id); Tell(EvKind.FirstOfKind, k.Id, w, inside ? 1 : 0); }
             }
-            Earn(d.Glint); Tell(EvKind.Glint, null, d.Glint); if (shelf) Shelve(); Grow(logs); d.Growth = Size - was; return d;
+            for (int i = 0; i < n; i++) Take(load[i], false); if (d.Firsts == 0) { var k = Inside(load); if (k != null) Take(new Loot { Kind = k }, true); }
+            Earn(d.Glint); Tell(EvKind.Glint, null, d.Glint); Shelve(); Grow(logs); d.Growth = Size - was; return d;
         }
+        // Things that took longer to bring count for more: far flights and beginners are not left behind. Waiting about is never the better plan. A load thrown home lands in pieces, which count as the one load they were; and little things that come along by themselves are not a load at all.
+        double lobAt = -9, lobSince; int lobN;
+        double Far(IReadOnlyList<Loot> load, int real)
+        {
+            double small = Math.Max(LiftNow() * .25, P.Magnet * Size * 1.02); bool any = false; for (int i = 0; i < load.Count; i++) any |= load[i].Kind != null && load[i].Kind.H > small; if (!any) return 1;
+            if (!(D.PlaySeconds >= lobAt && D.PlaySeconds - lobAt < 1.5)) { lobSince = D.SinceLoad; lobN = 0; } double Whole(int m) => m < 1 ? 0 : m * Clean(Math.Pow(lobSince / (5 + 4.0 * m), P.HaulPow), .8, P.HaulMost, 1);
+            double h = (Whole(lobN + real) - Whole(lobN)) / real; lobN += real; lobAt = D.PlaySeconds; D.SinceLoad = 0; return Clean(h, .4, 3, 1);
+        }
+        /// <summary>When nothing new has happened for a while, there turns out to be something in what you brought: a kind of thing you have not had yet, small enough to have been in there. Whoever is busy never needs it; whoever is slow is lucky.</summary>
+        ItemKind Inside(IReadOnlyList<Loot> load)
+        {
+            if (D.Act > 5 || D.Quiet < 45) return null; ItemKind host = null; for (int i = 0; i < load.Count; i++) if (load[i].Kind != null && (host == null || load[i].Kind.H > host.H)) host = load[i].Kind; if (host.H < LiftNow() * .25 || Roll() > (D.Quiet - 45) / 45) return null;
+            int n = 0; foreach (var k in Content.Items) if (Fits(k, host)) n++; if (n > 0) { int pick = (int)(Roll() * n); foreach (var k in Content.Items) if (Fits(k, host) && pick-- == 0) return k; }
+            if (D.Quiet > 75) Turnup(); return null;
+        }
+        bool Fits(ItemKind k, ItemKind host) => k.Act <= D.Act && k.H < host.H * .6 && !yours.Contains(k.Id) && !D.Seen.Contains(k.Id);
         void Stow(ItemKind k, double w) { D.HoardWorth += w; if (k.Kind == Flavour.Gleam) D.Gleam += w; else if (k.Kind == Flavour.Cosy) D.Cosy += w; else D.Tasty += w; D.Hoard[k.Id] = D.Hoard.GetValueOrDefault(k.Id) + 1; D.Pile.Add(k.Id); if (D.Pile.Count > 440) D.Pile.RemoveRange(0, D.Pile.Count - 400); }
         void Earn(double g) { if (!(g > 0)) return; D.Glint = Math.Min(1e15, D.Glint + g); D.Lifetime = Math.Min(1e15, D.Lifetime + g); }
 

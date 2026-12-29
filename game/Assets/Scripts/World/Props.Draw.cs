@@ -31,8 +31,8 @@ namespace Bttb
         void Update() { if (!built || G.Paused) return; Wobbles(Time.deltaTime); Regrow(); }
         void LateUpdate()
         {
-            if (!built) return; var eye = Eye; eyeOn = false; if (!eye || !eye.isActiveAndEnabled) return; Tints(Time.deltaTime); if (Hidden) return;
-            Draw(eye, false); DrawMark(eye);
+            if (!built) return; Models.Tidy(); var eye = Eye; eyeOn = false; if (!eye || !eye.isActiveAndEnabled) return; Tints(Time.deltaTime); if (Hidden) return;
+            Draw(eye, false); DrawMark(eye); Unpack(Time.unscaledDeltaTime);
         }
         /// <summary>Every other camera (the mirror under the water, portraits, captures) gets its own small drawing, just before it looks.</summary>
         void Begin(ScriptableRenderContext _, Camera c) { if (!built || Hidden || c == Eye || (c.cullingMask & 1) == 0 || c.cameraType == CameraType.Preview || c.cameraType == CameraType.Reflection) return; bool e = eyeOn; Draw(c, true); eyeOn = e; System.Array.Copy(eyePl, pl, 5); }
@@ -64,19 +64,21 @@ namespace Bttb
             for (int k = 0; k < big.Count; k++) Put(big[k], 1);
             Flush(c, second);
         }
-        static float StackShadow() { var st = VolumeManager.instance.isInitialized ? VolumeManager.instance.stack : null; var v = st?.GetComponent<ShadowsVolumeOverride>(); return v != null && v.maxShadowDistance.value > 1 ? v.maxShadowDistance.value : Mathf.Max(60, G.S * 30); }
+        /// <summary>Look knows; the volume stack is only asked if there is no Look, since it belongs to whichever camera was drawn last.</summary>
+        static float StackShadow() { if (Look.ShadowReach > 1) return Look.ShadowReach; var st = VolumeManager.instance.isInitialized ? VolumeManager.instance.stack : null; var v = st?.GetComponent<ShadowsVolumeOverride>(); return v != null && v.maxShadowDistance.value > 1 ? v.maxShadowDistance.value : Mathf.Max(60, G.S * 30); }
 
         /// <summary>One thing: is it in the picture, how big, how finely, and does it throw a shadow into it? seen: 0 its cell is outside, 1 partly, 2 inside.</summary>
         void Put(int i, int seen)
         {
             if ((flag[i] & HERE) == 0) return; ref var b = ref ball[i]; float dx = b.x - ep.x, dy = b.y - ep.y, dz = b.z - ep.z, r = b.w, d2 = dx * dx + dy * dy + dz * dz, near = r * r * .3f, q = r * r * zoom2 / (d2 > near ? d2 : near); var K = kinds[kind[i]]; float min = least2 * K.Keep; if (q < min) return;
-            if (seen == 1 && !Sphere(b, r)) seen = 0; bool sh = false; if (casts && q > min * 6) { float reach = shadow + r; sh = d2 < reach * reach; }
+            float c0 = Mathf.Clamp(K.T0 * fine, .0016f, .30f), c1 = Mathf.Clamp(K.T1 * fine, .0004f, .11f); int l = q > c0 ? 0 : q > c1 ? 1 : 2; if (seen == 1 && !Sphere(b, r)) seen = 0; bool sh = false; if (casts && q > min * 6) { float reach = shadow + r; sh = d2 < reach * reach; }
+            if (K.Have != 7 && (seen > 0 || sh)) { float w = seen > 0 ? q : q * .2f; if (l < 2) K.Ask(l, w); if (l > 0 && q > (l == 1 ? c0 : c1) * .4f) K.Ask(l - 1, w * .3f); } // missing: this one, and the next finer one before it is needed
             if (seen == 0) { if (!sh) return; float drop = Mathf.Min((r * 2 + 1) / -sun.y, shadow * .6f); var e = new Vector4(b.x + sun.x * drop * .5f, b.y + sun.y * drop * .5f, b.z + sun.z * drop * .5f, 0); if (!Sphere(e, r + drop * .5f)) return; }
-            float c0 = Mathf.Clamp(K.T0 * fine, .0016f, .30f), c1 = Mathf.Clamp(K.T1 * fine, .0004f, .11f); int l = q > c0 ? 0 : q > c1 ? 1 : 2; float s = q < min * 2.4f ? Mathf.Clamp01((q / min - 1) / 1.4f) : 1; if (s < .02f) return;
-            int k0 = kind[i] * (3 * Ways); if (seen == 0) { Push(k0 + (l < 2 ? l + 1 : 2) * Ways + 2, i, 1, 1); return; } int way = sh ? 1 : 0;
-            if (K.Part >= 0 && dyn < Spare) { int j = cap + dyn++; float turn = (Time.time * K_Spin(K) + extra[i].x * 360) % 360; var P = kinds[K.Part]; mtx[j] = mtx[i] * Matrix4x4.TRS(P.Pivot, Quaternion.AngleAxis(turn, P.Axis), Vector3.one) * Matrix4x4.Translate(-P.Pivot); extra[j] = extra[i]; ball[j] = b; Push(K.Part * (3 * Ways) + l * Ways + way, j, 1, s); }
+            float s = q < min * 2.4f ? Mathf.Clamp01((q / min - 1) / 1.4f) : 1; if (s < .02f) return;
+            int k0 = kind[i] * (3 * Ways), have = K.Near(seen == 0 && l < 2 ? l + 1 : l); if (have < 0) return; if (seen == 0) { Push(k0 + have * Ways + 2, i, 1, 1); return; } int way = sh ? 1 : 0;
+            if (K.Part >= 0 && dyn < Spare) { int j = cap + dyn++; float turn = (Time.time * K_Spin(K) + extra[i].x * 360) % 360; var P = kinds[K.Part]; mtx[j] = mtx[i] * Matrix4x4.TRS(P.Pivot, Quaternion.AngleAxis(turn, P.Axis), Vector3.one) * Matrix4x4.Translate(-P.Pivot); extra[j] = extra[i]; ball[j] = b; if (P.Have != 7 && l < 2) P.Ask(l, q); int pl = P.Near(l); if (pl >= 0) Push(K.Part * (3 * Ways) + pl * Ways + way, j, 1, s); }
             // Between two levels both are there for a moment, each with the holes of the other.
-            if (l < 2 && K.Lod[l + 1] != K.Lod[l]) { float c = l == 0 ? c0 : c1, f = (q / c - 1) / .38f; if (f < 1) { Push(k0 + l * Ways + 3 + way, i, f, s); Push(k0 + (l + 1) * Ways + 3, i, -f, s); return; } } Push(k0 + l * Ways + way, i, 1, s);
+            if (have == l && l < 2 && (K.Have & 1 << l + 1) != 0 && K.Lod[l + 1] != K.Lod[l]) { float c = l == 0 ? c0 : c1, f = (q / c - 1) / .38f; if (f < 1) { Push(k0 + l * Ways + 3 + way, i, f, s); Push(k0 + (l + 1) * Ways + 3, i, -f, s); return; } } Push(k0 + have * Ways + way, i, 1, s);
         }
         float K_Spin(Kind K) => kinds[K.Part].Spin * (K.Name == "mill" ? 1 : Mathf.Clamp(windNow, .5f, 1.8f)); float windNow = 1;
         void Push(int key, int i, float fade, float size) { if (got >= item.Length) return; item[got] = i; fadeOf[got] = fade; sizeOf[got] = size; int h = first[key]; if (h < 0) touched[touchedN++] = key; link[got] = h; first[key] = got++; }
@@ -116,7 +118,7 @@ namespace Bttb
         }
         void DrawMark(Camera eye)
         {
-            if (mark < 0 || !Here(mark) || !outline) return; var K = kinds[kind[mark]]; var b = ball[mark]; float d = Mathf.Max(((Vector3)b - ep).magnitude, .001f), q = b.w * Mathf.Sqrt(zoom2) / d; int l = q * q > Mathf.Clamp(K.T0 * fine, .0016f, .30f) ? 0 : q * q > Mathf.Clamp(K.T1 * fine, .0004f, .11f) ? 1 : 2; var mesh = K.Lod[l]; if (!mesh || mesh.vertexCount == 0) return;
+            if (mark < 0 || !Here(mark) || !outline) return; var K = kinds[kind[mark]]; var b = ball[mark]; float d = Mathf.Max(((Vector3)b - ep).magnitude, .001f), q = b.w * Mathf.Sqrt(zoom2) / d; int l = q * q > Mathf.Clamp(K.T0 * fine, .0016f, .30f) ? 0 : q * q > Mathf.Clamp(K.T1 * fine, .0004f, .11f) ? 1 : 2; l = K.Near(l); var mesh = l < 0 ? null : K.Lod[l]; if (!mesh || mesh.vertexCount == 0) return;
             float beat = .5f + .5f * Mathf.Cos(markT * 4.2f), fall = 1 + 2.2f * Mathf.Exp(-markT * 9); var col = markReach ? new Vector4(1.0f, .62f, .16f, 1) : new Vector4(.62f, .70f, .78f, 1);
             markBlock.SetVector(IdMark, col * (markReach ? 2.6f + beat * 1.4f : 1.1f)); markBlock.SetVector(IdMid, new Vector4(b.x, b.y, b.z, b.w)); var rp = new RenderParams(outline) { camera = eye, matProps = markBlock, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, lightProbeUsage = LightProbeUsage.Off, worldBounds = new Bounds(b, Vector3.one * b.w * 3) };
             // a wide soft glow, then a clear thin line; dashed when it is still too heavy, so the difference is not only a colour

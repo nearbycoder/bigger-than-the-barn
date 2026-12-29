@@ -23,16 +23,16 @@ The builds are not signed with a paid certificate, which is why they get asked q
 
 | | Mouse | Keyboard | Gamepad | Touch |
 | --- | --- | --- | --- | --- |
-| Fly | point | WASD or arrows | left stick | drag |
-| Swoop and grab | left button | Space | A or right trigger | claw button |
-| Big flap | Space | Shift | B or right shoulder | wing button |
-| Fire | right button | F | X | flame button |
-| Roar | middle button | Q | Y | roar button |
-| Throw home | E | E | left shoulder | throw button |
-| Hover | C | C | left trigger | hover button |
-| Menu | Esc | Esc | Start | menu button |
+| Fly | point | WASD or arrows | left stick | left half of the screen |
+| Swoop, grab, land | left button | Space or Enter | A or right trigger | the big button |
+| Flap | Space | Shift or K | B | small button |
+| Fire | right button | F | X | button |
+| Roar | middle button | Q or R | Y | button |
+| Throw home | E | E | a shoulder button | button, while carrying |
+| Slow down, hover | C | C or Ctrl | left trigger | button |
+| Menu | Esc | Esc or P | Start | top corner |
 
-You begin with the first two. The rest have to be stolen for.
+You begin with the first three. The rest have to be stolen for.
 
 ## How it was made
 
@@ -44,11 +44,11 @@ You begin with the first two. The rest have to be stolen for.
 
 ## Build it
 
-You need Unity 7000.0.0b2 with the platforms you want, and a Linux machine for the scripts as they are.
+You need Unity 7000.0.0b2 with the platforms you want. The scripts run on Linux and on a Mac (`brew install bash coreutils gnu-sed flock imagemagick ffmpeg`).
 
 ```sh
 tools/check.sh                   # compiles all the code in seconds, without the editor
-tools/balance.sh                 # the robot plays the rules
+tools/bot.sh                     # the robot plays the rules
 models/build.sh farm hen cow     # rebuilds models (needs a Bloodshot checkout, see docs/MODELS.md)
 tools/build.sh linux             # a playable build
 tools/release.sh 1.0.0           # every platform, packed

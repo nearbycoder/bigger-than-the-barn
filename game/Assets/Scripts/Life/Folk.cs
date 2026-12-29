@@ -41,11 +41,14 @@ namespace Bttb
             Add("king", 0, Role.King, Dry(bailey + new Vector3(8, 0, -14), bailey), 200); for (int i = 0; i < 10 && People.Count < cap; i++) { var p = Add("knight", 0, Role.Knight, Dry(bailey + new Vector3(-22 + i % 5 * 5.2f, 0, -34 - i / 5 * 4), bailey), 180); p.P.HoldBow(); }
             // everybody else is on the way somewhere, usually near you
             while (People.Count < cap) { int k = People.Count; var p = Add(crowdModels[k % 5], (k * 5) % 6, k % 5 == 4 ? Role.Child : Role.Walker, Square, 0); p.Extra = true; Reseat(p, true); if (k % 4 == 1) p.P.Carry(k % 8 == 1 ? "basket" : "bread", k % 8 == 1 ? .48f : .4f); }
-            Cat = new Cat(); Cat.Build(transform, this, sill); Critters = new Critters(); Critters.Build(transform, this, yard); Helpers = new Helpers(); Helpers.Build(transform, this); Bus.Cue += OnCue; Bind(); if (G.Dragon) G.Dragon.Grabbed += OnGrab; GrannyPos = granny.Pos; Tick(.001f, true);
+            Cat = new Cat(); Cat.Build(transform, this, sill); Critters = new Critters(); Critters.Build(transform, this, yard); Helpers = new Helpers(); Helpers.Build(transform, this); Bus.Cue += OnCue; Store.Changed += Told; Bind(); if (G.Dragon) G.Dragon.Grabbed += OnGrab; GrannyPos = granny.Pos; built = true; Tick(.001f, true);
         }
-        Sim bound; /// <summary>A new game or a loaded one is another Sim: start knowing nothing.</summary>
-        void Bind() { if (bound == G.Sim) return; if (bound != null) bound.On -= OnSim; bound = G.Sim; if (bound != null) bound.On += OnSim; act = -1; turned = turnKid = dressed = false; taught = bound != null && bound.D.Pile.Count > 0; teachIn = .3f; engines.Clear(); gifts.Clear(); crows.Clear(); lights = 0; saidGive = -1; volleyIn = 9; }
-        void OnDestroy() { Bus.Cue -= OnCue; Say?.Close(); if (bound != null) bound.On -= OnSim; if (G.Dragon) G.Dragon.Grabbed -= OnGrab; }
+        Sim bound; bool built, told; readonly List<int> flags = new(); void Told() => told = true;
+        /// <summary>A new game or a loaded one (Store.Changed: the same Sim with other data in it): start knowing nothing, and put away what the last one had standing about.</summary>
+        void Bind() { if (bound == G.Sim && !told) return; if (told) { Away(crows); Away(engines); Away(gifts); Away(flags); Air.Clear(); Helpers.Fresh(); } told = false; if (bound != null) bound.On -= OnSim; bound = G.Sim; if (bound != null) bound.On += OnSim; act = -1; turned = turnKid = dressed = false; taught = bound != null && bound.D.Pile.Count > 0; teachIn = .3f; engines.Clear(); gifts.Clear(); crows.Clear(); lights = 0; saidGive = -1; volleyIn = 9; }
+        static readonly string[] ours = { "scarecrow", "catapult", "bunting", "lantern", "lamppost", "cake", "pie", "cheese", "bread", "pumpkin" };
+        static void Away(List<int> l) { if (G.Props) foreach (int i in l) if (i >= 0 && System.Array.IndexOf(ours, G.Props.ModelOf(i)) >= 0) G.Props.Remove(i); l.Clear(); }
+        void OnDestroy() { Bus.Cue -= OnCue; Store.Changed -= Told; Say?.Close(); if (bound != null) bound.On -= OnSim; if (G.Dragon) G.Dragon.Grabbed -= OnGrab; }
         Person Add(string model, int variant, Role r, Vector3 pos, float yaw) { if (r is not (Role.Granny or Role.Dancer)) pos = Clear(pos); var p = new Person { P = new Puppet(model, transform, variant % 6), R = r, I = People.Count, Pos = pos, Home = pos, Yaw = yaw, HomeYaw = yaw, Seed = R(0, 100), Size = R(.95f, 1.07f), Pace = model == "child" ? 1.5f : model == "granny" ? .9f : R(.95f, 1.3f), Side = R(-1.1f, 1.1f), Think = R(0, 1) }; People.Add(p); return p; }
         public static Vector3 Ground(Vector3 p) { p.y = Valley.Floor(p.x, p.z); return p; }
         /// <summary>The nearest dry ground on the way back to `safe`.</summary>
@@ -62,11 +65,11 @@ namespace Bttb
         {
             if (q.Away) return; float w = R(0, .5f) * (1 - k); switch (how)
             {
-                case "scare": if (Mood >= Feeling.Fond) { Start(q, R(0, 1) < .7f ? Do.Cheer : Do.Wave, 2.5f + R(0, 2), w); if (R(0, 1) < .25f) Air.Hat(q.P.HeadWorld); } else if (Mood == Feeling.Softening) Start(q, R(0, 1) < .4f ? Do.Cower : R(0, 1) < .5f ? Do.Look : Do.Run, 1.6f + R(0, 1), w); else if (Mood == Feeling.Amused) Start(q, q.P.Tool != null ? Do.Shoo : R(0, 1) < .4f ? Do.Cower : Do.Look, 1.6f + R(0, 1), w); else if (q.R == Role.Knight && R(0, 1) < .6f) Start(q, Do.Aim, 2, w); else if (Mood == Feeling.Cross && q.P.Tool != null && R(0, 1) < .6f) Start(q, Do.Shoo, 2.4f, w); else Start(q, R(0, 1) < .85f ? Do.Run : Do.Cower, 2.6f + R(0, 2.2f), w); q.Aim = p; break;
-                case "bow": Start(q, Do.Bow, 2.6f + R(0, 1), w); break; case "cheer": Start(q, R(0, 1) < .7f ? Do.Cheer : Do.Wave, 3 + R(0, 2.5f), w); if (R(0, 1) < .18f) Air.Hat(q.P.HeadWorld); break; case "weep": Start(q, Do.Weep, 5, w); break; default: if (q.Now is Do.Idle or Do.Walk) Start(q, Do.Look, 2 + R(0, 1.5f), w); break;
+                case "scare": if (Mood >= Feeling.Fond) { Begin(q, R(0, 1) < .7f ? Do.Cheer : Do.Wave, 2.5f + R(0, 2), w); if (R(0, 1) < .25f) Air.Hat(q.P.HeadWorld); } else if (Mood == Feeling.Softening) Begin(q, R(0, 1) < .4f ? Do.Cower : R(0, 1) < .5f ? Do.Look : Do.Run, 1.6f + R(0, 1), w); else if (Mood == Feeling.Amused) Begin(q, q.P.Tool != null ? Do.Shoo : R(0, 1) < .4f ? Do.Cower : Do.Look, 1.6f + R(0, 1), w); else if (q.R == Role.Knight && R(0, 1) < .6f) Begin(q, Do.Aim, 2, w); else if (Mood == Feeling.Cross && q.P.Tool != null && R(0, 1) < .6f) Begin(q, Do.Shoo, 2.4f, w); else Begin(q, R(0, 1) < .85f ? Do.Run : Do.Cower, 2.6f + R(0, 2.2f), w); q.Aim = p; break;
+                case "bow": Begin(q, Do.Bow, 2.6f + R(0, 1), w); break; case "cheer": Begin(q, R(0, 1) < .7f ? Do.Cheer : Do.Wave, 3 + R(0, 2.5f), w); if (R(0, 1) < .18f) Air.Hat(q.P.HeadWorld); break; case "weep": Begin(q, Do.Weep, 5, w); break; default: if (q.Now is Do.Idle or Do.Walk) Begin(q, Do.Look, 2 + R(0, 1.5f), w); break;
             }
         }
-        void Start(Person q, Do d, float seconds, float late = 0) { if (q.Now == d) { q.Until = Mathf.Max(q.Until, t + seconds); return; } if (q.Now == Do.Run && d != Do.Run && t < q.Until) return; q.Now = d; q.Until = t + seconds; q.Late = late; q.Shot = false; }
+        void Begin(Person q, Do d, float seconds, float late = 0) { if (q.Now == d) { q.Until = Mathf.Max(q.Until, t + seconds); return; } if (q.Now == Do.Run && d != Do.Run && t < q.Until) return; q.Now = d; q.Until = t + seconds; q.Late = late; q.Shot = false; }
         /// <summary>Raises a cue, but not the same one more often than every `gap` seconds.</summary>
         public void Cry(string cue, Vector3 at, float gap, float size = 1, float k = .7f) { if (cried.TryGetValue(cue, out var last) && t - last < gap) return; cried[cue] = t; ownCue = true; Bus.Raise(cue, at, size, k); ownCue = false; }
 
@@ -92,13 +95,13 @@ namespace Bttb
         public Person Nearest(Vector3 p, float r) { Person b = null; float m = r * r; for (int i = 0; i < People.Count; i++) { float d = (People[i].Pos - p).sqrMagnitude; if (d < m && !People[i].Away) { m = d; b = People[i]; } } return b; }
 
         // ------------------------------------------------------------------ every frame
-        void Update() { float dt = Mathf.Min(Time.deltaTime, .1f); if (dt <= 0 || G.Sim == null || Birds == null) return; Tick(dt, false); }
+        void Update() { float dt = Mathf.Min(Time.deltaTime, .1f); if (dt <= 0 || G.Sim == null || !built) return; Tick(dt, false); }
         void Tick(float dt, bool first)
         {
-            if (bound != G.Sim) Bind(); t += dt; S = G.S; var d = G.Dragon; dp = d ? d.Pos : Vector3.zero; dv = d ? d.Vel : Vector3.zero; if (!eyeCam) eyeCam = G.Cam && G.Cam.C ? G.Cam.C : Camera.main; eye = eyeCam ? eyeCam.transform.position : dp; crowd = Mathf.Clamp(1 + (S - 28) / 150, 1, 2.4f); sees = 7 + 5.5f * S; bool den = G.Den && G.Den.Inside;
+            if (bound != G.Sim || told) Bind(); t += dt; S = G.S; var d = G.Dragon; dp = d ? d.Pos : Vector3.zero; dv = d ? d.Vel : Vector3.zero; if (!eyeCam) eyeCam = G.Cam && G.Cam.C ? G.Cam.C : Camera.main; eye = eyeCam ? eyeCam.transform.position : dp; crowd = Mathf.Clamp(1 + (S - 28) / 150, 1, 2.4f); sees = 7 + 5.5f * S; bool den = G.Den && G.Den.Inside;
             if (G.Sim.D.Act != act) { act = G.Sim.D.Act; turned = G.Sim.D.Flags.Contains("folk.turned"); moodAt = t; } if (act == 4 && !turned && S > 52) Turn(); Mood = Feel(); if (!den) { Plans(dt); }
-            for (int i = 0; i < People.Count; i++) { var p = People[i]; float dc = (p.Pos - eye).magnitude; int lod = den ? -1 : Puppet.LodFor(p.P.K.H * p.Size * crowd, dc); p.Drawn = lod >= 0; p.P.Lod(lod); if (lod < 0) { if ((i + Time.frameCount) % 10 == 0) Move(p, dt * 10, false); continue; } Move(p, dt, true); Pose(p, dt); }
-            GrannyPos = granny.Pos; Cat.Tick(dt, eye); CatPos = Cat.Pos; Critters.Tick(dt, eye, den); if (!den) Birds.Tick(dt, eye); Air.Tick(dt); Helpers.Tick(dt, eye);
+            for (int i = 0; i < People.Count; i++) { var p = People[i]; float dc = (p.Pos - eye).magnitude; int lod = den ? -1 : Puppet.LodFor(p.P.K.H * p.Size * crowd, dc); p.Drawn = lod >= 0; p.P.Lod(lod); if (lod < 0) { p.P.Pos = p.Pos; p.P.Scale = p.Size * crowd; if ((i + Time.frameCount) % 10 == 0) Move(p, dt * 10, false); continue; } Move(p, dt, true); Pose(p, dt); }
+            GrannyPos = granny.Pos; Cat.Tick(dt, eye); CatPos = Cat.Pos; Critters.Tick(dt, eye, den); if (den) Birds.Indoors(dt, dp); else Birds.Tick(dt, eye); Air.Tick(dt); Helpers.Tick(dt, eye);
         }
 
         // ------------------------------------------------------------------ the bigger picture
@@ -121,7 +124,7 @@ namespace Bttb
         /// <summary>The festival: strings of flags and lanterns round the square and the farmyard.</summary>
         void Dress()
         {
-            dressed = true; if (!G.Props) return; for (int pl = 0; pl < 2; pl++) { var c = pl == 0 ? Square : Ground(yard); for (int ring = 0; ring < 2; ring++) { int n = ring == 0 ? 6 : 10; float r = ring == 0 ? 9.5f : 19; for (int i = 0; i < n; i++) { float a = (i + ring * .5f) * 360f / n; var o = Quaternion.Euler(0, a, 0) * Vector3.forward; var p = c + o * r; if (Valley.Height(p.x, p.z) < .4f) continue; p = Ground(p); if (G.Props.TopAt(p, 2.6f) < p.y + 2.2f) G.Props.Add("bunting", p, a, 1.15f, false); var q = Ground(c + Quaternion.Euler(0, a + 180f / n, 0) * Vector3.forward * r); if (q.y > .3f && G.Props.TopAt(q, .5f) < q.y + .8f) G.Props.Add(ring == 0 ? "lantern" : "lamppost", q, a, ring == 0 ? 1.7f : 1, false); } } }
+            dressed = true; if (!G.Props) return; for (int pl = 0; pl < 2; pl++) { var c = pl == 0 ? Square : Ground(yard); for (int ring = 0; ring < 2; ring++) { int n = ring == 0 ? 6 : 10; float r = ring == 0 ? 9.5f : 19; for (int i = 0; i < n; i++) { float a = (i + ring * .5f) * 360f / n; var o = Quaternion.Euler(0, a, 0) * Vector3.forward; var p = c + o * r; if (Valley.Height(p.x, p.z) < .4f) continue; p = Ground(p); if (G.Props.TopAt(p, 2.6f) < p.y + 2.2f) flags.Add(G.Props.Add("bunting", p, a, 1.15f, false)); var q = Ground(c + Quaternion.Euler(0, a + 180f / n, 0) * Vector3.forward * r); if (q.y > .3f && G.Props.TopAt(q, .5f) < q.y + .8f) flags.Add(G.Props.Add(ring == 0 ? "lantern" : "lamppost", q, a, ring == 0 ? 1.7f : 1, false)); } } }
         }
         float pieQuiet, teachIn = .3f; bool taught;
         void War(float dt)
@@ -138,7 +141,7 @@ namespace Bttb
             string k = big[rnd.Next(big.Length)]; float h = (float)(Content.Item(k)?.H ?? .34); gifts.Add(G.Props.Add(k, p, R(0, 360), Mathf.Clamp(S * .075f, 2.5f, 9) / h)); Birds.Burst(p + Vector3.up * 2, 24, .12f + S * .004f, 4 + S * .06f, Birds.Petals, 4, .6f); React(p, 30, "cheer"); if (Flat(p, dp) < 14 * S) Say.Try("gift");
         }
         /// <summary>After something is given back, the windows round there come on one by one.</summary>
-        void Lights() { if (lights <= 0 || t < lightAt || !G.Props) return; lights--; lightAt = t + R(.22f, .55f); int b = -1; float m = 260 * 260; for (int i = 0; i < 24 && Valley.Doors.Count > 0; i++) { int k = rnd.Next(Valley.Doors.Count); float d = (Valley.Doors[k].Pos - lightFrom).sqrMagnitude; if (d < m) { m = d; b = k; } } if (b < 0) return; var q = Valley.Doors[b]; var at = q.Pos + Quaternion.Euler(0, q.Yaw, 0) * new Vector3(.8f, 0, .25f); G.Props.Add("lantern", at, q.Yaw, 1.5f); ownCue = true; Bus.Raise("window", at + Vector3.up * 1.5f, 1, .8f); ownCue = false; }
+        void Lights() { if (lights <= 0 || t < lightAt || !G.Props) return; lights--; lightAt = t + R(.22f, .55f); int b = -1; float m = 260 * 260; for (int i = 0; i < 24 && Valley.Doors.Count > 0; i++) { int k = rnd.Next(Valley.Doors.Count); float d = (Valley.Doors[k].Pos - lightFrom).sqrMagnitude; if (d < m) { m = d; b = k; } } if (b < 0) return; var q = Valley.Doors[b]; var at = q.Pos + Quaternion.Euler(0, q.Yaw, 0) * new Vector3(.8f, 0, .25f); flags.Add(G.Props.Add("lantern", at, q.Yaw, 1.5f)); ownCue = true; Bus.Raise("window", at + Vector3.up * 1.5f, 1, .8f); ownCue = false; }
 
         // ------------------------------------------------------------------ one person: where to
         void Reseat(Person p, bool anywhere)
@@ -172,15 +175,15 @@ namespace Bttb
         /// <summary>You are close. What does this one do about it?</summary>
         void Meet(Person p, float d, float high)
         {
-            float q = R(0, 1), k = 1 - d / sees; float fast = dv.magnitude / Mathf.Max(1, (float)Sim.SpeedOf(S)); if (G.Sim.P.Crown && high < 2.5f * S && q < .55f) { Start(p, Do.Bow, 2.8f); Cry("bow", p.Pos, 3); return; }
+            float q = R(0, 1), k = 1 - d / sees; float fast = dv.magnitude / Mathf.Max(1, (float)Sim.SpeedOf(S)); if (G.Sim.P.Crown && high < 2.5f * S && q < .55f) { Begin(p, Do.Bow, 2.8f); Cry("bow", p.Pos, 3); return; }
             switch (Mood)
             {
-                case Feeling.Amused: if (p.P.Tool != null && k > .35f) { Start(p, Do.Shoo, 1.8f); Cry("broom", p.Pos, 2.5f); } else if (p.R == Role.Child || q < .25f) Start(p, Do.Wave, 1.8f); else Start(p, Do.Look, 2); break;
-                case Feeling.Cross: if (p.P.Tool != null) { Start(p, Do.Shoo, 2.4f); Cry("broom", p.Pos, 3); } else if (p.R == Role.Child) Start(p, Do.Wave, 2); else if (k > .45f && fast > .5f) { p.Aim = dp; Start(p, Do.Run, 2.6f); Cry("scream", p.Pos, 5); } else Start(p, q < .5f ? Do.Shoo : Do.Look, 2); break;
-                case Feeling.Afraid: case Feeling.AtWar: if (p.R == Role.Knight) break; if (k > .22f) { p.Aim = dp; Start(p, q < .86f ? Do.Run : Do.Cower, 3.2f + R(0, 2)); Cry("scream", p.Pos, 4.5f); } else Start(p, Do.Look, 1.6f); break;
-                case Feeling.Softening: if (p.R == Role.Child || q < .38f) Start(p, Do.Wave, 3); else if (q < .85f) Start(p, Do.Look, 2.5f); else Start(p, Do.Cower, 1.6f); break;
-                case Feeling.Fond: case Feeling.Friends: Start(p, q < .55f ? Do.Cheer : Do.Wave, 3 + R(0, 2)); Cry("cheer", p.Pos, 6, 1, .6f + .4f * k); if (q < .2f) Air.Flower(p.P.HandWorld); else if (q > .9f) Air.Hat(p.P.HeadWorld); if (q > .5f) Birds.Burst(p.P.HeadWorld + Vector3.up * .3f, 7, .1f + S * .0025f, 3 + S * .06f, Birds.Petals, 4, .6f); break;
-                case Feeling.Parting: Start(p, q < .4f ? Do.Weep : Do.Wave, 4 + R(0, 2)); if (q > .93f) Cry("cheer", p.Pos, 9, 1, .5f); break;
+                case Feeling.Amused: if (p.P.Tool != null && k > .35f) { Begin(p, Do.Shoo, 1.8f); Cry("broom", p.Pos, 2.5f); } else if (p.R == Role.Child || q < .25f) Begin(p, Do.Wave, 1.8f); else Begin(p, Do.Look, 2); break;
+                case Feeling.Cross: if (p.P.Tool != null) { Begin(p, Do.Shoo, 2.4f); Cry("broom", p.Pos, 3); } else if (p.R == Role.Child) Begin(p, Do.Wave, 2); else if (k > .45f && fast > .5f) { p.Aim = dp; Begin(p, Do.Run, 2.6f); Cry("scream", p.Pos, 5); } else Begin(p, q < .5f ? Do.Shoo : Do.Look, 2); break;
+                case Feeling.Afraid: case Feeling.AtWar: if (p.R == Role.Knight) break; if (k > .22f) { p.Aim = dp; Begin(p, q < .86f ? Do.Run : Do.Cower, 3.2f + R(0, 2)); Cry("scream", p.Pos, 4.5f); } else Begin(p, Do.Look, 1.6f); break;
+                case Feeling.Softening: if (p.R == Role.Child || q < .38f) Begin(p, Do.Wave, 3); else if (q < .85f) Begin(p, Do.Look, 2.5f); else Begin(p, Do.Cower, 1.6f); break;
+                case Feeling.Fond: case Feeling.Friends: Begin(p, q < .55f ? Do.Cheer : Do.Wave, 3 + R(0, 2)); Cry("cheer", p.Pos, 6, 1, .6f + .4f * k); if (q < .2f) Air.Flower(p.P.HandWorld); else if (q > .9f) Air.Hat(p.P.HeadWorld); if (q > .5f) Birds.Burst(p.P.HeadWorld + Vector3.up * .3f, 7, .1f + S * .0025f, 3 + S * .06f, Birds.Petals, 4, .6f); break;
+                case Feeling.Parting: Begin(p, q < .4f ? Do.Weep : Do.Wave, 4 + R(0, 2)); if (q > .93f) Cry("cheer", p.Pos, 9, 1, .5f); break;
             }
         }
         // ---- granny: indoors, at the window with a broom, out on the path when it is the good spoon
@@ -195,7 +198,7 @@ namespace Bttb
                 case 2: g.Home = wantOut ? step : doorAt; if (g.Now is Do.Idle or Do.GoTo || !wantOut) { var f = g.Home - g.Pos; f.y = 0; float m = f.magnitude; if (m > .15f) { g.Pos = Ground(g.Pos + f / m * Mathf.Min(m, 1.5f * dt)); g.Walked += dt * 1.2f; g.HomeYaw = Yaw(f); } else if (!wantOut) { gWhere = 3; gT = 0; } } break;
                 default: gT += dt; gSink = .62f; g.Pos = g.Home = inside; if (gT > 1.2f) gWhere = 0; break;
             }
-            if (act == 1 && Learnt && gWhere == 0 && gSink < .02f && G.Playing && G.Dragon && s < 2.2f && Mathf.Abs(dp.y - sill.y) < 1.5f && swing < 0 && swingRest < 0 && dv.magnitude < 4.2f) { swing = 0; g.Shot = false; Start(g, Do.Shoo, 1.7f); Say.Try("near", "granny"); }
+            if (act == 1 && Learnt && gWhere == 0 && gSink < .02f && G.Playing && G.Dragon && s < 2.2f && Mathf.Abs(dp.y - sill.y) < 1.5f && swing < 0 && swingRest < 0 && dv.magnitude < 4.2f) { swing = 0; g.Shot = false; Begin(g, Do.Shoo, 1.7f); Say.Try("near", "granny"); }
             if (swing >= 0) { swing += dt; g.Until = Mathf.Max(g.Until, t + .3f); g.Yaw = Mathf.LerpAngle(g.Yaw, gWhere == 0 ? 180 + Mathf.Clamp(Mathf.DeltaAngle(180, Yaw(dp - g.Pos)), -50, 50) : Yaw(dp - g.Pos), 1 - Mathf.Exp(-8 * dt)); if (swing > .95f && !g.Shot) { g.Shot = true; var tip = g.P.HeadWorld + Quaternion.Euler(0, g.Yaw, 0) * new Vector3(0, -.35f, .95f); ownCue = true; Bus.Raise("broom", tip, 1, 1); ownCue = false; if ((dp - tip).magnitude < .8f && Air.Fair) G.Dragon.Hit(g.Pos + Vector3.up, .4f); } if (swing > 1.4f) { swing = -1; swingRest = 5.5f; g.Shot = false; } }
         }
         // ---- knights: march in rows where the trouble is, draw, loose

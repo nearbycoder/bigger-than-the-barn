@@ -26,7 +26,9 @@ MonoBehaviour:
     probeVolumeBlendStatesCS: {fileID: 0}
   m_RendererFeatures:
   - {fileID: 1335214501907310552}
-  m_RendererFeatureMap: d8a722e583a28712l
+  - {fileID: 4012854819083911959}
+  - {fileID: 201732633983975721}
+  m_RendererFeatureMap: d8a722e583a287121703b66a3286b03729013804c3b2cc02l
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
   m_PrepassLayerMask:
@@ -57,6 +59,20 @@ MonoBehaviour:
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
   m_TileOnlyMode: 0
+--- !u!114 &201732633983975721
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ec797aa0f6aa4d26a05a4daaab6645d, type: 3}
+  m_Name: VolumetricFog
+  m_EditorClassIdentifier: Assembly-CSharp::Kit.VolumetricFog
+  m_Active: 1
+  Shade: {fileID: 4800000, guid: f09397cfd8121b1699d4518103670c28, type: 3}
 --- !u!114 &1335214501907310552
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -93,3 +109,18 @@ MonoBehaviour:
     GTAOStepCount: 4
     GTAOSpatialFilter: 0
     GTAODepthSampling: 0
+--- !u!114 &4012854819083911959
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66fb70b0d09fa1b189a36dc03cb2a7e8, type: 3}
+  m_Name: Air
+  m_EditorClassIdentifier: Assembly-CSharp::Kit.Bttb.Air
+  m_Active: 1
+  FogShade: {fileID: 4800000, guid: c27ebeef4d21962739788df1bd35647a, type: 3}
+  RayShade: {fileID: 4800000, guid: b20e442f20f813b5db8fba5f712a6816, type: 3}

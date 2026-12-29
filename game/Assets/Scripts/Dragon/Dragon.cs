@@ -36,7 +36,7 @@ namespace Bttb
         public bool Hovering; public bool OnRoof;
 
         float yaw, pitch, bank, bankV, sx, sy, speed = 4, V = 6, lastV, S = .4f, tk = 1; Vector3 push; float rise, vis, beat;
-        float idle, idleSide = 1, pull, pullYaw, stop, spin, ghost, bonkT, dustT, skimT, leafT, windT, stuck, perchT; bool pullTurns, wet, stale; int baseProps; Inp I;
+        float idle, waits, idleSide = 1, pull, pullYaw, stop, spin, ghost, bonkT, dustT, skimT, leafT, windT, stuck, perchT; bool pullTurns, wet, stale, lazy; int baseProps; Inp I;
 
         void Awake()
         {
@@ -57,7 +57,7 @@ namespace Bttb
         /// <summary>Puts the dragon somewhere at once, flying.</summary>
         public void Place(Vector3 p, float yaw)
         {
-            S = Mathf.Max(.05f, G.S); V = SpeedAt(S); lastV = V; tk = Tk(S); Pos = p; this.yaw = yaw; pitch = 0; bank = bankV = sx = sy = 0; push = Vector3.zero; rise = 0; speed = V * .9f; Vel = Dir(yaw, 0) * speed; Rot = Quaternion.Euler(0, yaw, 0); State = Mode.Fly; pull = stop = spin = 0; idle = 0; deepIn = false; prey = -1; stuck = low = 0; ghost = 0; latch = false; OnRoof = Hovering = false; Snap();
+            S = Mathf.Max(.05f, G.S); V = SpeedAt(S); lastV = V; tk = Tk(S); Pos = p; this.yaw = yaw; pitch = 0; bank = bankV = sx = sy = 0; push = Vector3.zero; rise = 0; speed = V * .9f; Vel = Dir(yaw, 0) * speed; Rot = Quaternion.Euler(0, yaw, 0); State = Mode.Fly; pull = stop = spin = 0; idle = want = Grip01 = 0; stage = Stage.Path; waits = G.Playing ? 0 : 9; /* put here by a scene: hang about until the player does something */ deepIn = false; prey = -1; stuck = low = 0; ghost = 0; latch = false; OnRoof = Hovering = false; Snap();
         }
 
         void Update()
@@ -88,10 +88,12 @@ namespace Bttb
         {
             if (want > 0 && pull < .42f * tk || I.Swoop && SinceGrab > .3f * tk && pull < .3f * tk) if (TrySwoop()) { Swoop(dt); return; }
             float x = I.Steer.x, y = I.Steer.y; bool asks = I.Steering || I.Flap || I.Fire || I.Hover || I.Swoop || pull > 0;
-            if (asks) { idle = 0; if (Mathf.Abs(x) > .1f) idleSide = Mathf.Sign(x); } else idle += dt;
-            if (idle > 2)
+            if (waits > 0) { waits -= dt; if (asks || I.By == Inp.Kind.Pilot) { waits = 0; if (speed < .75f * V) { speed = .75f * V; Bus.Raise("flap", Pos, S, .7f); if (Rig) Rig.Flap(); } } else if (waits <= 0) idle = 99; }
+            // hands off the keys means straight on for a good while; a mouse that lies still has been left
+            float calm = I.By switch { Inp.Kind.Keys or Inp.Kind.Pad => 16, Inp.Kind.Touch => 9, _ => 3 }; if (asks) { idle = 0; if (Mathf.Abs(x) > .1f) idleSide = Mathf.Sign(x); } else if (waits <= 0) idle = Mathf.Min(idle + dt, calm + 9); lazy = idle > calm;
+            if (lazy)
             {   // nobody there: circle where we are, at a comfortable height, over whatever stands in the way
-                float t = Smooth((idle - 2) / 2), ahead = 1.1f * tk; var q = Pos + Flat(Vel) * ahead; float under = Mathf.Max(Valley.Floor(q.x, q.z), Mathf.Max(Valley.Floor(Pos.x, Pos.z), TopAt(q, S * .5f))), high = under + S * 1.3f + V * .38f;
+                float t = Smooth((idle - calm) / 2), ahead = 1.1f * tk; var q = Pos + Flat(Vel) * ahead; float under = Mathf.Max(Valley.Floor(q.x, q.z), Mathf.Max(Valley.Floor(Pos.x, Pos.z), TopAt(q, S * .5f))), high = under + S * 1.3f + V * .38f;
                 x = Mathf.Lerp(x, .27f * idleSide, t); y = Mathf.Lerp(y, Mathf.Clamp((high - Pos.y) / (V * .7f), -.25f, .6f), t);
             }
             Magnetise(ref x, ref y);
@@ -104,7 +106,7 @@ namespace Bttb
         {
             var P = G.Sim.P; float ts = Mathf.Pow(tk, .65f), floor = Valley.Floor(Pos.x, Pos.z), top = ghost > 0 ? -1e9f : TopAt(Pos, .3f * S), sag = low / S; OnRoof = top > floor && Pos.y > top - .35f * S; float ground = OnRoof ? top : floor, h = (Pos.y - ground) / S - .2f - sag; High = Mathf.Max(0, h + .2f + sag); wet = !OnRoof && Valley.Wet(Pos.x, Pos.z);
             float air = Mathf.Clamp01(1 - h / 1.15f); air *= air * (3 - 2 * air); // the cushion between wings and ground
-            Hovering = P.Hover && I.Hover && !dive && pull <= 0; bool brake = I.Hover && !dive && pull <= 0; Brake01 = Mathf.MoveTowards(Brake01, brake ? 1 : 0, dt * 5 / tk);
+            bool hang = waits > 0 && !dive && pull <= 0; Hovering = hang || P.Hover && I.Hover && !dive && pull <= 0; bool brake = hang || I.Hover && !dive && pull <= 0; Brake01 = Mathf.MoveTowards(Brake01, hang ? .3f : brake ? 1 : 0, dt * 5 / tk);
 
             // hands to wings: a little lag, more for a bigger animal
             float resp = .055f * Mathf.Pow(tk, 1.7f); sx += (x - sx) * Ease(dt, resp); sy += (y - sy) * Ease(dt, resp * 1.15f);
@@ -115,7 +117,7 @@ namespace Bttb
 
             float ratio = speed / V, slow = Mathf.InverseLerp(.75f, .4f, ratio);
             // climb angle. Hands off: a gentle glide down that the cushion holds up near the ground, or level with a warm scarf
-            float rest = P.Glide || idle > 2 ? 0 : -3.6f * (1 + .35f * loadK) * (1 - air), goal = dive ? -58 : yy > 0 ? Mathf.Lerp(rest, 54, yy) * Mathf.Lerp(1, .45f, slow) : Mathf.Lerp(rest, -64, -yy);
+            float rest = P.Glide || lazy ? 0 : -3.6f * (1 + .35f * loadK) * (1 - air), goal = dive ? -58 : yy > 0 ? Mathf.Lerp(rest, 54, yy) * Mathf.Lerp(1, .45f, slow) : Mathf.Lerp(rest, -64, -yy);
             if (pull > 0) { pull -= dt; float k = Smooth(pull / (.45f * tk)); goal = Mathf.Lerp(goal, 38, k); if (pullTurns) tx = Mathf.Lerp(sx, Mathf.Clamp(Mathf.DeltaAngle(yaw, pullYaw) / 28, -1, 1), k); }
             if (Hovering) goal = 0;
             pitch += (goal - pitch) * Ease(dt, (dive ? .085f : .13f) * Mathf.Pow(tk, .95f));
@@ -129,7 +131,7 @@ namespace Bttb
             float sin = Mathf.Sin(pitch * Mathf.Deg2Rad), cruise = V / (1 + .17f * loadK) * (1 + .13f * air) * (wet && air > .3f && P.Skim ? 1.3f : 1) * (dive ? 1.75f : 1) * (brake ? .4f : 1); if (Hovering) cruise = 0;
             speed -= sin * V * (sin > 0 ? .56f * (1 + .45f * loadK) : 1.02f) / ts * dt; speed += (cruise - speed) * Ease(dt, (speed > cruise ? brake ? .45f : 2.5f : .85f) * ts);
             speed = Mathf.Clamp(speed, Hovering ? 0 : .33f * V, boostT > 0 ? 2.4f * V : 1.95f * V);
-            float warm = Warm(dt, ground); rise += ((Hovering ? sy * .55f * V : warm * .42f * V * (yy < -.25f ? .2f : 1)) - rise) * Ease(dt, .45f * tk);
+            float warm = Warm(dt, ground); rise += ((Hovering ? sy * .55f * V + (hang ? .05f * V * Mathf.Sin(beat * 2.6f) : 0) : warm * .42f * V * (yy < -.25f ? .2f : 1)) - rise) * Ease(dt, .45f * tk);
             push *= Mathf.Exp(-dt / (.34f * tk)); Vel = Dir(yaw, pitch) * speed + push + Vector3.up * rise;
 
             // rounding out: the lower, the slower it can fall, so a dive turns into a skim by itself
@@ -154,7 +156,12 @@ namespace Bttb
         void Bump(ref Vector3 n, float dt)
         {
             if (!G.Props) return; float r = .19f * S; var step = n - Pos; int parts = Mathf.Clamp(Mathf.CeilToInt(step.magnitude / (r * 1.1f)), 1, 5), what = -1; step /= parts; var away = Vector3.zero; n = Pos;
-            for (int k = 0; k < parts; k++) { n += step; if (!G.Props.Solid(n, r, out var push, out int hit) || push.sqrMagnitude < 1e-12f) continue; push = Limit(push, S * .4f); n += push; var a = push.normalized; away += a; what = hit; float d = Vector3.Dot(step, a); if (d < 0) step -= a * d; }
+            for (int k = 0; k < parts; k++)
+            {
+                n += step; if (G.Props.Solid(n, r, out var push, out int hit) && push.sqrMagnitude > 1e-12f) { push = Limit(push, S * .4f); n += push; var a = push.normalized; away += a; what = hit; float d = Vector3.Dot(step, a); if (d < 0) step -= a * d; }
+                // shoulders: a chest fits between the bars of a window, a dragon does not. Walls only, roofs and tables are for the chest
+                if (G.Props.Solid(n + Vector3.up * (.14f * S), .36f * S, out push, out hit)) { float down = push.y; push = Flat(push); if (push.sqrMagnitude < down * down * 1.4f + 1e-10f) continue; push = Limit(push, S * .3f); n += push; var a = push.normalized; away += a; what = hit; float d = Vector3.Dot(step, a); if (d < 0) step -= a * d; }
+            }
             if (what < 0) { stuck = Mathf.Max(0, stuck - dt * 2); return; } stuck += dt; away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.up; float into = -Vector3.Dot(Vel, away); if (into > 0) Vel += away * into; var side = Flat(away); var mark = n - away * r;
             if (side.magnitude > .5f)
             {   // a wall: the nose comes round along it, and up a little
@@ -180,7 +187,9 @@ namespace Bttb
         void Show(float dt)
         {
             Speed01 = Mathf.Clamp01(speed / (1.65f * V)); Bank = bank + spin; Pitch = pitch + vis; LookFor();
-            transform.SetPositionAndRotation(Pos, Rot); if (Rig && !Rig.ByHand) { var r = Rig.transform; r.SetPositionAndRotation(Pos, Rot); if (r.localScale.x != S) r.localScale = Vector3.one * S; }
+            if (!Rig) { transform.SetPositionAndRotation(Pos, Rot); return; } var r = Rig.transform; Vector3 p = r.position; var q = r.rotation; transform.SetPositionAndRotation(Pos, Rot);
+            if (Rig.ByHand) { r.SetPositionAndRotation(p, q); return; } // the body hangs under this transform: a scene that has laid it down somewhere must not have it dragged along
+            r.SetPositionAndRotation(Pos, Rot); if (r.localScale.x != S) r.localScale = Vector3.one * S;
         }
         void LookFor()
         {
