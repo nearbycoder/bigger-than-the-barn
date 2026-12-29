@@ -61,7 +61,7 @@ namespace Bttb
                 var cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp); if (d6 >= 0 && d5 <= d6) return c; float vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + ac * (d2 / Mathf.Max(d2 - d6, 1e-12f)); float va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (c - b) * ((d4 - d3) / Mathf.Max(d4 - d3 + (d5 - d6), 1e-12f)); float s = va + vb + vc; if (Mathf.Abs(s) < 1e-14f) return a; s = 1 / s; return a + ab * (vb * s) + ac * (vc * s);
             }
         }
-/// <summary>Begins to cut the shape of a kind; ShapeOf finishes it at once, Warm bit by bit.</summary>
+        /// <summary>Begins to cut the shape of a kind; ShapeOf finishes it at once, Warm bit by bit.</summary>
         void Cut(Kind K) { if (K.HitTried) return; K.HitTried = true; try { int l = K.T0 > 20000 ? K.Real[1] : 0; K.Hit = Shape.Make(Models.File(K.M.Name, l), K.Take); } catch (Exception e) { Debug.LogException(e); } }
         Shape ShapeOf(Kind K) { if (!K.HitTried) Cut(K); var h = K.Hit; if (h != null && !h.Ready) h.Go(long.MaxValue); return h; }
 

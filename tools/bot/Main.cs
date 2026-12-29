@@ -10,7 +10,7 @@ using Bttb.Rules;
 static class Bots
 {
     public static string T(double s) => s < 0 ? "-" : s >= 3600 ? $"{(int)(s / 3600)}:{(int)(s / 60) % 60:00}:{(int)s % 60:00}" : $"{(int)(s / 60)}:{(int)s % 60:00}";
-    static Person[] People => new[] {
+    public static Person[] People => new[] {
         new Person { Name = "careful", Slow = 1, Hit = .92, Fill = 1, Pick = .3, Style = HoardStyle.Gleaming, Or = "cape smelter grip" },
         new Person { Name = "sloppy", Slow = 1.45, Hit = .62, Fill = .7, Pick = 1.6, Wander = .4, Lobs = .5, Style = HoardStyle.Cosy, Skins = new[] { 1, 1, 1 }, Or = "plates larder smash" },
         new Person { Name = "idle", Slow = 1.5, Hit = .7, Fill = .7, Pick = 1.2, Wander = .2, Sleep = .62, Lobs = .6, Style = HoardStyle.Delicious, Or = "cape larder grip", GapLimit = 240 } };
@@ -18,7 +18,7 @@ static class Bots
     static int Main(string[] a)
     {
         int seeds = 5, show = 1; string md = null, only = null; bool all = a.Contains("--all"); for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "--seeds") seeds = int.Parse(a[i + 1]); if (a[i] == "--md") md = a[i + 1]; if (a[i] == "--show") show = int.Parse(a[i + 1]); if (a[i] == "--player") only = a[i + 1]; }
-        if (!Land.Load()) { Console.WriteLine("WRONG " + Land.Problem); return 2; } Play.Blind = a.Contains("--blind"); Play.Loud = a.Contains("--loads"); if (a.Contains("--tune")) { Tune(seeds, a); return 0; } var bad = Checks(); foreach (var b in bad) Console.WriteLine("WRONG " + b);
+        if (!Land.Load()) { Console.WriteLine("WRONG " + Land.Problem); return 2; } Play.Blind = a.Contains("--blind"); Play.Loud = a.Contains("--loads"); if (a.Contains("--tune")) { Tune(seeds, a); return 0; } var bad = Checks(); if (!a.Contains("--quick")) bad.AddRange(Break.All(a.Contains("--every"))); foreach (var b in bad) Console.WriteLine("WRONG " + b); foreach (var x in Break.Ends) Console.WriteLine($"  against  {x.who}: {T(x.end)}, {x.asleep:0%} asleep, {x.bought} upgrades");
         var people = People.Where(p => only == null || p.Name == only).ToArray(); var runs = (from p in people from s in Enumerable.Range(1, seeds) select (p, s)).ToArray(); var r = new Report[runs.Length]; Parallel.For(0, runs.Length, new ParallelOptions { MaxDegreeOfParallelism = 12 }, i => r[i] = new Play(runs[i].p, runs[i].s).Go(24));
         var w = new StringBuilder(); int n = people.Length; double Mid(IEnumerable<double> v) { var l = v.OrderBy(x => x).ToList(); return l.Count == 0 ? -1 : l[l.Count / 2]; } string Row(string name, Func<Report, double> f) => $"| {name} | " + string.Join(" | ", people.Select(p => { var v = r.Where(x => x.Who == p.Name).Select(f).Where(x => x > 0).ToList(); return v.Count == 0 ? "-" : T(Mid(v)); })) + " |";
         w.AppendLine("| When (play time, middle of " + seeds + " runs) | " + string.Join(" | ", people.Select(p => p.Name)) + " |"); w.AppendLine("| --- |" + string.Concat(people.Select(_ => " --- |")));

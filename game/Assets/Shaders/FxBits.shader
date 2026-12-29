@@ -26,7 +26,7 @@ Shader "Bttb/FxBits"
             half3 Thin(half3 al, half3 n, half3 v, float3 ws, half sh, half through, half gloss)
             {
                 n *= dot(n, v) < 0 ? -1 : 1; half nl = dot(n, _BSunDir.xyz); half3 sun = _BSunCol.rgb * sh; half3 c = al * (sun * saturate(nl) + BAmbient(n) + BFireLight(ws, n));
-                c += al * al * sun * (saturate(-nl * .8 + .2) * through * 1.15 * LAB_SSS); half3 h = normalize(v + _BSunDir.xyz); c += sun * (pow(saturate(dot(n, h)), 28) * gloss * .5); return c;
+                c += al * al * sun * (saturate(-nl * .8 + .2) * through * 1.15 * LAB_SSS); half3 h = normalize(v + _BSunDir.xyz + 1e-3); c += sun * (pow(saturate(dot(n, h)), 28) * gloss * .5); return c;
             }
             half4 frag(V i) : SV_Target
             {
@@ -73,7 +73,7 @@ Shader "Bttb/FxBits"
                 else [branch] if (k == 9 || k == 16) // drop of water · rain
                 {
                     half b = saturate(1 - r2); half3 n = normalize(i.r * q.x + i.u * q.y + v * sqrt(b) + 1e-4); half fr = .04 + .96 * pow(1 - saturate(dot(n, v)), 5); half sh = BShadow(i.ws); half3 rf = BSky(reflect(-v, n)); half3 th = BSky(-v + n * .6);
-                    lit = lerp(th * .8, rf, saturate(fr + .15)) * i.c.rgb; half3 h = normalize(v + L); add = _BSunCol.rgb * sh * (pow(saturate(dot(n, h)), 90) * 3 + fs * .5 * b) * al * i.c.rgb; a = (k == 9 ? smoothstep(0, .25, b) * (.26 + fr + .35 * smoothstep(.45, .0, b)) : b * b * .5) * al; add *= smoothstep(0, .2, b);
+                    lit = lerp(th * .8, rf, saturate(fr + .15)) * i.c.rgb; half3 h = normalize(v + L + 1e-3); add = _BSunCol.rgb * sh * (pow(saturate(dot(n, h)), 90) * 3 + fs * .5 * b) * al * i.c.rgb; a = (k == 9 ? smoothstep(0, .25, b) * (.26 + fr + .35 * smoothstep(.45, .0, b)) : b * b * .5) * al; add *= smoothstep(0, .2, b);
                 }
                 else [branch] if (k == 11) // clean ring: a bright line with a soft glow behind it. u runs across, outwards
                 {

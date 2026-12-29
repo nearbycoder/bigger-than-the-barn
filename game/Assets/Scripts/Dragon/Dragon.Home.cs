@@ -10,6 +10,22 @@ namespace Bttb
         /// <summary>Act 6: the load was put down at this place (Valley place id). The story moves on from here.</summary>
         public event System.Action<string> Gave;
 
+        // ---- the rock round the three dens. It is no prop, so Props does not know it: an egg with a hole in front is near enough
+        static readonly Vector3 egg = new(7.2f, 6.1f, 6.6f), eggMid = new(0, 2.5f, -.7f); static readonly float[] caves = { .45f, 4, 34 }; static readonly Place[] dens = new Place[3];
+        static void FindDens() { for (int i = 0; i < 3; i++) dens[i] = Valley.At("den" + i); }
+        static float Egg(Vector3 l) => new Vector3(l.x / egg.x, l.y / egg.y, l.z / egg.z).magnitude;
+        /// <summary>Is a ball in the rock round a den, and which way out? from: where it was, or whom it follows; whoever is inside the cave is kept inside.</summary>
+        public static bool Rock(Vector3 p, Vector3 from, float r, out Vector3 push)
+        {
+            push = default; for (int i = 0; i < 3; i++)
+            {
+                float s = caves[i], far = 10 * s + r; if (r > 4 * s || dens[i].Id == null) continue; var at = dens[i].Pos; var o = p - at; if (o.sqrMagnitude > far * far) continue; var turn = Quaternion.Euler(0, -dens[i].Yaw, 0); var l = turn * o / s - eggMid; if (l.z > 1.2f && Mathf.Abs(l.x) < 3.8f && l.y < 3.8f) continue; // the mouth
+                float len = Mathf.Max(l.magnitude, .01f), skin = len / Mathf.Max(Egg(l), .001f); bool inside = Egg(turn * (from - at) / s - eggMid) < .74f; float over = inside ? len + r / s - skin * .66f : skin + r / s - len; if (over <= 0) continue; push = Quaternion.Euler(0, dens[i].Yaw, 0) * (l * ((inside ? -over : over) / len)) * s; return true;
+            }
+            return false;
+        }
+        static bool RockBetween(Vector3 p, Vector3 q, float r) { for (int k = 1; k < 9; k++) if (Rock(Vector3.Lerp(p, q, k / 9f), p, r, out _)) return true; return false; }
+
         float MouthR => Mathf.Max(G.Den.MouthR, S * 1.1f) * 1.2f + S * .35f;
         /// <summary>Near enough to land in with one press. gap: metres to the mouth.</summary>
         bool NearDen(out float gap)
@@ -20,7 +36,7 @@ namespace Bttb
         void Magnetise(ref float x, ref float y)
         {
             if (Load.Count == 0 || !G.Den || !G.Playing || pull > 0) return; if (Giving) return; var to = G.Den.Mouth - Pos; float d = to.magnitude, r = MouthR; if (d < r) { Deliver(); return; }
-            float reach = r * 3.5f + V * .7f; if (d > reach) return; float az = Mathf.DeltaAngle(yaw, YawOf(to)); if (Mathf.Abs(az) > 62) return; float k = .72f * (1 - (d - r) / reach) * (1 - Mathf.Abs(x) * .45f), el = Mathf.Atan2(to.y, Mathf.Max(.01f, Flat(to).magnitude)) * Mathf.Rad2Deg; x = Mathf.Lerp(x, Mathf.Clamp(az / 24, -1, 1), k); y = Mathf.Lerp(y, Mathf.Clamp(el / 40, -1, 1), k);
+            float reach = r * 3.5f + V * .7f; if (d > reach) return; float az = Mathf.DeltaAngle(yaw, YawOf(to)); if (Mathf.Abs(az) > 62) return; if (RockBetween(Pos, G.Den.Mouth, S * .2f)) { y = Mathf.Max(y, .75f); return; } /* coming from behind: over the top, then down */ float k = .72f * (1 - (d - r) / reach) * (1 - Mathf.Abs(x) * .45f), el = Mathf.Atan2(to.y, Mathf.Max(.01f, Flat(to).magnitude)) * Mathf.Rad2Deg; x = Mathf.Lerp(x, Mathf.Clamp(az / 24, -1, 1), k); y = Mathf.Lerp(y, Mathf.Clamp(el / 40, -1, 1), k);
         }
         /// <summary>Drops the load on the pile without stopping, and swings away.</summary>
         void Deliver()
@@ -43,7 +59,13 @@ namespace Bttb
         /// <summary>Flies in and sits down on the hoard. From there it is the den's turn until LeaveDen.</summary>
         public void LandInDen()
         {
-            if (!G.Den || State == Mode.Den || State == Mode.Swoop && end is End.Mouth or End.Pile && deepIn) return; State = Mode.Swoop; stage = Stage.Path; end = End.Mouth; prey = -1; deepIn = true; Hovering = false; var at = G.Den.Mouth; float d = (at - Pos).magnitude; SetPath(at, Mathf.Clamp(d / (1.5f * V), .3f * tk, 2.2f), .8f); bv = (G.Den.PileTop - at).normalized * (.8f * V); Bus.Raise("swoop", Pos, S, .5f);
+            if (!G.Den || State == Mode.Den || State == Mode.Swoop && end is End.Round or End.Mouth or End.Pile && deepIn) return; State = Mode.Swoop; stage = Stage.Path; end = End.Mouth; prey = -1; deepIn = true; Hovering = false; var at = G.Den.Mouth; Bus.Raise("swoop", Pos, S, .5f); if (!RockBetween(Pos, at, S * .15f)) { ToMouth(); return; }
+            // from behind: over the top and round, not through the rock
+            var f = G.Den.Rot * Vector3.forward; var side = Vector3.Cross(Vector3.up, f); if (Vector3.Dot(side, Pos - at) < 0) side = -side; end = End.Round; var to = at + f * (G.Den.MouthR * .8f + S * 1.6f) + Vector3.up * (G.Den.MouthR * 1.1f + S * .6f) + side * (G.Den.MouthR * .7f + S * .6f); SetPath(to, Mathf.Clamp((to - Pos).magnitude / (1.6f * V), .4f * tk, 2.2f), 0); bv = (f * .55f - side * .7f + Vector3.down * .35f) * (1.3f * V); av = (av.normalized * .6f + Vector3.up * .8f) * Mathf.Max(V, av.magnitude);
+        }
+        void ToMouth()
+        {
+            var at = G.Den.Mouth; end = End.Mouth; float d = (at - Pos).magnitude; SetPath(at, Mathf.Clamp(d / (1.5f * V), .3f * tk, 2.2f), .8f); bv = (G.Den.PileTop - at).normalized * (.8f * V);
         }
         void Settle()
         {

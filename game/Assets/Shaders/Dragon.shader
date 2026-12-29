@@ -51,7 +51,7 @@ Shader "Bttb/Dragon"
                     if (scaly && !belly) { half bars = smoothstep(.42, .68, big.r * .6 + .4 * (.5 + .5 * sin(r.z * 62 + big.g * 5))); half top = smoothstep(-.03, .09, r.y + .02 * mid.r); alb *= lerp(1.12, .62, top * (.35 + .65 * bars)); alb = lerp(alb, lerp(alb, _Belly.rgb * .6, .35), saturate(1 - top * 2.2) * .5); alb *= lerp(.55, 1.22, smoothstep(.25, .85, tip)); }
                     if (belly) alb *= lerp(.72, 1.1, smoothstep(.2, .7, tip));
                 }
-                else if (horn) { half ring = SAMPLE_TEXTURE2D(_BNoise, sampler_BNoise, float2(r.x * .7 + r.y, r.z * 9)).g; alb *= .62 + .62 * ring; alb = lerp(alb, alb * half3(.35, .28, .24), smoothstep(.35, .0, ao) + .25 * mid.r); rough = (ring - .5) * .4; }
+                else if (horn) { half ring = SAMPLE_TEXTURE2D_GRAD(_BNoise, sampler_BNoise, float2(r.x * .7 + r.y, r.z * 9), float2(dx.x * .7 + dx.y, dx.z * 9), float2(dy.x * .7 + dy.y, dy.z * 9)).g; alb *= .62 + .62 * ring; alb = lerp(alb, alb * half3(.35, .28, .24), smoothstep(.35, .0, ao) + .25 * mid.r); rough = (ring - .5) * .4; }
                 smooth = saturate(smooth + rough * LAB_ROUGH + _Wet * .3); alb *= 1 - .3 * _Wet; float nv = saturate(dot(n, v)); s.metal = i.mat.w; s.rim = _Rim; s.through = thr * (belly ? .7 : .45); half3 deep = alb * alb / max(BLum(alb), .03); s.throughCol = lerp(alb, deep, .7) * 1.2; bThin = .012 * _BDragon.w;
                 if (wing)
                 {   // Held against the sun a wing is a lantern: thin skin glows, bones and veins stay dark.

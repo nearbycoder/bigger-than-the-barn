@@ -50,7 +50,7 @@ namespace Bttb.Rules
         }
         void SizeTo(double s) { D.Mass = MassOf(Clean(s, Hatch, Giant, Hatch)); if (Size > D.BestSize) D.BestSize = Size; }
         /// <summary>The next act begins when you are truly past its size, so the later ones wait for a new skin.</summary>
-        void Turn() { while (D.Act < 5 && Size > Act.To * 1.0005) { Lap(D.Act <= 2 ? plan[D.Act - 1] : replan[D.Sheds]); D.Act++; Tell(EvKind.ActTurn, Act.Id, D.Act); } }
+        void Turn() { while (D.Act < 5 && Size > Act.To * 1.0005) { Lap(D.Sheds == 0 ? plan[D.Act - 1] : replan[D.Sheds]); D.Act++; Tell(EvKind.ActTurn, Act.Id, D.Act); } }
 
         /// <summary>Which den fits: the oak hollow to 6 m, the river cave to 25 m, the mountain's flank after that. After shedding you start in the hollow again, where the small things are.</summary>
         public static int DenFor(double size) => size <= 6.02 ? 0 : size <= 25.1 ? 1 : 2;

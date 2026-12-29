@@ -7,7 +7,7 @@ namespace Bttb
     /// <summary>What happens to the picture after it is drawn, and how far shadows reach. One volume made in code, retuned every frame for the mood and the size of the dragon.</summary>
     public sealed partial class Look
     {
-        static VolumeProfile profile; static Tonemapping tone; static Bloom bloom; static ColorAdjustments grade; static WhiteBalance white; static Vignette vignette; static SplitToning split; static ShadowsVolumeOverride shade; static ScreenSpaceAmbientOcclusionVolumeOverride ao; static float shadowReach; static int shadowStep = -999;
+        static VolumeProfile profile; static Tonemapping tone; static Bloom bloom; static ColorAdjustments grade; static WhiteBalance white; static Vignette vignette; static SplitToning split; static ShadowsVolumeOverride shade; static ScreenSpaceAmbientOcclusionVolumeOverride ao; static float shadowReach, closed; static int shadowStep = -999;
         /// <summary>How far shadows reach right now, in metres.</summary>
         public static float ShadowReach => shadowReach;
         static void MakeVolume()
@@ -24,8 +24,8 @@ namespace Bttb
         }
         static void PushPost(in Pal p, float S, float big, float shel, float dt)
         {
-            if (!profile) return; Dazzle = Mathf.MoveTowards(Dazzle, 0, dt * Mathf.Max(.4f, Mathf.Abs(Dazzle) * 1.6f)); bool gentle = G.Set != null && G.Set.NoFlashes;
-            tone.mode.value = On[11] ? TonemappingMode.ACES : TonemappingMode.None; grade.postExposure.value = p.Grade.x + .12f + shel * .45f + (gentle ? Mathf.Clamp(Dazzle, -.5f, .5f) : Dazzle) - (On[11] ? 0 : .35f); grade.contrast.value = p.Grade.y; grade.saturation.value = p.Grade.z; white.temperature.value = p.Grade.w;
+            if (!profile) return; Dazzle = Mathf.MoveTowards(Dazzle, 0, dt * Mathf.Max(.4f, Mathf.Abs(Dazzle) * 1.6f)); bool gentle = G.Set != null && G.Set.NoFlashes; closed = Props.Filling ? 1 : Mathf.MoveTowards(closed, 0, dt * 1.2f); // eyes stay shut until the first view is unpacked, then open
+            tone.mode.value = On[11] ? TonemappingMode.ACES : TonemappingMode.None; grade.postExposure.value = p.Grade.x + .12f + shel * .45f + (gentle ? Mathf.Clamp(Dazzle, -.5f, .5f) : Dazzle) - (On[11] ? 0 : .35f) - closed * closed * 10; grade.contrast.value = p.Grade.y; grade.saturation.value = p.Grade.z; white.temperature.value = p.Grade.w;
             bloom.intensity.value = On[10] ? Mathf.Lerp(.42f, .85f, Night) + shel * .2f : 0; bloom.scatter.value = Mathf.Lerp(.60f, .68f, Night); bloom.highQualityFiltering.value = Tier >= 2; bloom.maxIterations.value = Tier == 0 ? 4 : 6; bloom.downscale.Override(Tier == 0 ? BloomDownscaleMode.Quarter : BloomDownscaleMode.Half);
             vignette.intensity.value = Mathf.Lerp(.16f, .24f, Mathf.Max(Night, shel)) + p.Sky.z * .05f;
             // Shadows reach about 22 body lengths. The reach moves in steps, because every change makes all shadow edges crawl.

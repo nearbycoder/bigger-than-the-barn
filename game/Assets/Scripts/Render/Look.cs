@@ -57,7 +57,7 @@ namespace Bttb
             RenderSettings.skybox = SkyMat; RenderSettings.sun = Sun; RenderSettings.fog = false; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.reflectionIntensity = 0;
         }
         /// <summary>The editor may keep this class between two plays while everything it made is gone.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Fresh() { WorldMat = PropMat = DragonMat = WaterMat = GroundMat = SkyMat = null; Sun = null; profile = null; mainCam = null; mood = null; mix = 1; lastHour = -1; Hour = 6.7f; storm = stormTo = flash = shelter = Shelter = Dazzle = 0; breath = Breath = 1; held = false; shadowStep = -999; noiseWidth = 0; TierChanged = null; ceiling = 3; slow = good = stuck = 0; watched = 0; rest = 4; for (int i = 0; i < On.Length; i++) On[i] = true; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Fresh() { WorldMat = PropMat = DragonMat = WaterMat = GroundMat = SkyMat = null; Sun = null; profile = null; mainCam = null; mood = null; mix = 1; lastHour = -1; Hour = 6.7f; storm = stormTo = flash = shelter = Shelter = Dazzle = 0; breath = Breath = 1; held = false; shadowStep = -999; closed = 0; noiseWidth = 0; TierChanged = null; ceiling = 3; slow = good = stuck = 0; watched = 0; rest = 4; for (int i = 0; i < On.Length; i++) On[i] = true; }
         void Awake() { if (!WorldMat || !Sun) Boot(); if (G.Set != null) G.Set.Changed += Reread; }
         void OnDestroy() { if (G.Set != null) G.Set.Changed -= Reread; }
 

@@ -14,7 +14,7 @@ void BScreenAO(float4 cs)
 half3 BLinear(half3 c) { return c * (c * (c * .305306011 + .682171111) + .012522878); }
 half BLum(half3 c) { return dot(c, half3(.2126, .7152, .0722)); }
 /// normalize() that survives a normal blended down to nothing: one NaN and the bloom makes a black square of it.
-half3 BUnit(float3 n) { float q = dot(n, n); return q > 1e-6 ? n * rsqrt(q) : float3(0, 1, 0); }
+float3 BUnit(float3 n) { float q = dot(n, n); return q > 1e-6 ? n * rsqrt(q) : float3(0, 1, 0); }
 
 /// One layer of the sheets on a horizontal ground plane (uv in metres), for terrain. a = RGB detail (mid grey = 1x) and height, b = normal xy, AO, roughness.
 void BLayer(float2 metres, float layer, float tile, out half4 a, out half4 b) { float2 u = metres / tile; a = SAMPLE_TEXTURE2D_ARRAY(_BSurface, sampler_BSurface, u, layer); b = SAMPLE_TEXTURE2D_ARRAY(_BBump, sampler_BBump, u, layer); }

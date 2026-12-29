@@ -40,7 +40,7 @@ namespace Bttb
 
         void Awake()
         {
-            G.Dragon = this; Rig = DragonRig.Make(transform); baseProps = G.Props ? G.Props.Count : 0; S = Mathf.Max(.05f, G.S); V = SpeedAt(S); lastV = V; tk = Tk(S);
+            G.Dragon = this; FindDens(); Rig = DragonRig.Make(transform); baseProps = G.Props ? G.Props.Count : 0; S = Mathf.Max(.05f, G.S); V = SpeedAt(S); lastV = V; tk = Tk(S);
             var w = Valley.At("sill").Pos; if (w == default) w = Valley.At("farmhouse").Pos; Place(new Vector3(w.x + 3, Mathf.Max(w.y, Valley.Floor(w.x, w.z)) + 2.2f, w.z - 9), -20);
         }
         static float Tk(float s) => Mathf.Pow(Mathf.Max(s, .1f) / .4f, .16f);
@@ -155,14 +155,15 @@ namespace Bttb
         /// <summary>Walls and roofs, by their real shape: slide along them, scuff, turn away, climb. Never stop.</summary>
         void Bump(ref Vector3 n, float dt)
         {
-            if (!G.Props) return; float r = .19f * S; var step = n - Pos; int parts = Mathf.Clamp(Mathf.CeilToInt(step.magnitude / (r * 1.1f)), 1, 5), what = -1; step /= parts; var away = Vector3.zero; n = Pos;
+            if (!G.Props) return; float r = .19f * S; var step = n - Pos; int parts = Mathf.Clamp(Mathf.CeilToInt(step.magnitude / (r * 1.1f)), 1, 5), what = -1; step /= parts; var away = Vector3.zero; n = Pos; bool rock = false;
             for (int k = 0; k < parts; k++)
             {
                 n += step; if (G.Props.Solid(n, r, out var push, out int hit) && push.sqrMagnitude > 1e-12f) { push = Limit(push, S * .4f); n += push; var a = push.normalized; away += a; what = hit; float d = Vector3.Dot(step, a); if (d < 0) step -= a * d; }
+                if (Rock(n, Pos, .3f * S, out push)) { push = Limit(push, S * .4f); n += push; var a = push.normalized; away += a; rock = true; float d = Vector3.Dot(step, a); if (d < 0) step -= a * d; }
                 // shoulders: a chest fits between the bars of a window, a dragon does not. Walls only, roofs and tables are for the chest
                 if (G.Props.Solid(n + Vector3.up * (.14f * S), .36f * S, out push, out hit)) { float down = push.y; push = Flat(push); if (push.sqrMagnitude < down * down * 1.4f + 1e-10f) continue; push = Limit(push, S * .3f); n += push; var a = push.normalized; away += a; what = hit; float d = Vector3.Dot(step, a); if (d < 0) step -= a * d; }
             }
-            if (what < 0) { stuck = Mathf.Max(0, stuck - dt * 2); return; } stuck += dt; away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.up; float into = -Vector3.Dot(Vel, away); if (into > 0) Vel += away * into; var side = Flat(away); var mark = n - away * r;
+            if (what < 0 && !rock) { stuck = Mathf.Max(0, stuck - dt * 2); return; } stuck += dt; away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.up; float into = -Vector3.Dot(Vel, away); if (into > 0) Vel += away * into; var side = Flat(away); var mark = n - away * r;
             if (side.magnitude > .5f)
             {   // a wall: the nose comes round along it, and up a little
                 side.Normalize(); var along = Flat(Vel); if (along.magnitude < .3f * V) { along = new Vector3(side.z, 0, -side.x); float want = Mathf.Abs(sx) > .1f ? sx : Mathf.Abs(bank) > 3 ? bank : idleSide; if (Vector3.Dot(along, new Vector3(Mathf.Cos(yaw * Mathf.Deg2Rad), 0, -Mathf.Sin(yaw * Mathf.Deg2Rad))) * want < 0) along = -along; }
@@ -171,7 +172,7 @@ namespace Bttb
             else if (away.y > 0) { float flat = Mathf.Asin(Mathf.Clamp(Vel.y / Mathf.Max(.2f * V, Vel.magnitude), -1, 1)) * Mathf.Rad2Deg; if (pitch < flat + 6) pitch = Mathf.MoveTowards(pitch, flat + 6, 260 / tk * dt); }
             else pitch = Mathf.MoveTowards(pitch, -8, 260 / tk * dt); // a ceiling
             if (into > .66f * V && bonkT <= 0) { bonkT = .7f; push += away * (.5f * V) + Vector3.up * (.15f * V); bankV += 260 / tk * Mathf.Sign(Vector3.Dot(away, Rot * Vector3.right)); Bus.Raise("bonk", mark, S, Mathf.Clamp01(into / V)); if (Rig) Rig.Shake(); } else if (dustT <= 0) { dustT = .14f * tk; Bus.Raise("dust", mark, S * .7f, .45f); }
-            if (stuck > 1.4f * tk) { stuck = 0; ghost = .5f * tk; var o = Flat(Pos - G.Props.MidOf(what)); push = (o.sqrMagnitude > .01f ? o.normalized : side) * V + Vector3.up * V; pull = .4f * tk; pullTurns = o.sqrMagnitude > .01f; pullYaw = YawOf(o); } else if (stuck > .5f * tk) n.y += V * .6f * dt;
+            if (stuck > 1.4f * tk) { stuck = 0; ghost = .5f * tk; var o = what >= 0 ? Flat(Pos - G.Props.MidOf(what)) : side; push = (o.sqrMagnitude > .01f ? o.normalized : side) * V + Vector3.up * V; pull = .4f * tk; pullTurns = o.sqrMagnitude > .01f; pullYaw = YawOf(o); } else if (stuck > .5f * tk) n.y += V * .6f * dt;
         }
 
         /// <summary>Flying through a tree costs leaves, nothing else.</summary>

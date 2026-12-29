@@ -7,7 +7,7 @@ namespace Bttb
     /// <summary>Choosing what to steal, diving at it, closing the claws, and what happens when it is too heavy.</summary>
     public sealed partial class Dragon
     {
-        enum End { Grab, Mouth, Pile, Out, Give, Kick } enum Stage { Path, Free, Strain }
+        enum End { Grab, Round, Mouth, Pile, Out, Give, Kick } enum Stage { Path, Free, Strain }
         Stage stage; End end; Vector3 a, av, b, bv; float rt, rdur = 1, dive01, freeT, want, failT, scanT, rear; int prey = -1, failed = -1, lastPicked = -1; bool latch, ringed; float strainT, nudgeT, seenT; int blind = -1; float blindT, glintT;
         readonly List<int> near = new(); readonly HashSet<int> cooked = new(), ghosts = new();
 
@@ -58,7 +58,7 @@ namespace Bttb
         }
         bool Hidden(int i)
         {
-            var m = G.Props.MidOf(i) + Vector3.up * (S * .15f); var to = m - Pos; float r = G.Props.RadiusOf(i); if (to.magnitude < r + S * 2) return false; for (int k = 1; k <= 3; k++) { var q = Pos + to * (k * .22f); if ((m - q).magnitude < r * 1.3f + S * .5f) break; if (Valley.Height(q) > q.y + S * .3f) return true; if (TopAt(q, S * .08f) <= q.y + S * .25f) continue;
+            var m = G.Props.MidOf(i) + Vector3.up * (S * .15f); var to = m - Pos; float r = G.Props.RadiusOf(i); if (to.magnitude < r + S * 2) return false; if (RockBetween(Pos, m, S * .1f)) return true; for (int k = 1; k <= 3; k++) { var q = Pos + to * (k * .22f); if ((m - q).magnitude < r * 1.3f + S * .5f) break; if (Valley.Height(q) > q.y + S * .3f) return true; if (TopAt(q, S * .08f) <= q.y + S * .25f) continue;
                 // something reaches higher than the line here, but it may be the eaves or a branch: feel along the line itself
                 float len = to.magnitude - r * 1.3f - S * .5f, ball = Mathf.Max(S * .12f, len / 22); for (float u = ball * 2; u < len - ball; u += ball * 1.8f) if (G.Props.Solid(Pos + to * (u / to.magnitude), ball, out _, out int by) && by != i) return true; return false;
             }
@@ -105,7 +105,7 @@ namespace Bttb
         /// <summary>The thing can be seen in a straight line, but the curve swings wide: where that leads through a wall, it is pulled straighter.</summary>
         void Straighten()
         {
-            if (!G.Props) return; var v = av; var line = (b - a) / rdur; for (int k = 0; k < 3; k++) { av = Vector3.Lerp(v, line, k * .5f); bool clean = true; for (int j = 1; j <= 7 && clean; j++) { var p = On(j * .12f); clean = p.y > Valley.Floor(p.x, p.z) && !(G.Props.Solid(p, S * .15f, out _, out int by) && by != prey); } if (clean) return; }
+            if (!G.Props) return; var v = av; var line = (b - a) / rdur; for (int k = 0; k < 3; k++) { av = Vector3.Lerp(v, line, k * .5f); bool clean = true; for (int j = 1; j <= 7 && clean; j++) { var p = On(j * .12f); clean = p.y > Valley.Floor(p.x, p.z) && !Rock(p, Pos, S * .15f, out _) && !(G.Props.Solid(p, S * .15f, out _, out int by) && by != prey); } if (clean) return; }
         }
         bool Along(float dt)
         {
@@ -122,11 +122,12 @@ namespace Bttb
             if (end == End.Grab) { if (!G.Props || !G.Props.Here(prey)) { Bus.Raise("miss", Pos, S, .6f); PullUp(.4f, false); prey = -1; State = Mode.Fly; return; } Aim(GrabAt(prey), aimed); }
             bool there = Along(dt); float u = rt / rdur; High = Mathf.Max(0, (Pos.y - Valley.Floor(Pos.x, Pos.z)) / S);
             // wings shut for the fall, then open like a parachute with the claws in front
-            bool away = end is End.Out or End.Kick; rear = away ? 0 : Smooth((u - .7f) / .3f); Tuck01 = away ? 0 : Smooth(u / .16f) * (1 - Smooth((u - .68f) / .2f)); Brake01 = rear; Flap01 = away ? 1 : 0; Face(dt * 3, rear * (end == End.Grab ? 40 : 24)); Leaves();
+            bool away = end is End.Out or End.Kick or End.Round; rear = away ? 0 : Smooth((u - .7f) / .3f); Tuck01 = away ? 0 : Smooth(u / .16f) * (1 - Smooth((u - .68f) / .2f)); Brake01 = rear; Flap01 = away ? 1 : 0; Face(dt * 3, rear * (end == End.Grab ? 40 : 24)); Leaves();
             if (!there) return;
             switch (end)
             {
                 case End.Grab: Contact(); break;
+                case End.Round: ToMouth(); break;
                 case End.Mouth: end = End.Pile; SetPath(G.Den.PileTop + Vector3.up * (.16f * S), .62f * tk, .25f); break;
                 case End.Pile: Settle(); break;
                 case End.Give: PutDown(); break;

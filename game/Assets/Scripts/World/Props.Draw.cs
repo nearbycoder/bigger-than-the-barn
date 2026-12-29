@@ -31,7 +31,7 @@ namespace Bttb
         void Update() { if (!built || G.Paused) return; Wobbles(Time.deltaTime); Regrow(); }
         void LateUpdate()
         {
-            if (!built) return; Models.Tidy(); var eye = Eye; eyeOn = false; if (!eye || !eye.isActiveAndEnabled) return; Tints(Time.deltaTime); if (Hidden) return;
+            if (!built) return; Models.Tidy(); var eye = Eye; eyeOn = false; if (!eye || !eye.isActiveAndEnabled) return; Tints(Time.deltaTime); if (Hidden) { Filling = false; return; }
             Draw(eye, false); DrawMark(eye); Unpack(Time.unscaledDeltaTime);
         }
         /// <summary>Every other camera (the mirror under the water, portraits, captures) gets its own small drawing, just before it looks.</summary>
