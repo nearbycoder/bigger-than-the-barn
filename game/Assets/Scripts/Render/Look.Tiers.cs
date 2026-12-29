@@ -19,7 +19,7 @@ namespace Bttb
         public static float RenderDetail { get; private set; } = 1;
         /// <summary>Told when the tier changes.</summary>
         public static event System.Action TierChanged;
-        public static int CloudSteps => Tier switch { 0 => 4, 1 => 6, 2 => 9, _ => 13 }; public static int FogSteps => Tier switch { 0 => 1, 1 => 14, 2 => 24, _ => 36 };
+        public static int CloudSteps => Tier switch { 0 => 5, 1 => 9, 2 => 13, _ => 14 }; public static int FogSteps => Tier switch { 0 => 1, 1 => 14, 2 => 24, _ => 36 };
 
         /// <summary>-1 lets the game choose and keep watching; 0..3 is the player's word and stays.</summary>
         public static void SetTier(int t) { bool auto = t < 0; if (auto && !Auto) { Auto = true; ceiling = 3; watched = 0; Apply(Guess()); } else if (!auto) { Auto = false; Apply(Mathf.Min(t, 3)); } }

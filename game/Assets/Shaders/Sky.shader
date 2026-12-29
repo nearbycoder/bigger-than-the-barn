@@ -36,7 +36,7 @@ Shader "Bttb/Sky"
             // Heaped clouds: a walk through a real layer of air, so they have flat grey bellies, bright shoulders and thin edges that catch the sun.
             half4 Clouds(float3 d, float2 px)
             {
-                float3 e = _WorldSpaceCameraPos; if (d.y < .012 || e.y > BCLOUD_LOW - 50) return 0; float t0 = (BCLOUD_LOW - e.y) / d.y, t1 = (BCLOUD_HIGH - e.y) / d.y; int n = (int)_BQual.y; float s = saturate(dot(d, _BSunDir.xyz)), edge = BCloudEdge(), ign = InterleavedGradientNoise(px, 0) - .5;
+                float3 e = _WorldSpaceCameraPos; if (d.y < .012 || e.y > BCLOUD_LOW - 50) return 0; float t0 = (BCLOUD_LOW - e.y) / d.y, t1 = (BCLOUD_HIGH - e.y) / d.y; int n = (int)_BQual.y; float s = saturate(dot(d, _BSunDir.xyz)), edge = BCloudEdge(), ign = SAMPLE_TEXTURE2D_LOD(_BNoise, sampler_BNoise, (floor(px) + .5) / _BQual.w, 0).a - .5;
                 float lod = max(log2(t0 / _ScreenParams.y * BCLOUD_FREQ * _BQual.w / max(sqrt(d.y), .2) * .8), 0); float2 toSun = _BSunDir.xz * 130 / max(_BSunDir.y, .4); half3 col = 0; float T = 1, seg = min((BCLOUD_HIGH - BCLOUD_LOW) / d.y, 3600) / n;
                 float silver = pow(s, 7) * .9 + pow(s, 80) * 4;
                 // Lumps too small for the steps are looked up once, half way up: sliced thin they would show as lines.

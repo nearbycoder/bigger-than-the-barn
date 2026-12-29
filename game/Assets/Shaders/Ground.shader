@@ -58,7 +58,10 @@ Shader "Bttb/Ground"
             {
                 float3 ws = i.ws; float2 p = ws.xz; wx = ddx(ws); wy = ddy(ws); gx = wx.xz; gy = wy.xz; pix = max(length(gx), length(gy)); lpix = pix; float3 toEye = _WorldSpaceCameraPos - ws; float dist = length(toEye); half3 v = toEye / max(dist, 1e-3); away = saturate(log2(max(pix, 1e-5) * 90) * .2);
                 float under = max(-ws.y, 0); half3 absorb = 1; if (under > 0 && _WorldSpaceCameraPos.y > 0) { p += LN(p + (_BScale.z * .05) / .23, .23).rg * under * .22 - under * .11; absorb = exp(-under * (1 + 1 / max(v.y, .22)) * half3(.40, .125, .21)); }
-                LMask m = LMasks(p); half4 n1 = LN(p, .0273), n2 = LN(p, .00471), n3 = LN(p + (.37) / .00083, .00083), n0 = LN(p, .19); m.slope = lerp(m.slope, i.far.xy, i.far.z); m.road *= 1 - i.far.z; m.field *= 1 - i.far.z; half3 N0 = normalize(half3(-m.slope.x, 1, -m.slope.y)); half steep = length(m.slope); half rag = (n1.r - .5) + (n0.r - .5) * .6; half h = ws.y;
+                LMask m = LMasks(p); half4 n1 = LN(p, .0273), n2 = LN(p, .00471), n3 = LN(p + (.37) / .00083, .00083), n0 = LN(p, .19); m.slope = lerp(m.slope, i.far.xy, i.far.z); m.road *= 1 - i.far.z; m.field *= 1 - i.far.z;
+                // The net is wide out there: gullies and ribs of the far mountains are drawn, not built.
+                [branch] if (i.far.z > .01) { const float e = 26; float a = LN(p, .0023).r, b = LN(p + 41, .0071).g; float2 g1 = float2(LN(p + float2(e, 0), .0023).r, LN(p + float2(0, e), .0023).r) - a, g2 = float2(LN(p + 41 + float2(e * .5, 0), .0071).g, LN(p + 41 + float2(0, e * .5), .0071).g) - b; m.slope += (g1 * (190 / e) + g2 * (62 / (e * .5))) * i.far.z; }
+                half3 N0 = normalize(half3(-m.slope.x, 1, -m.slope.y)); half steep = length(m.slope); half rag = (n1.r - .5) + (n0.r - .5) * .6; half h = ws.y;
 
                 // grass, and flowers in drifts
                 half3 petals; half drift = LDrift(n2, n3, petals); half3 gt = LGrassTint(p, n2, n3) * lerp(.80, 1.22, n1.g); S s = Pat(p, 4, 2.4, gt, .75, .12); half meadow = saturate(1 - m.field * 4) * saturate(1 - steep * 1.6);
@@ -116,8 +119,8 @@ Shader "Bttb/Ground"
                 }
 
                 // snow on the high rim
-                half snow = smoothstep(330, 395, h + (n2.r - .5) * 150 + rag * 24 - max(steep - .8, 0) * 90) * (1 - m.mother); half snowy = 0;
-                [branch] if (snow > .004) { S c = Pat(p, 8, 4, half3(.78, .83, .92), .6, .35); s = Over(s, c, snow); snowy = snow; green *= 1 - snow; through = max(through * (1 - snow), .35 * snow); }
+                half snow = smoothstep(330, 395, h + (n2.r - .5) * 150 + rag * 24 - max(steep - .8, 0) * 90) * (1 - m.mother); snow *= 1 - lerp(.45, .92, i.far.z) * smoothstep(.62, 1.15, steep + rag * .7); half snowy = 0;
+                [branch] if (snow > .004) { S c = Pat(p, 8, 4, half3(.60, .66, .76), .6, .35); s = Over(s, c, snow); snowy = snow; green *= 1 - snow; through = max(through * (1 - snow), .35 * snow); }
 
                 s.c *= lerp(1, lerp(.62, .9, s.h), blades * green * saturate(1.3 - steep)); // it is dark down between the blades
                 s.c *= absorb * lerp(1, .8, _BWater.w); s.smooth = saturate(s.smooth + _BWater.w * .18);
