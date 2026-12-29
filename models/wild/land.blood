@@ -110,14 +110,15 @@ priv fn peak_h(q: bloodshot.V3) -> f32 {
     h
 }
 /// More than nothing where the snow has stayed: not on the steep, not low down, not where the wind comes from.
-priv fn snowy(q: bloodshot.V3) -> f32 { let e = 2.6; let hx = (peak_h(v(q.x + e, 0.0, q.z)) - peak_h(v(q.x - e, 0.0, q.z))) / (2.0 * e); let hz = (peak_h(v(q.x, 0.0, q.z + e)) - peak_h(v(q.x, 0.0, q.z - e))) / (2.0 * e); let steep = std.f32.sqrt(hx * hx + hz * hz); 0.62 - 0.75 * (steep - 1.25) + 0.75 * fuzz(v(q.x, q.y * 0.35, q.z), 0.13) + 0.28 * fuzz(v(q.x, q.y * 0.5, q.z), 0.42) - 0.30 * mx(-1.0, mn(1.0, 0.6 * hx - 0.4 * hz)) - 1.5 * ramp(30.0, 7.0, q.y + 7.0 * fuzz(q, 0.09)) + 0.9 * ramp(66.0, 78.0, q.y) }
+priv fn snowy(q: bloodshot.V3) -> f32 { let e = 2.6; let hx = (peak_h(v(q.x + e, 0.0, q.z)) - peak_h(v(q.x - e, 0.0, q.z))) / (2.0 * e); let hz = (peak_h(v(q.x, 0.0, q.z + e)) - peak_h(v(q.x, 0.0, q.z - e))) / (2.0 * e); let steep = std.f32.sqrt(hx * hx + hz * hz); 0.95 - 1.05 * (steep - 1.25) + 0.30 * fuzz(v(q.x, q.y * 0.35, q.z), 0.11) + 0.34 * fuzz(v(q.x, q.y * 0.16, q.z), 0.36) - 0.30 * mx(-1.0, mn(1.0, 0.6 * hx - 0.4 * hz)) - 2.4 * ramp(36.0, 15.0, q.y + 6.0 * fuzz(v(q.x, q.y * 0.3, q.z), 0.12)) + 0.9 * ramp(66.0, 78.0, q.y) }
 impl bloodshot.SdfField for Peak { fn dist(f: Peak, q: bloodshot.V3) -> f32 {
     let h = peak_h(q); let base = (q.y - h) * 0.46; if base > 8.0 { return base - 3.0 }; let r = v(q.x, 0.0, q.z).length()
-    if f.snow { if base < -4.0 { return 2.0 }; let d = base - 1.05 + 0.22 * fuzz(q, 0.35); d = cut(d, snowy(q) * -3.0, 1.0); d = cut(d, r - 58.2, 0.8); return mx(d, -base - 1.4) }
-    let g = blocks(q, v(8.0, 11.0, 8.0), 3u64); let g2 = blocks(q, v(3.6, 4.6, 3.6), 8u64); let top = ramp(81.0, 70.0, q.y); let d = base + (1.35 * (0.45 - ramp(0.0, 0.5, g)) + 0.45 * (0.45 - ramp(0.0, 0.5, g2))) * top + 0.22 * fuzz(q, 0.8); mx(cut(d, r - 59.0 + 1.6 * fuzz(q, 0.35), 0.6), 0.0 - q.y) } }
+    let top = ramp(81.0, 70.0, q.y); let g = blocks(q, v(9.0, 13.0, 9.0), 3u64); let gully = ab(fuzz(v(q.x, q.y * 0.14, q.z), 0.21)); let fine = ab(fuzz(v(q.x, q.y * 0.30, q.z), 0.55))
+    let d = base + (2.6 * (gully - 0.26) + 0.95 * (fine - 0.26) + 0.75 * (0.45 - ramp(0.0, 0.5, g))) * top; let lie = snowy(q); if lie > -0.4 { d = mn(d, d * 0.45 + (base - 0.75 * ramp(-0.4, 0.7, lie)) * 0.55) }
+    mx(cut(d, r - 59.0 + 1.6 * fuzz(q, 0.35), 0.6), 0.0 - q.y) } }
 /// The top of a mountain, taken off like the top of an egg.
 pub fn snowcap(lod: u32) -> Model {
-    let m = Model { name: called("snowcap", lod) }; let rock = Peak { snow: false }; let snow = Peak { snow: true }; let s = sculpt(rock, v(-61.5, -1.5, -61.5), v(61.5, 86.0, 61.5), 1.30, pick(lod, 10000, 3000, 800), lod); let s2 = sculpt(snow, v(-61.5, 1.0, -61.5), v(61.5, 88.0, 61.5), 1.30, 90000u64, lod); let (seen, hid) = split(s2, |c, n| rock.dist(c) > -0.45); let sn0 = if hid.indices.len() < 3 { move seen } else { seen.decimated(bloodshot.DecimateSpec { target_tris: pick(lod, 7500, 2200, 700).to_u32(), crease_deg: if lod == 0u32 { 70.0 } else { 180.0 } }) }; bloodshot.sdf_recompute_normals(mut sn0, snow, 0.55)
+    let m = Model { name: called("snowcap", lod) }; let rock = Peak { snow: false }; let s_ = sculpt(rock, v(-61.5, -1.5, -61.5), v(61.5, 86.0, 61.5), 1.25, pick(lod, 13500, 4000, 1100), lod); let (sn0, s) = split(s_, |c, n| c.y > 8.0 && snowy(c) + 1.1 * (n.y - 0.52) > 0.0)
     m.dyed("body", "snow", move sn0, |q, n| { let k = 0.55 * n.z - 0.45 * n.x + 0.35 * (n.y - 0.6); if k < 0.0 { ink(0x8FA9D6, 0.55 * ramp(0.05, -0.6, k)) } else { ink(0xFFF0D6, 0.55 * ramp(0.0, 0.6, k)) } }); m.dyed("body", "rock", move s, |q, n| if q.y < 1.0 { ink(0x4A3A30, 0.4) } else if n.y > 0.72 && q.y < 22.0 { ink(0x6E7A40, 0.55) } else if q.y > 26.0 { let k = fuzz(q, 0.16); if n.y < 0.0 { ink(0x3A3A42, 0.5) } else if k > 0.1 { ink(0x9A7C64, 0.40 * k + 0.1) } else { ink(0x565E6C, 0.35 - 0.3 * k) } } else { stone(q, n, 0.14) })
     // pines at the tree line, to say how big it is
     let w = Wood {}; for i in 0..46 { let a = i.to_f32() * 2.39996; let r = 57.0 - 13.0 * rnd(i + 3); let x = sn(a) * r; let z = cs(a) * r; let y = drop(rock, x, z, 40.0); if y < 3.0 || y > 25.0 { continue }; if lod == 2u32 && i % 2 == 0 { continue }; w.fir(v(x, y - 0.5, z), 6.5 + 4.0 * rnd(i + 9), v(0.0, 0.0, 0.0), if lod == 0u32 { 1u32 } else { 2u32 }, i) }; m.wood(w); m
@@ -125,7 +126,7 @@ pub fn snowcap(lod: u32) -> Model {
 
 // ------------------------------------------------------------------ the moon in the lake
 priv fn moon_edge(z: f32) -> (f32, f32) { let t = mx(0.0, 1.0 - z * z); let w = std.f32.sqrt(t); let k = 0.30 + 0.85 * mx(ab(z) * 0.8, ramp(-0.2, 0.9, z)); (19.2 * w * (1.0 + 0.055 * k * sn(z * 21.0)), 1.5 * k * sn(z * 14.0 + 0.6) + 0.7 * k * sn(z * 33.0)) }
-priv fn wave(x: f32, z: f32) -> f32 { 0.75 + 0.42 * sn(z * 1.05 + 0.5 * sn(x * 0.16)) + 0.16 * sn(x * 0.42 + z * 0.3) }
+priv fn wave(x: f32, z: f32) -> f32 { 0.75 + 0.36 * sn(z * 0.62 + 0.6 * sn(x * 0.16)) + 0.12 * sn(x * 0.42 + z * 0.3) - 0.35 * crater(v(x, 0.0, z)) }
 priv fn piece(x0: f32, z0: f32, w: f32, l: f32, seed: f32, nu: u64, nv: u64, big: bool) -> bloodshot.Mesh3D { let o = mesh(); for side in [1.0f32, -1.0] { put(mut o, sheet(nu, nv, false, 80.0, |a, b| { let u = (if side > 0.0 { a } else { 1.0 - a }) * 2.0 - 1.0; let t = b * 2.0 - 1.0; let (hw, off) = if big { moon_edge(t) } else { (w * std.f32.pow(mx(0.0, 1.0 - t * t), 0.7), 0.5 * sn(t * 3.0 + seed)) }; let x = x0 + off + u * hw; let z = z0 + t * l; let e = mx(ab(u), ab(t)); let th = 0.34 * std.f32.sqrt(mx(0.0, 1.0 - e * e * e * e)); v(x, wave(x, z) + side * th, z) }), at(0.0, 0.0, 0.0)) }; o }
 priv fn crater(q: bloodshot.V3) -> f32 { let k = 0.0f32; for (x, z, r) in [(-6.0f32, -8.0f32, 5.2f32), (3.5, -10.5, 3.4), (7.5, -2.0, 4.6), (-3.0, 0.5, 3.0), (-9.5, 3.5, 2.8), (3.0, 6.5, 3.8), (-3.5, 10.0, 2.2)] { let e = v(q.x - x + 0.9 * sn(q.z * 2.1), 0.0, (q.z - z) * 1.15).length() / r; k = mx(k, ramp(1.0, 0.84, e)) }; k }
 /// The moon's reflection, lifted off the lake by one edge. It has not stopped wobbling.
@@ -133,7 +134,7 @@ pub fn lakemoon() -> Model {
     let m = Model { name: "lakemoon" }
     let body = mesh();
     put(mut body, piece(0.0, -1.8, 0.0, 19.0, 0.0, 22u64, 64u64, true), at(0.0, 0.0, 0.0)); for (x, z, w, l, s) in [(-1.0f32, 18.4f32, 7.4f32, 0.55f32, 1.0f32), (2.2, 20.0, 4.6, 0.42, 2.0), (-2.6, 21.2, 2.6, 0.30, 3.0), (16.5, 9.5, 2.6, 0.36, 4.0), (-17.4, 7.0, 2.3, 0.34, 5.0), (-15.0, 11.5, 2.0, 0.30, 7.0), (18.6, -9.0, 1.5, 0.28, 6.0)] { put(mut body, piece(x, z, w, l, s, 8u64, 4u64, false), at(0.0, 0.0, 0.0)) }
-    m.dyed("body", "glow", move body, |q, n| { let c = crater(q); let w = sn(q.z * 1.05 + 0.5 * sn(q.x * 0.16)); let e = ramp(0.45, -0.55, w); ink(mixc(mixc(0xF8F8F4, 0xC6D3EA, e), mixc(0x9CA9BE, 0x7E8DAC, e), c), 0.96) })
+    m.dyed("body", "glow", move body, |q, n| { let c = crater(q); let w = sn(q.z * 0.62 + 0.6 * sn(q.x * 0.16)); let e = ramp(0.45, -0.55, w); let rim = crater(v(q.x * 0.93, q.y, q.z * 0.93)) * (1.0 - c); ink(mixc(mixc(mixc(0xFBF6E4, 0xC3D0EA, e * 0.75), 0xFFFFFF, rim * 0.7), mixc(0x9AA6C0, 0x7C8AAE, e), c), 0.96) })
     let dr = mesh(); for i in 0..9 { let a = i.to_f32() * 0.70 + 0.3; let k = 0.22 + 0.25 * rnd(i + 4); put(mut dr, bloodshot.Mesh3D.icosphere(k, 1u32), at(sn(a) * (20.4 + 0.9 * rnd(i)), 0.45 + 0.5 * rnd(i + 9), cs(a) * (19.6 + 0.9 * rnd(i + 2)) - 1.0)) }; m.dyed("body", "silver", move dr, |q, n| ink(0xC8DAF2, 0.4)); m
 }
 
