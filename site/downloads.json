@@ -7,7 +7,7 @@
       "file": "bigger-than-the-barn-1.0.0-windows.zip",
       "note": "64-bit, Windows 10 or later",
       "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-windows.zip",
-      "bytes": 0
+      "bytes": 108321445
     },
     {
       "id": "mac",
@@ -15,7 +15,7 @@
       "file": "bigger-than-the-barn-1.0.0-mac.zip",
       "note": "Apple silicon, macOS 12 or later",
       "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-mac.zip",
-      "bytes": 0
+      "bytes": 100682891
     },
     {
       "id": "linux",
@@ -23,7 +23,7 @@
       "file": "bigger-than-the-barn-1.0.0-linux.zip",
       "note": "64-bit, Vulkan or OpenGL",
       "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-linux.zip",
-      "bytes": 0
+      "bytes": 111255379
     },
     {
       "id": "android",
@@ -31,7 +31,7 @@
       "file": "bigger-than-the-barn-1.0.0-android.apk",
       "note": "64-bit, Android 8 or later",
       "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-android.apk",
-      "bytes": 0
+      "bytes": 98540523
     }
   ]
 }

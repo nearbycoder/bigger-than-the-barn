@@ -10,6 +10,7 @@
 // Network  --mbps 20 --latency 40 --cpu 4 (slow the processor)   --sub my-game/play (serve below a folder, as Pages does)
 // Page     --test "<autopilot script>"   --query "a=1&b=2"   --free (no frame cap)   --hush (sound waits for a touch)   --mask s3tc,bptc   --nogl
 //          --hide 10:3 (tab hidden for 3 s)   --lose 12 (WebGL context lost and given back)
+//          --early file.js (run in the page before anything else)
 // Saves    --reload (visit again, same storage; must keep what was stored)   --then "<script for the second visit>"   --saved (list the storage)
 // Limits   --timeout 180   --warm 2 (seconds ignored before frame times count)   --allow "text,text" (console errors that are fine)   --ready "<js that is true once the game runs>" (the kit's games tell it themselves)
 //          --after   all the times above count from the moment the game runs, not from opening the page: use it on a busy machine or a slow line
@@ -44,6 +45,7 @@ await C.early(TEXTURES);
 // One long-lived reference to the game's context, for --lose, and frame times: gap between frames and how long the page's own code ran in each.
 await C.early(`(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){const c=g.call(this,t,...a);if(c&&/webgl/.test(t)&&this.isConnected)window.__gl=c;return c};
 const F=window.__f={gap:[],run:[],at:[]},real=window.requestAnimationFrame.bind(window);let last=0,cur=0;window.requestAnimationFrame=cb=>real(t=>{const a=performance.now();cb(t);const b=performance.now();if(!window.__gl)return;if(t!==cur){if(last){F.gap.push(t-last);F.run.push(0);F.at.push(t)}last=cur=t}if(F.run.length)F.run[F.run.length-1]+=b-a})})()`);
+if (opt('early')) await C.early(fs.readFileSync(opt('early'), 'utf8'));
 if (opt('pad')) await C.early(`(()=>{const plan=${JSON.stringify(list('pad'))},t0=performance.now(),first=Math.min(...plan.map(p=>+p[0]));let told=false;const look=()=>{const t=(performance.now()-t0)/1000,b=Array.from({length:17},()=>({pressed:false,touched:false,value:0})),a=[0,0,0,0];for(const[s,k,d]of plan)if(t>=+s&&t<+s+ +(d??.15)){if(k[0]==='a'){const[i,v]=k.slice(1).split('=');a[+i]=+v}else b[+k]={pressed:true,touched:true,value:1}}return{id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',timestamp:performance.now(),axes:a,buttons:b,vibrationActuator:null}};
 navigator.getGamepads=()=>told?[look(),null,null,null]:[null,null,null,null];setInterval(()=>{if(!told&&(performance.now()-t0)/1000>first-1){told=true;const e=new Event('gamepadconnected');Object.defineProperty(e,'gamepad',{value:look()});window.dispatchEvent(e)}},100)})()`);
 const mouse = (type, x, y, buttons = 0) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 }), finger = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
