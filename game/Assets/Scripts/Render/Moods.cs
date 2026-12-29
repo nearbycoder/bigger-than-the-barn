@@ -34,7 +34,7 @@ namespace Bttb
         static Vector4 V(float a, float b, float c, float d) => new(a, b, c, d);
         static Pal P(Vector4 sun, Vector4 zen, Vector4 hor, Vector4 glow, Vector4 ground, Vector4 cloud, Vector4 dark, Vector4 twi, Vector4 air, Vector4 sky, Vector4 grade) => new() { Sun = sun, Zen = zen, Hor = hor, Glow = glow, Ground = ground, Cloud = cloud, Dark = dark, Twi = twi, Air = air, Sky = sky, Grade = grade };
 
-        static readonly Pal night = P(C(0x9FB6F2, .85f), C(0x121E4C, .80f), C(0x38487E, .72f), C(0x7284C8, .20f), C(0x1C2448, .60f), C(0x7886BE, .55f), C(0x222B58, .60f), C(0x5A70B8, .10f), V(.9f, .8f, .55f, .34f), V(1, .25f, 0, .5f), V(.35f, 6, 4, -8));
+        static readonly Pal night = P(C(0x9FB6F2, 1.45f), C(0x121E4C, .86f), C(0x38487E, .84f), C(0x7284C8, .22f), C(0x263058, .78f), C(0x7886BE, .55f), C(0x222B58, .60f), C(0x5A70B8, .10f), V(.9f, .8f, .55f, .34f), V(1, .25f, 0, .5f), V(.35f, 6, 4, -8));
         static readonly Pal blue = P(C(0x8FA6E8, .55f), C(0x24408E, .80f), C(0x7A86C4, .72f), C(0x8890D0, .16f), C(0x2C345E, .62f), C(0xA894BC, .62f), C(0x363F72, .62f), C(0xFF8C68, .70f), V(1.05f, 1.2f, .5f, .36f), V(.5f, .2f, 0, .45f), V(.30f, 6, 6, -6));
         static readonly Pal dawn = P(C(0xFF9E62, 2.9f), C(0x3F68B4, .76f), C(0xF2B49A, .80f), C(0xFF9852, .95f), C(0x5E4C50, .52f), C(0xFFBCA2, 1.02f), C(0x6E6E9E, .66f), C(0xFF9A6E, .50f), V(1.1f, 1.4f, .8f, .40f), V(.05f, .3f, 0, .5f), V(.18f, 7, 8, 4));
         static readonly Pal gold = P(C(0xFFCB8C, 3.8f), C(0x3F86CE, .88f), C(0xF8DEB4, .95f), C(0xFFC070, .80f), C(0x7A7048, .50f), C(0xFFF0D8, 1.16f), C(0x98A6C4, .80f), default, V(1.05f, 1.2f, .75f, .42f), V(0, .35f, 0, .6f), V(.10f, 8, 9, 5));
