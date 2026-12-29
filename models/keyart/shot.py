@@ -11,7 +11,21 @@ for l in open(R + '/docs/mats.txt'):
     q = l.split('#')[0].split()
     if len(q) >= 7: MATS[q[0]] = dict(layer=q[1], rgb=rgb(int(q[2], 16)), smooth=float(q[3]), metal=float(q[4]), glow=float(q[5]), trans=float(q[6]))
 THIN = {'membrane', 'leaves', 'leaves_gold', 'needles', 'blades', 'petal', 'cloth', 'linen'}
+def shipped(name):
+    """The same from the file the game carries, for when the workshop's own is not here."""
+    b = open(f'{R}/game/Assets/Resources/Models/{name}.bytes', 'rb').read(); o = 8; out = []; assert b[4:8] == b'BTM1'
+    def u():
+        nonlocal o; v = struct.unpack_from('<I', b, o)[0]; o += 4; return v
+    def t():
+        nonlocal o; n = u(); s = b[o:o + n].decode(); o += n; return s
+    for _ in range(u()):
+        node, mat = t(), t(); n, dyed = u(), u(); lo = np.frombuffer(b, '<f4', 3, o); size = np.frombuffer(b, '<f4', 3, o + 12); o += 24; p = np.frombuffer(b, '<u2', n * 3, o).reshape(n, 3) / 65535 * size + lo; o += 6 * n; nn = np.frombuffer(b, 'i1', n * 4, o).reshape(n, 4)[:, :3] / 127; o += 4 * n; M = MATS.get(mat, MATS['plain']); c = np.tile(np.asarray(M['rgb'], float), (n, 1))
+        if dyed: d = np.frombuffer(b, 'u1', n * 4, o).reshape(n, 4) / 255; o += 4 * n; c = c * (1 - d[:, 3:]) + lin(d[:, :3]) * d[:, 3:]
+        m = u(); wide = n > 65535; i = np.frombuffer(b, '<u4' if wide else '<u2', m, o).astype('u4'); o += m * (4 if wide else 2)
+        if m: out.append(dict(node=node, mat=mat, p=p.astype(float), n=nn.astype(float), c=c, i=i))
+    return out
 def load(name):
+    if not os.path.exists(f'{MODELS}/{name}.bsm'): return shipped(name)
     b = open(f'{MODELS}/{name}.bsm', 'rb').read(); o = 0
     def u():
         nonlocal o; v = struct.unpack_from('<I', b, o)[0]; o += 4; return v

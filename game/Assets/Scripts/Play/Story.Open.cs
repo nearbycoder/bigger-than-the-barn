@@ -23,13 +23,13 @@ namespace Bttb
             var p = Valley.At("den" + (G.Sim?.D.Den ?? 0)); way = Quaternion.Euler(0, p.Yaw, 0) * Vector3.forward; return Floor(p.Pos + way * Mathf.Max(far * G.S + p.Radius * .6f, 2));
         }
 
-        /// <summary>The live scene behind the title: the hatchling asleep on the sill, or you, as big as you are, asleep outside your den.</summary>
+        /// <summary>The live scene behind the title: the hatchling sitting on the sill, looking at you and then at the spoon, or you, as big as you are, outside your den.</summary>
         void ShowTitle()
         {
             G.Title = true; G.Playing = false; dolly = false; ready = pressed = false; titleT = 0; titleLeg = -1; lessonT = 0; G.S = Mathf.Max(.4f, (float)G.Sim.Size); titleSill = !Store.HasSave || G.S < .75f && G.Sim.D.Act is 1 or 7; var d = G.Dragon; if (d) { d.State = Dragon.Mode.Scene; d.DropAll(); }
             Mood(MoodOf(G.Sim.D.Act), 0); if (G.Sim.D.Act == 6) { Look.Hour = HourAt(G.Sim.D.GiveStage); } Song("title");
-            if (titleSill) { titleP = Nook; titleOut = SillOut; FirstSpoon(); ClearNook(false); Put(titleP + Vector3.up * Stand * G.S, Quaternion.Euler(0, 118, 0)); } else { titleP = Porch(out titleOut); Put(titleP + Vector3.up * Stand * G.S, Quaternion.LookRotation(Quaternion.Euler(0, 62, 0) * titleOut)); }
-            Pose("sleep"); if (d && d.Rig) d.Rig.Snap(); LookAway(); Veil.Bars(false); Veil.Cut(1); Veil.To(0, 1.6f); RestoreSigns();
+            if (titleSill) { titleP = Nook; titleOut = SillOut; FirstSpoon(); ClearNook(false); Put(titleP + Vector3.up * Stand * G.S, Quaternion.Euler(0, 148, 0)); } else { titleP = Porch(out titleOut); Put(titleP + Vector3.up * Stand * G.S, Quaternion.LookRotation(Quaternion.Euler(0, 26, 0) * titleOut)); }
+            Pose("sit"); if (d && d.Rig) d.Rig.Snap(); LookAway(); Veil.Bars(false); Veil.Cut(1); Veil.To(0, 1.6f); RestoreSigns();
         }
         static string MoodOf(int act) => act switch { 1 => "windowsills", 2 => "farmyard", 3 => "market", 4 => "castle", 5 => "mountain", 6 => "giving", _ => "summer" };
         /// <summary>There is always a spoon on the first sill at the start: the first and the last thing in the game.</summary>
@@ -40,10 +40,11 @@ namespace Bttb
         void TitleTick()
         {
             titleT += dt; const float leg = 14; int n = Mathf.FloorToInt(titleT / leg); if (n != (int)titleLeg && cur == null)
-            {   // back and forth past somebody asleep. The dragon sits right of the middle; the title has the left
+            {   // back and forth in front of him. The dragon sits right of the middle; the title has the left
                 bool cut = titleLeg < 0; titleLeg = n; float s = G.S; var side = Vector3.Cross(Vector3.up, titleOut); var look = titleP + Vector3.up * .13f * s + side * .30f * s; float k = titleSill ? 1 : 1.35f;
-                Vector3 a = titleP + titleOut * 1.55f * s * k + side * 1.0f * s + Vector3.up * .55f * s, b = titleP + titleOut * 1.85f * s * k - side * .25f * s + Vector3.up * .34f * s; if (!titleSill) { a = Over(a, .3f * s); b = Over(b, .22f * s); } if (cut) CamTo(a, look, 42, 0); CamTo(n % 2 == 0 ? b : a, look, 42, leg);
+                Vector3 a = titleP + titleOut * 1.36f * s * k + side * 1.0f * s + Vector3.up * .55f * s, b = titleP + titleOut * 1.56f * s * k - side * .25f * s + Vector3.up * .34f * s; if (!titleSill) { a = Over(a, .3f * s); b = Over(b, .22f * s); } if (cut) CamTo(a, look, 42, 0); CamTo(n % 2 == 0 ? b : a, look, 42, leg);
             }
+            if (cur == null) { float w = titleT % 9; if (w < 5.4f && G.Cam && G.Cam.C) LookTo(G.Cam.C.transform.position); else if (titleSill && firstSpoon >= 0 && G.Props && G.Props.Here(firstSpoon)) LookTo(G.Props.PosOf(firstSpoon) + Vector3.up * .04f); else LookAway(); }
             if (cur == null && titleT > .35f) { bool any = G.In.OkDown || G.In.SwoopDown || G.In.FlapDown || G.In.PointerDown; if (!any) ready = true; else if (ready && !OverButton()) Begin(); }
         }
         static IEnumerator NextFrame(Action a) { yield return null; a(); }

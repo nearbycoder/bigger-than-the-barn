@@ -9,7 +9,7 @@
 # The game is silent on the speakers unless --loud; films have their sound either way. Exit 0 good, 1 errors or a failed step, 124 hung.
 . "$(dirname "$0")/os.sh"
 set -uo pipefail; T="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$T/.." && pwd)"; [ $# -ge 1 ] || { sed -n '2,9p' "$0"; exit 2; }
-S="$1"; shift; SIZE=1920x1080; O="$R/build/shots"; if [[ "${1:-}" =~ ^[0-9]+x[0-9]+$ ]]; then SIZE="$1"; shift; elif [ $# -gt 0 ] && [ "${1:0:1}" != - ]; then O="$(realpath -m "$1")"; shift; fi; G=""; L=1800; FRESH=0; LOUD=0; X=()
+S="$1"; shift; SIZE=1920x1080; O="$R/build/shots"; if [[ "${1:-}" =~ ^[0-9]+x[0-9]+$ ]]; then SIZE="$1"; shift; elif [ $# -gt 0 ] && [ "${1:0:1}" != - ]; then O="$(realpath -m "$1")"; shift; fi; G=""; L=1800; FRESH=0; LOUD=0; X=(); G="${GAME:-}"
 while [ $# -gt 0 ]; do case "$1" in --size) SIZE="$2"; shift 2;; --game) G="$2"; shift 2;; --limit) L="$2"; shift 2;; --fresh) FRESH=1; shift;; --loud) LOUD=1; shift;; --) shift; X=("$@"); break;; *) echo "unknown option $1"; exit 2;; esac; done
 [ -n "$G" ] || { [ -n "$MAC" ] && G="$(ls -td "$R"/build/out/{mac,dev}/*.app 2>/dev/null | head -1)" || G="$(ls -t "$R"/build/out/{linux,dev}/*.x86_64 2>/dev/null | head -1)"; }; case "$G" in *.app) G="$(find "$G/Contents/MacOS" -type f | head -1)";; esac
 [ -x "$G" ] || { echo "no build for this computer: tools/build.sh dev (or linux, mac), or --game <file>"; exit 2; }; G="$(realpath "$G")"
