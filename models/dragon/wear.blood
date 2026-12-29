@@ -24,7 +24,7 @@ priv fn frame(p: bloodshot.V3, up: bloodshot.V3) -> bloodshot.Transform3D { let 
 
 /// Bone: head.
 pub fn colander() -> Model {
-    let m = Model { name: "colander" }; let s = skin(); let fr = frame(v(0.0, 0.1900, 0.2720), v(0.0, 1.0, -0.13)); let R = 0.0740f32; let H = 0.0560f32
+    let m = Model { name: "colander" }; let s = skin(); let fr = frame(v(0.0, 0.1985, 0.2700), v(0.0, 1.0, -0.20)); let R = 0.0740f32; let H = 0.0560f32
     // the bowl: rows of cells, each with a hole punched in it
     let rows = [0.12f32, 0.28, 0.45, 0.62, 0.79, 0.93]; let cols = [28u64, 24, 20, 14, 8]
     for sd in [1.0f32, -1.0] {
@@ -54,14 +54,14 @@ pub fn goggles() -> Model {
     for x in [-1.0f32, 1.0] {
         let c = v(x * 0.0315, 0.1505, 0.3745); let n = v(x * 0.20, 0.22, 1.0).unit(); let a = v(0.0, 1.0, 0.0).cross(n).unit(); let b = n.cross(a); let R = 0.0245f32
         let ring: Vec<bloodshot.V3> = []; let rs: Vec<f32> = []; for i in 0..29 { let t = PI2 * i.to_f32() / 28.0; ring.push(c.add(a.mul(cs(t) * R)).add(b.mul(sn(t) * R))); rs.push(0.0021) }; hose(mut w, ring.view_of(), rs.view_of(), 8, 1)
-        for k in [false, true] { g.grid(24, 3, k, 0.0004, |t: f32, r: f32| c.add(a.mul(cs(t * PI2) * R * r)).add(b.mul(sn(t * PI2) * R * r)).add(n.mul(0.0030 * (1.0 - r * r))), |t: f32, r: f32| ink(0xFFFFFF, 0.25 * r)) }
+        for k in [false, true] { g.grid(24, 3, k, 0.0004, |t: f32, r0: f32| { let r = 0.02 + 0.98 * r0; c.add(a.mul(cs(t * PI2) * R * r)).add(b.mul(sn(t * PI2) * R * r)).add(n.mul(0.0030 * (1.0 - r * r))) }, |t: f32, r: f32| ink(0xFFFFFF, 0.25 * r)) }
         // the arms, one of them mended
-        let e = c.add(a.mul(x * R)); hose(mut w, [e, v(x * 0.0660, 0.1540, 0.3560), v(x * 0.0765, 0.1580, 0.3180), v(x * 0.0720, 0.1620, 0.2750), v(x * 0.0650, 0.1560, 0.2480), v(x * 0.0610, 0.1420, 0.2400)], [0.0019, 0.0019, 0.0018, 0.0017, 0.0020, 0.0026], 7, 3); bolt(mut w, e, v(x, 0.0, 0.3), 0.0032)
+        let e = c.add(a.mul(x * R)); hose(mut w, [e, v(x * 0.0745, 0.1500, 0.3490), v(x * 0.0868, 0.1480, 0.3180), v(x * 0.0850, 0.1500, 0.2840), v(x * 0.0745, 0.1540, 0.2550), v(x * 0.0660, 0.1460, 0.2430)], [0.0019, 0.0019, 0.0018, 0.0017, 0.0020, 0.0026], 7, 3); bolt(mut w, e, v(x, 0.0, 0.3), 0.0032)
         // little pads on the nose
         put(mut w, bloodshot.Mesh3D.icosphere(1.0, 1u32), bloodshot.Transform3D { x: v(0.0018, 0.0, 0.0), y: v(0.0, 0.0048, 0.0), z: v(0.0, 0.0, 0.0030), origin: v(x * 0.0125, 0.1420, 0.3710) })
     }
     hose(mut w, [v(-0.0090, 0.1550, 0.3790), v(-0.0050, 0.1605, 0.3790), v(0.0, 0.1622, 0.3785), v(0.0050, 0.1605, 0.3790), v(0.0090, 0.1550, 0.3790)], [0.0021, 0.0023, 0.0024, 0.0023, 0.0021], 7, 3)
-    let tape = mesh(); hose(mut tape, [v(0.0700, 0.1555, 0.3420), v(0.0735, 0.1568, 0.3320), v(0.0760, 0.1578, 0.3220)], [0.0032, 0.0038, 0.0031], 8, 2)
+    let tape = mesh(); hose(mut tape, [v(0.0782, 0.1494, 0.3420), v(0.0826, 0.1487, 0.3320), v(0.0856, 0.1482, 0.3230)], [0.0032, 0.0038, 0.0031], 8, 2)
     m.dyed("body", "brass", move w, |q, n| if n.y < 0.0 { ink(0x4A2E12, 0.42) } else { ink(0xFFE9B0, 0.14 + 0.10 * fuzz(q, 200.0)) }); m.dyed("body", "linen", move tape, |q, n| ink(0x9A8A6A, 0.35 + 0.3 * sn(q.z * 1400.0))); m.skin("glass", "glass", move g); m
 }
 
@@ -95,7 +95,7 @@ impl bloodshot.SdfField for Shoe {
                 let sh = v(lean.x, 0.0, (lean.z + 0.004) * 0.88).length() - 0.0165 - 0.0030 * ramp(0.040, 0.084, q.y) + 0.0009 * sn(q.y * 330.0 + q.x * 90.0) * ramp(0.075, 0.03, q.y); sh = cut(sh, q.y - 0.084 - 0.10 * q.z, 0.002); sh = cut(sh, -(q.y - 0.006), 0.003)
                 let d = un(sh, cap(q, v(0.0, 0.0145, -0.006), v(0.0, 0.0135, 0.0360), 0.0150, 0.0145), 0.014); d = un(d, ell(q, v(0.0, 0.0150, 0.0400), v(0.0170, 0.0125, 0.0165)), 0.006); d = d + 0.0009 * sn(q.z * 420.0) * ramp(0.006, 0.02, q.z) * ramp(0.040, 0.028, q.z) * ramp(0.012, 0.02, q.y)
                 d = un(d, mx(sh - 0.0014, std.f32.abs(q.y - 0.080 - 0.10 * q.z) - 0.0042), 0.001); d = cut(d, 0.0045 - q.y, 0.001)
-                cut(d, -mx(v(lean.x, 0.0, (lean.z + 0.004) * 0.88).length() - 0.0158, 0.045 - q.y), 0.001)
+                cut(d, -mx(v(lean.x, 0.0, (lean.z + 0.004) * 0.88).length() - 0.0124, 0.052 - q.y), 0.001)
             },
             .Sole => { let o = un(v(q.x, 0.0, q.z + 0.006).length() - 0.0160, un(v(q.x, 0.0, q.z - 0.038).length() - 0.0185, cap(v(q.x, 0.0, q.z), v(0.0, 0.0, 0.0), v(0.0, 0.0, 0.034), 0.0125, 0.0160), 0.01), 0.01); let up = mx(o, std.f32.abs(q.y - 0.0025) - 0.0028); let heel = mx(mx(o, q.z - 0.006), std.f32.abs(q.y + 0.002) - 0.005); mn(up, heel) },
         }
@@ -138,7 +138,7 @@ priv fn cape_at(ys: [f32], nx: u64, nz: u64, u: f32, w: f32) -> bloodshot.V3 {
     let c = u * 2.0 - 1.0; let z = 0.158 - CAPE_LONG * w; let wd = 0.036 + 0.018 * ramp(0.0, 0.16, w) + 0.022 * ramp(0.12, 0.60, w) + 0.050 * ramp(0.58, 1.0, w); let x = c * wd; let fl = ramp(0.50, 1.0, w)
     let gx = mx(0.0, mn(0.9999, (x + 0.13) / 0.26)) * nx.to_f32(); let gz = mx(0.0, mn(0.9999, w)) * nz.to_f32(); let i = gx.to_u64(); let j = gz.to_u64(); let fx = gx - i.to_f32(); let fz = gz - j.to_f32(); let row = nx + 1
     let y = mix1(mix1(ys[j * row + i], ys[j * row + i + 1], fx), mix1(ys[(j + 1) * row + i], ys[(j + 1) * row + i + 1], fx), fz)
-    let ax_ = std.f32.abs(x); let ridge = plate_h(z) * 0.92 * mx(0.0, 1.0 - pw(ax_ / 0.032, 0.80)) * (0.88 + 0.12 * cs(z * 140.0)) * ramp(1.02, 0.80, w)
+    let ax_ = std.f32.abs(x); let tall = mx(plate_h(z), mx(plate_h(z + 0.014), plate_h(z + 0.028))); let ridge = tall * 1.06 * mx(0.0, 1.0 - pw(mx(0.0, ax_ - 0.004) / 0.034, 0.90)) * (0.88 + 0.12 * cs(z * 140.0)) * ramp(1.02, 0.80, w)
     let fold = 0.0060 * fl * sn(c * 9.5 + 1.0 + w * 2.0) + 0.0020 * sn(c * 7.0 + w * 9.0) * ramp(0.05, 0.3, w); v(x + 0.004 * fl * sn(w * 14.0), y + ridge + fold + 0.0060 + 0.012 * fl * fl, z)
 }
 /// Bone: chest. A tablecloth, still set for tea. The far end is free: let it flutter from z = -0.02 back. Node "cloth"; the knot is node "body".

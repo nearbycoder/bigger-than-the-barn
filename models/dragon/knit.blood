@@ -1,0 +1,32 @@
+/// Packing: corners that are the same in every way (place, direction, paint) are kept once. Nothing changes to look at, the file is half as big.
+namespace bloodshot.FAMILY
+
+priv fn tick(a: f32) -> u64 { mx(0.0, a + 0.5).to_u32().to_u64() }
+priv fn stir(h: u64, x: u64) -> u64 { let k = (h ^ x).wrapping_mul(0x9E3779B97F4A7C15u64); k ^ (k >> 29u64) }
+pub fn Model.knit(m: Model) -> Model {
+    let o = Model { name: m.name.clone() }
+    for q in m.parts {
+        let c = mesh(); let d: Vec<u32> = []; let n = q.mesh.positions.len(); if n == 0 || q.mesh.indices.len() == 0 { continue }; let dyed = q.dye.len() == n
+        let lo = q.mesh.positions[0]; let hi = lo; for p in q.mesh.positions { lo = v(mn(lo.x, p.x), mn(lo.y, p.y), mn(lo.z, p.z)); hi = v(mx(hi.x, p.x), mx(hi.y, p.y), mx(hi.z, p.z)) }
+        let e = 32000.0 / mx(0.0001, mx(hi.x - lo.x, mx(hi.y - lo.y, hi.z - lo.z))); let seen: Map<u64, u32> = Map.with_capacity(n); let to: Vec<u32> = []
+        for i in 0..n {
+            let p = q.mesh.positions[i].sub(lo).mul(e); let w = q.mesh.normals[i]; let h = stir(stir(stir(stir(stir(stir(stir(7u64, tick(p.x)), tick(p.y)), tick(p.z)), tick(w.x * 90.0 + 100.0)), tick(w.y * 90.0 + 100.0)), tick(w.z * 90.0 + 100.0)), if dyed { q.dye[i].to_u64() } else { 0u64 })
+            if seen.lookup(h) is .Some(id) { to.push(id) } else { let id = c.positions.len().to_u32(); seen.insert(h, id); to.push(id); c.positions.push(q.mesh.positions[i]); c.normals.push(w); c.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }); if dyed { d.push(q.dye[i]) } }
+        }
+        let i = 0u64
+        while i + 2 < q.mesh.indices.len() { let a = to[q.mesh.indices[i].to_u64()]; let b = to[q.mesh.indices[i + 1].to_u64()]; let g = to[q.mesh.indices[i + 2].to_u64()]; i += 3; if a != b && b != g && g != a { c.indices.push(a); c.indices.push(b); c.indices.push(g) } }
+        o.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move c, dye: move d })
+    }
+    o
+}
+/// Parts of the same node and material become one, so the game draws the model in fewer goes.
+pub fn Model.gather(m: Model) -> Model {
+    let o = Model { name: m.name.clone() }
+    for q in m.parts {
+        let k = o.parts.len(); for i in 0..o.parts.len() { if o.parts[i].node == q.node && o.parts[i].mat == q.mat { k = i } }
+        if k == o.parts.len() { o.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: mesh() }) }
+        let had = o.parts[k].mesh.positions.len(); put(mut o.parts[k].mesh, q.mesh, at(0.0, 0.0, 0.0)); let dyed = q.dye.len() == q.mesh.positions.len()
+        for i in 0..q.mesh.positions.len() { o.parts[k].dye.push(if dyed { q.dye[i] } else { 0u32 }) }
+    }
+    o
+}

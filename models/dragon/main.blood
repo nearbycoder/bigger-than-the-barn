@@ -14,5 +14,8 @@ priv fn make(name: str) -> Option<Model> {
     if name.starts_with("fit_") { return .Some(Model { name: name.clone() }) }
     wear(name)
 }
+/// Everything is packed on its way out: same corners once, same materials together.
+priv fn packed(name: str) -> Option<Model> { match make(name) { .Some { value } => .Some(value.gather().knit()), .None => if name.ends_with("_l1") { light(name, "_l1", 0.30) } else if name.ends_with("_l2") { light(name, "_l2", 0.08) } else { .None } } }
+priv fn light(name: str, tag: str, share: f32) -> Option<Model> { for n in WEAR { if name == "$n$tag" { match make(n) { .Some { value } => { return .Some(value.gather().lighter(share, tag).knit()) }, .None => {} } } }; .None }
 priv const ALL: [str; 11] = ["dragon", "colander", "goggles", "scarf", "bags", "collar", "cape", "tailvane", "crownhat", "taillamp", "plates"]
-pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, packed) } }
