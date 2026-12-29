@@ -49,6 +49,7 @@ namespace Bttb
             if (WorldMat && Sun) { Settle(); return; } Refs.Bind(); const string lit = "Universal Render Pipeline/Lit";
             WorldMat = Refs.Mat("Bttb/World", lit); PropMat = Refs.Mat("Bttb/Prop", lit); DragonMat = Refs.Mat("Bttb/Dragon", lit); WaterMat = Refs.Mat("Bttb/Water"); GroundMat = Refs.Mat("Bttb/Ground", lit); SkyMat = Refs.Mat("Bttb/Sky", "Skybox/Procedural");
             var g = new GameObject("Sun"); Sun = g.AddComponent<Light>(); Sun.type = LightType.Directional; Sun.color = Color.white; Sun.intensity = 1; Sun.shadows = LightShadows.Soft; Sun.shadowStrength = 1; if (Application.isPlaying) DontDestroyOnLoad(g);
+            global::Kit.Gfx.Set(global::Kit.Technique.Fog, false); // the kit starts by itself and would march an afternoon haze of its own through the picture, on top of Air
             Settle(); FirstTier(); MakeVolume(); Mood("windowsills", 0); Push(0);
         }
         /// <summary>What belongs to the scene and not to us: a scene that is loaded again comes with its own.</summary>

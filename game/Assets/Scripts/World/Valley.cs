@@ -71,7 +71,7 @@ namespace Bttb
 
         static void ReadHeights()
         {
-            var ta = Resources.Load<TextAsset>("World/heights"); if (!ta) return; var b = ta.bytes; int n = Side * Side; if (b.Length < n * 2) { Debug.LogError("Valley: heights are the wrong size"); return; }
+            var ta = Resources.Load<TextAsset>("World/heights"); if (!ta) return; var b = ta.GetData<byte>().AsReadOnlySpan(); int n = Side * Side; if (b.Length < n * 2) { Debug.LogError("Valley: heights are the wrong size"); return; }
             // each value is stored as the difference from what its left, lower and lower-left neighbours suggest; low bytes first, then high bytes (packs far better)
             var h = new float[n]; var row = new int[Side + 1]; int k = 0;
             for (int j = 0; j < Side; j++) { int left = 0, corner = 0; for (int i = 1; i <= Side; i++, k++) { int below = row[i], v = (left + below - corner + (b[k] | b[n + k] << 8)) & 0xFFFF; corner = below; left = v; row[i] = v; h[k] = v * .01f - 20; } }
@@ -81,7 +81,7 @@ namespace Bttb
         static Texture2D Tex(string path, string name, FilterMode f, bool mips)
         {
             var t = new Texture2D(Map, Map, TextureFormat.RGBA32, mips, true) { name = name, filterMode = f, wrapMode = TextureWrapMode.Clamp, anisoLevel = f == FilterMode.Point ? 0 : 4 }; var ta = Resources.Load<TextAsset>(path);
-            if (ta) { t.SetPixelData(ta.bytes, 0); t.Apply(mips, true); Resources.UnloadAsset(ta); } else { t.SetPixelData(new byte[Map * Map * 4], 0); t.Apply(mips, true); } return t;
+            if (ta) { t.SetPixelData(ta.GetData<byte>(), 0); t.Apply(mips, true); Resources.UnloadAsset(ta); } else { t.SetPixelData(new byte[Map * Map * 4], 0); t.Apply(mips, true); } return t;
         }
         static void ReadSpots()
         {
