@@ -59,6 +59,18 @@ namespace Bttb
             into.Clear(); int o = 0; string kind = b.Length < 12 ? "" : S(b, ref o); if (kind != "BTM1" && kind != "BTM2") { Debug.LogError("not a model: " + file); return; }
             int parts = U(b, ref o); for (int k = 0; k < parts; k++) { var p = new Part { Node = S(b, ref o), Mat = S(b, ref o), N = U(b, ref o), Dyed = U(b, ref o) != 0, Steps = kind == "BTM2" }; p.Lo = new Vector3(F(b, ref o), F(b, ref o), F(b, ref o)); p.Size = new Vector3(F(b, ref o), F(b, ref o), F(b, ref o)); p.At = o; o = p.Index - 4; p.Ni = U(b, ref o); o += p.Ni * p.Wide; if (p.Ni > 0) into.Add(p); }
         }
+        /// <summary>The bytes of a file as the workshop wrote them. A packed one (BTM2) is unpacked into a copy; for the readers that want all of it at once.</summary>
+        static ReadOnlySpan<byte> Plain(ReadOnlySpan<byte> b, List<Part> ps)
+        {
+            if (ps.Count == 0 || !ps[0].Steps) return b; var r = b.ToArray(); static int Un(int z) => (z & 1) == 0 ? z >> 1 : -(z >> 1) - 1; void Two(int at, int v) { r[at] = (byte)v; r[at + 1] = (byte)(v >> 8); }
+            foreach (var p in ps)
+            {
+                int n = p.N; for (int c = 0; c < 3; c++) { int v = 0, q = p.At + 2 * c * n; for (int k = 0; k < n; k++) { v += Un(b[q + k] | b[q + n + k] << 8); Two(p.At + k * 6 + c * 2, v * 4 + (v >> 12)); } }
+                for (int c = 0; c < 4; c++) { int v = 0; for (int k = 0; k < n; k++) { v = v + b[p.Normals + c * n + k] & 255; r[p.Normals + k * 4 + c] = (byte)(c < 3 ? v << 1 : v); } if (!p.Dyed) continue; v = 0; for (int k = 0; k < n; k++) { v = v + b[p.Dyes + c * n + k] & 255; r[p.Dyes + k * 4 + c] = (byte)v; } }
+                if (p.Wide == 2) { int top = -1; for (int k = 0; k < p.Ni; k++) { int v = top + 1 - Un(b[p.Index + k] | b[p.Index + p.Ni + k] << 8); if (v > top) top = v; Two(p.Index + k * 2, v); } }
+            }
+            return r;
+        }
         static Bounds Around(List<Part> l) { if (l.Count == 0) return default; Vector3 lo = l[0].Lo, hi = lo + l[0].Size; foreach (var p in l) { lo = Vector3.Min(lo, p.Lo); hi = Vector3.Max(hi, p.Lo + p.Size); } var b = new Bounds(); b.SetMinMax(lo, hi); return b; }
         static readonly List<Part> label = new();
         /// <summary>Triangles in a file, how big it is and which nodes it has. 0 = no such file.</summary>
@@ -165,7 +177,7 @@ namespace Bttb
         /// <summary>The parts as they came from the workshop, for code that bends or skins them.</summary>
         public static List<Raw> Load(string name, bool quiet = false)
         {
-            rawAt = Time.unscaledTime; if (raws.TryGetValue(name, out var l)) return l; l = new List<Raw>(); raws[name] = l; var ta = Open(name); there[name] = ta; if (!ta) { if (!quiet) Debug.LogWarning("no model " + name); return l; } var b = ta.GetData<byte>().AsReadOnlySpan(); var ps = new List<Part>(); Parts(name, b, ps);
+            rawAt = Time.unscaledTime; if (raws.TryGetValue(name, out var l)) return l; l = new List<Raw>(); raws[name] = l; var ta = Open(name); there[name] = ta; if (!ta) { if (!quiet) Debug.LogWarning("no model " + name); return l; } var b = ta.GetData<byte>().AsReadOnlySpan(); var ps = new List<Part>(); Parts(name, b, ps); b = Plain(b, ps);
             foreach (var h in ps)
             {
                 int n = h.N; var p = new Raw { Node = h.Node, Mat = h.Mat, P = new Vector3[n], N = new Vector3[n], Shut = new byte[n], I = new int[h.Ni] }; var sz = h.Size / 65535f; var lo = h.Lo; int o = h.At; for (int i = 0; i < n; i++, o += 6) p.P[i] = new Vector3(lo.x + (b[o] | b[o + 1] << 8) * sz.x, lo.y + (b[o + 2] | b[o + 3] << 8) * sz.y, lo.z + (b[o + 4] | b[o + 5] << 8) * sz.z);
@@ -177,7 +189,7 @@ namespace Bttb
         /// <summary>Only the places and triangles of the parts that are hard (leaves let you through), for collisions. False if there are none.</summary>
         public static bool Hard(string file, Func<string, bool> take, out Vector3[] v, out int[] ix)
         {
-            v = null; ix = null; var ta = Open(file); if (!ta) return false; var b = ta.GetData<byte>().AsReadOnlySpan(); var ps = new List<Part>(); Parts(file, b, ps); int nv = 0, ni = 0; for (int k = ps.Count - 1; k >= 0; k--) { var p = ps[k]; if (Mat.Get(p.Mat).T.g > 30 || take != null && !take(p.Node)) ps.RemoveAt(k); else { nv += p.N; ni += p.Ni / 3 * 3; } } if (ni == 0) { Shut(ta); return false; }
+            v = null; ix = null; var ta = Open(file); if (!ta) return false; var b = ta.GetData<byte>().AsReadOnlySpan(); var ps = new List<Part>(); Parts(file, b, ps); b = Plain(b, ps); int nv = 0, ni = 0; for (int k = ps.Count - 1; k >= 0; k--) { var p = ps[k]; if (Mat.Get(p.Mat).T.g > 30 || take != null && !take(p.Node)) ps.RemoveAt(k); else { nv += p.N; ni += p.Ni / 3 * 3; } } if (ni == 0) { Shut(ta); return false; }
             v = new Vector3[nv]; ix = new int[ni]; int a = 0, c = 0; foreach (var p in ps)
             {
                 float sx = p.Size.x / 65535f, sy = p.Size.y / 65535f, sz = p.Size.z / 65535f; var q = b.Slice(p.At, p.N * 6); for (int i = 0, o = 0; i < p.N; i++, o += 6) v[a + i] = new Vector3(p.Lo.x + (q[o] | q[o + 1] << 8) * sx, p.Lo.y + (q[o + 2] | q[o + 3] << 8) * sy, p.Lo.z + (q[o + 4] | q[o + 5] << 8) * sz);
