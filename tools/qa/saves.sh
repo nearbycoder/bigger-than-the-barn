@@ -19,7 +19,7 @@ else:
 open(p, 'wb').write(b)
 P
 }
-run write "until ready; new skip; size 3; own claw1; save; wait 1; expect saved; state; quit"
+run write "until ready; new skip; size 3; own claw1; wait 3; save; wait 1; expect saved; state; quit"
 F="$(find "$H" -name save.kit | head -1)"; [ -n "$F" ] || { echo "BAD   no save.kit was written under $H"; exit 1; }
 edit "$F" check || BAD=1; cp "$F" "$O/good.kit"
 only() { local d; d="$(dirname "$F")"; rm -f "$d"/save.kit*; cp "$O/good.kit" "$F"; }
@@ -27,9 +27,9 @@ only; run load      "until ready; expect saved; expect !recovered; continue; exp
 only; run export    "until ready; continue; export; expect size>=2.9; quit"
 only; cp "$F" "$F.bak"; edit "$F" cut;  run cut  "until ready; expect recovered; continue; expect size>=2.9; shot message; quit"
 only; cp "$F" "$F.bak"; edit "$F" flip; run flip "until ready; expect recovered; continue; expect size>=2.9; quit"
-only; cp "$F" "$F.bak"; edit "$F" cut; edit "$F.bak" cut; run both "until ready; expect recovered; expect size<1; new skip; wait 1; save; expect saved; quit"
+only; cp "$F" "$F.bak"; edit "$F" cut; edit "$F.bak" cut; run both "until ready; expect recovered; expect size<1; new skip; wait 3; save; expect saved; quit"
 need "both: the damaged file is kept as .bad" '[ -f "$F.bad" ]'
-only; edit "$F" 99; run newer "until ready; expect size<1; new skip; wait 1; save; quit"
+only; edit "$F" 99; run newer "until ready; expect size<1; new skip; wait 3; save; quit"
 need "newer: the newer save is kept as .newer" '[ -f "$F.newer" ]'
 only; edit "$F" 0;  run older "until ready; expect !recovered; continue; expect size>=2.9; quit"
 [ $BAD = 0 ] && echo "GOOD: saves" || echo "BAD: saves"; exit $BAD
