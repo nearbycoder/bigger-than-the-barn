@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bigger Than the Barn: a game about a small dragon and other people's spoons</title>
+<meta name="description" content="You are a dragon the size of a chicken, and everything you steal makes you bigger. A free open-world game for the browser, Windows, Mac, Linux and Android.">
+<link rel="canonical" href="https://nearbycoder.github.io/bigger-than-the-barn/">
+<meta name="theme-color" content="#f7cf6b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bigger Than the Barn">
+<meta property="og:title" content="Bigger Than the Barn">
+<meta property="og:description" content="You are a dragon the size of a chicken, and everything you steal makes you bigger. Free, in your browser.">
+<meta property="og:url" content="https://nearbycoder.github.io/bigger-than-the-barn/">
+<meta property="og:image" content="https://nearbycoder.github.io/bigger-than-the-barn/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A small green dragon with a silver spoon in its mouth, on a farmhouse windowsill at sunset. A cat is looking up at it.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="cut.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="hero" id="top">
+  <div class="hero-art" data-film="media/loop.mp4">
+    <picture>
+      <source media="(max-aspect-ratio: 4/5)" srcset="img/hero-tall-900.webp 900w, img/hero-tall-1440.webp 1440w" sizes="100vw" type="image/webp">
+      <source srcset="img/hero-1280.webp 1280w, img/hero-1920.webp 1920w, img/hero-2560.webp 2560w" sizes="100vw" type="image/webp">
+      <img src="img/hero-1280.jpg" width="1280" height="720" alt="A dragon the size of a chicken stands on a farmhouse windowsill with a stolen silver spoon in its mouth. The low sun shines through its wings. A ginger cat looks up at it, and a red barn stands behind." fetchpriority="high">
+    </picture>
+  </div>
+  <div class="hero-words">
+    <h1 id="title" aria-label="Bigger Than the Barn"><span aria-hidden="true"><span class="w w1">Bi<b data-steal="g" class="loot">g</b>ger</span> <span class="w w2">Than the</span> <span class="w w3">Barn</span></span></h1>
+    <p class="note hero-note" data-note="g"></p>
+    <p class="lead">You are a dragon the size of a chicken. Everything you steal makes you bigger.</p>
+    <p class="act-now">
+      <a class="play" href="play/"><span class="play-shadow loot" data-steal="shadow" aria-hidden="true"></span><span class="play-face">Play</span></a>
+      <span class="under">Free, in this window. No account.<br><a href="#download">Or take it home</a> on Windows, Mac, Linux or Android.</span>
+    </p>
+    <p class="note" data-note="shadow"></p>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<section class="sill" id="trailer" aria-labelledby="h-trailer">
+  <div class="col">
+    <h2 id="h-trailer" aria-label="Spoons first"><span aria-hidden="true">Sp<b class="loot" data-steal="o">o</b>ons first</span></h2>
+    <p class="note" data-note="o"></p>
+    <p class="big">You start on a windowsill, among cutlery taller than you are. Fly at something. If you can lift it, it is yours.</p>
+    <!-- trailer:start -->
+    <figure class="film"><video controls playsinline preload="none" poster="img/trailer.webp" width="1920" height="1080" aria-label="Trailer: a small dragon steals a spoon, then a hen, then larger things."><source src="media/trailer.mp4" type="video/mp4"></video><figcaption>All of it is the real game. No dragons were larger than shown.</figcaption></figure>
+    <!-- trailer:end -->
+  </div>
+  <img class="giant-spoon" src="img/cut/spoon.webp" width="835" height="1500" alt="" loading="lazy">
+  <p class="fromhere fh1"><img src="img/cut/barn.webp" width="1300" height="1102" alt="" loading="lazy"><span>The barn, from here.</span></p>
+</section>
+
+<section class="toy" id="swoop" aria-labelledby="h-swoop">
+  <div class="col">
+    <h2 id="h-swoop">Swoop, grab, go home<b class="loot stop" data-steal="stop" aria-hidden="true">.</b></h2>
+    <p class="note" data-note="stop"></p>
+    <p class="big">That is the whole game, for several hours, at increasing cost to everybody. Try it on this shelf.</p>
+    <div class="shelf">
+      <canvas id="toy" tabindex="0" role="application" aria-label="A small toy. The dragon follows the pointer, or the arrow keys. Touch things smaller than the dragon to pick them up, and carry them to the basket on the left." aria-describedby="toyhelp"></canvas>
+      <p id="toyhelp">Move the pointer, drag a finger, or use the arrow keys. Dive at the small things. Bring them to the basket.</p>
+      <p id="toysay" role="status">Nothing stolen yet.</p>
+    </div>
+  </div>
+  <p class="fromhere fh2"><img src="img/cut/barn.webp" width="1300" height="1102" alt="" loading="lazy"><span>The barn, from here.</span></p>
+</section>
+
+<section class="acts" id="valley" aria-labelledby="h-valley">
+  <div class="stage" aria-hidden="true"><canvas id="valley-view"></canvas><p class="stage-size"><b id="stage-m">0.4 m</b> <span id="stage-like">a chicken</span></p></div>
+  <div class="acts-words">
+    <div class="act-head"><h2 id="h-valley">One valley. You are what changes size.</h2><p>Nothing here gets smaller as you scroll. That is you, growing.</p></div>
+    <article data-size="0.5"><h3>Windowsills</h3><p>You are the size of a chicken. The spoons are silver, the pies are cooling, and the cat has noticed.</p></article>
+    <article data-size="3.2"><h3>The farmyard</h3><p>The cat has stopped laughing. Hens can be lifted now. So can a wheelbarrow, if nobody is in it.</p></article>
+    <article data-size="14"><h3>The market town</h3><p>They have started locking up the bells. You skim the river on your stomach and take a rowing boat with you.</p></article>
+    <article data-size="52"><h3>The castle</h3><p>Bigger than the barn. You can check: it fits under one arm. The knights are being very polite about it.</p></article>
+    <article data-size="300"><h3>The mountain</h3><p>It is breathing.</p><p>We would rather not say any more about that.</p></article>
+  </div>
+</section>
+
+<section class="hoard" id="hoard" aria-labelledby="h-hoard">
+  <div class="col">
+    <h2 id="h-hoard">All of it goes on the pile</h2>
+    <div class="two">
+      <div>
+        <p class="big">The hoard in your cave is made of the actual things you took. It starts as a handful. Later you sleep on it, and it earns while you do. Things you forgot can be dug out again.</p>
+        <p>Pick what sort of dragon you are. A gleaming hoard likes silver. A cosy one likes cushions and, eventually, cottages. A delicious one should be kept away from the bakery.</p>
+      </div>
+      <div class="pile-box">
+        <h3>Taken from this page so far</h3>
+        <ul class="pile" id="pile"></ul>
+        <p id="pilesay" role="status">Nothing yet. Keep an eye on the headings.</p>
+      </div>
+    </div>
+    <h3 class="wear-title">And then you wear it</h3>
+    <ul class="wear">
+      <li class="w-colander"><img src="img/cut/colander.webp" width="720" height="332" alt="" loading="lazy"><p><b>Colander helmet.</b> Brooms, cats and doors bounce off.</p></li>
+      <li class="w-goggles"><img src="img/cut/goggles.webp" width="720" height="256" alt="" loading="lazy"><p><b>Farmer's spectacles.</b> The best thing near you glints.</p></li>
+      <li class="w-collar"><img src="img/cut/collar.webp" width="485" height="720" alt="" loading="lazy"><p><b>Church bell collar.</b> Every swoop rings. People look up, and things jump.</p></li>
+      <li class="w-crown"><img src="img/cut/crownhat.webp" width="608" height="584" alt="" loading="lazy"><p><b>Somebody's crown.</b> Fly low and people bow, and leave things out for you.</p></li>
+    </ul>
+    <p class="wear-more">There are fifty of these, more or less: fire, a roar, a flock of jackdaws, a retired knight with bad knees. Change your mind and you get every penny back. When your skin gets tight you shed it, keep it on the wall, and choose the next one.</p>
+  </div>
+  <p class="fromhere fh3"><img src="img/cut/barn.webp" width="1300" height="1102" alt="" loading="lazy"><span>The barn, from here.</span></p>
+</section>
+
+<!-- graphics:start -->
+<section class="light" id="light" aria-labelledby="h-light">
+  <div class="col">
+    <h2 id="h-light">Take the light away and see what it was doing</h2>
+    <p class="big">Both sides are the real game, from the same spot, a moment apart. Drag the line. You can do the same in the game, under Graphics lab.</p>
+    <div class="ba">
+      <img class="on-img" src="img/graphics/06-on.webp" width="1600" height="900" alt="The valley in the game, with every effect on." loading="lazy">
+      <img class="off" src="img/graphics/06-off.webp" width="1600" height="900" alt="" loading="lazy">
+      <span class="tag on" aria-hidden="true">With</span><span class="tag no" aria-hidden="true">Without</span>
+      <span class="knob" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1a10" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span>
+      <input type="range" min="0" max="100" value="50" step="1" aria-label="How much of the picture keeps Light through wings">
+    </div>
+    <fieldset class="tricks"><legend>Which effect to take away</legend>
+      <label><input type="radio" name="trick" value="01" data-name="Procedural noise" data-say="Nothing in the valley is one flat colour. Paint fades, stone blotches, no two boards agree.">Procedural noise</label>
+      <label><input type="radio" name="trick" value="02" data-name="Normal mapping" data-say="Grain, scales and stitches catch the light without being there.">Normal mapping</label>
+      <label><input type="radio" name="trick" value="03" data-name="Roughness map" data-say="Handled places shine and forgotten places do not.">Roughness map</label>
+      <label><input type="radio" name="trick" value="04" data-name="Ambient occlusion" data-say="It gets darker where a duster would not reach.">Ambient occlusion</label>
+      <label><input type="radio" name="trick" value="05" data-name="Soft shadows" data-say="The further a shadow falls, the softer its edge. Yours gets very large.">Soft shadows</label>
+      <label><input type="radio" name="trick" value="06" data-name="Light through wings" data-say="Fly between somebody and the sun and they can count your bones." checked>Light through wings</label>
+      <label><input type="radio" name="trick" value="07" data-name="Planar reflection" data-say="The lake shows the whole valley the right way up, wrong way up.">Planar reflection</label>
+      <label><input type="radio" name="trick" value="08" data-name="Water caustics" data-say="Bright nets of light on the bed of the shallows.">Water caustics</label>
+      <label><input type="radio" name="trick" value="09" data-name="Fresnel rim light" data-say="A thin bright edge, so you can always find yourself.">Fresnel rim light</label>
+      <label><input type="radio" name="trick" value="10" data-name="Volumetric fog" data-say="Mornings arrive in layers. Church first, then houses.">Volumetric fog</label>
+      <label><input type="radio" name="trick" value="11" data-name="Emissive bloom" data-say="Windows, embers and lanterns glow. Nothing else does.">Emissive bloom</label>
+      <label><input type="radio" name="trick" value="12" data-name="Filmic tone mapping" data-say="The sun can be in the picture without burning a hole in it.">Filmic tone mapping</label>
+    </fieldset>
+    <p class="tricksay" role="status">Fly between somebody and the sun and they can count your bones.</p>
+  </div>
+  <p class="fromhere fh4"><img src="img/cut/barn.webp" width="1300" height="1102" alt="" loading="lazy"><span>The barn, from here.</span></p>
+</section>
+<!-- graphics:end -->
+
+<section class="home" id="download" aria-labelledby="h-download">
+  <div class="col">
+    <h2 id="h-download">Take it home</h2>
+    <p class="big">Everybody else in this game does. It is free, it works without the internet, and it has no adverts and nothing to buy.</p>
+    <!-- downloads:start -->
+    <ul class="gets">
+      <li data-os="windows"><a href="https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-windows.zip"><b>Windows</b><i>64-bit, Windows 10 or later</i><span class="kb">110 MB</span></a></li>
+      <li data-os="mac"><a href="https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-mac.zip"><b>Mac</b><i>Apple silicon, macOS 12 or later</i><span class="kb">103 MB</span></a></li>
+      <li data-os="linux"><a href="https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-linux.zip"><b>Linux</b><i>64-bit, Vulkan or OpenGL</i><span class="kb">113 MB</span></a></li>
+      <li data-os="android"><a href="https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-android.apk"><b>Android</b><i>64-bit, Android 8 or later</i><span class="kb">101 MB</span></a></li>
+    </ul>
+    <p class="gets-ios" hidden>There is no iPhone or iPad version to download, but <a href="play/">the one in the browser</a> works there.</p>
+    <!-- downloads:end -->
+    <div class="notes">
+      <h3>Your computer may object</h3>
+      <p>The builds are not signed with a paid certificate, so the first time you open one you will be warned about it. The files are exactly the ones made from <a href="https://github.com/nearbycoder/bigger-than-the-barn">the public source</a>, and you can compare them with <a href="https://github.com/nearbycoder/bigger-than-the-barn/releases/latest/download/SHA256SUMS.txt">the checksums</a>.</p>
+      <details id="note-windows"><summary>Windows says it protected your PC</summary><p>Unzip the whole folder first. When the blue window appears, choose <b>More info</b>, then <b>Run anyway</b>.</p></details>
+      <details id="note-mac"><summary>macOS says it cannot check the app</summary><p>Try to open it once and close the message. Then go to <b>System Settings</b>, <b>Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. This build is for Apple silicon (M1 and later).</p></details>
+      <details id="note-linux"><summary>Linux does nothing when you click it</summary><p>Unzip it, then allow it to run: <code>chmod +x bigger-than-the-barn.x86_64</code>. It is a 64-bit build and wants Vulkan or OpenGL.</p></details>
+      <details id="note-android"><summary>Android asks about unknown apps</summary><p>Your browser needs permission to install an app from outside the shop. Allow it, install the game, and take the permission away again if you like. It needs a 64-bit phone.</p></details>
+    </div>
+    <h3>What your hands do</h3>
+    <table class="keys">
+      <thead><tr><th scope="col">With</th><th scope="col">Fly</th><th scope="col">Dive and grab</th><th scope="col">Big flap</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mouse</th><td>Point where you want to go</td><td>Left button</td><td>Space</td></tr>
+        <tr><th scope="row">Keyboard</th><td>WASD or arrows</td><td>Space</td><td>Shift</td></tr>
+        <tr><th scope="row">Gamepad</th><td>Left stick</td><td>A or right trigger</td><td>B or right shoulder</td></tr>
+        <tr><th scope="row">Touch</th><td>Drag anywhere</td><td>The claw button</td><td>The wing button</td></tr>
+      </tbody>
+    </table>
+    <p class="keys-more">Fire, a roar, throwing and hovering turn up later, with their own buttons. The game tells you when.</p>
+  </div>
+  <p class="fromhere fh5"><img src="img/cut/barn.webp" width="1300" height="1102" alt="" loading="lazy"><span>The barn, from here.</span></p>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="col">
+    <p class="last"><span class="spoon-seat"><img class="loot" data-steal="spoon" src="img/cut/spoon.webp" width="835" height="1500" alt="" loading="lazy"></span><span class="note" data-note="spoon"></span></p>
+    <h2>Who to blame</h2>
+    <p class="big">Made by <a href="https://github.com/nearbycoder">Josh Hamilton</a> with Claude, in Unity 7. Every spoon, house, hen and mountain was written as code and built with <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>.</p>
+    <p>Lettering: Caprasimo and Alegreya, both under the SIL Open Font License. The rest is listed in <a href="https://github.com/nearbycoder/bigger-than-the-barn/blob/main/CREDITS.md">the credits</a>, and the game is open source under the MIT licence.</p>
+    <p class="eight"><a href="https://nearbycoder.github.io/numbers-go-up/">Seven other games were made the same morning.</a> In one you plough snow. In another you empty the sea.</p>
+    <p class="again"><a class="again-play" href="play/">Play Bigger Than the Barn</a></p>
+    <p class="scale-note">None of the headings on this page changed size. You did. All right, some of the headings.</p>
+  </div>
+</footer>
+
+<div class="margin" aria-hidden="true"><img id="margin-dragon" src="img/cut/dragon-sit.webp" width="1000" height="890" alt=""><p><b id="you-m">0.4 m</b><span id="you-like">a chicken</span></p></div>
+<div id="thief" aria-hidden="true"></div>
+</body>
+</html>
