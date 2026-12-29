@@ -20,7 +20,7 @@ namespace Bttb
 
         void Awake()
         {
-            G.Cam = this; C = gameObject.AddComponent<Camera>(); gameObject.tag = "MainCamera"; gameObject.AddComponent<AudioListener>(); C.nearClipPlane = .06f; C.farClipPlane = 7000; C.fieldOfView = Fov; C.allowHDR = true; C.allowMSAA = true; C.clearFlags = CameraClearFlags.Skybox; data = C.GetUniversalAdditionalCameraData(); if (data) { data.renderPostProcessing = true; data.renderShadows = true; data.requiresDepthTexture = true; } Bus.Cue += OnCue;
+            G.Cam = this; C = gameObject.AddComponent<Camera>(); gameObject.tag = "MainCamera"; gameObject.AddComponent<AudioListener>(); C.nearClipPlane = .06f; C.farClipPlane = 7000; C.eventMask = 0; /* no OnMouse here, and its ray complains when the camera is a mountain wide */ C.fieldOfView = Fov; C.allowHDR = true; C.allowMSAA = true; C.clearFlags = CameraClearFlags.Skybox; data = C.GetUniversalAdditionalCameraData(); if (data) { data.renderPostProcessing = true; data.renderShadows = true; data.requiresDepthTexture = true; } Bus.Cue += OnCue;
         }
         void OnDestroy() => Bus.Cue -= OnCue;
 

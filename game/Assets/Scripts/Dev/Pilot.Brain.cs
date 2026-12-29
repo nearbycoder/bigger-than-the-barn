@@ -14,7 +14,7 @@ namespace Bttb
     public sealed partial class Pilot
     {
         bool brain; string doing = ""; float clumsy; Vector2? byHand; string pulse; float pulseT; bool wasSwoop, wasFlap; readonly List<int> seen = new(); readonly Dictionary<int, float> shun = new();
-        int prize = -1; float lookT, tryT, prizeT, denT, denStep, circle, awayT, lastHome, swoopT, okT, choiceT, roarT, best, bestT, noPrizeT, giveT, homeT; int denTry, homeTry, taps, untaken; string tapped; bool swooping, homing; Vector3 awayTo;
+        string only; int prize = -1; float lookT, tryT, prizeT, denT, denStep, circle, awayT, lastHome, swoopT, okT, choiceT, roarT, best, bestT, noPrizeT, giveT, homeT; int denTry, homeTry, taps, untaken; string tapped; bool swooping, homing; Vector3 awayTo;
         static float Dt => Time.deltaTime; static Dragon D => G.Dragon; static float S => Mathf.Max(.05f, G.S);
 
         // ---- steps: play, playto, soak, one button
@@ -69,11 +69,11 @@ namespace Bttb
             homing = false; if (D.State == Dragon.Mode.Swoop) { doing = "swooping"; i.Swoop = true; swooping = true; return; }
             if (swooping) { swooping = false; if (D.SinceGrab > 1 && prize >= 0) { if (++misses > 1) { Shun(prize, 45); misses = 0; } } else misses = 0; prize = -1; }
             if (D.SinceGrab < .5f * D.Slowness && D.SinceGrab >= 0) { doing = "climbing away"; Steer(ref i, D.Pos + Flat(D.Vel).normalized * S * 10 + Vector3.up * S * 5); return; }
-            if (prize < 0 || lookT <= 0 || !G.Props.Here(prize)) { lookT = .7f; int was = prize; prize = Best(); if (prize != was) prizeT = 0; }
+            if (prize < 0 || lookT <= 0 || !G.Props.Here(prize)) { lookT = .7f; int was = prize, one = only != null ? G.Props.Find(only, D.Pos) : -1; prize = one >= 0 ? one : Best(); if (prize != was) prizeT = 0; }
             if (prize < 0) { noPrizeT += Dt; doing = "nothing to lift near here"; Wander(ref i); return; } noPrizeT = 0; prizeT += Dt; if (prizeT > 40 * D.Slowness) { Shun(prize, 120); prize = -1; return; }
             var at = G.Props.MidOf(prize); float d = (at - D.Pos).magnitude, off = Mathf.Abs(Off(at)); doing = $"after {G.Props.ModelOf(prize)} {d / S:0} lengths away";
             // swoop at the mark: the thing we came for, or anything good that happens to be marked
-            if (D.Target >= 0 && D.TargetReach && tryT <= 0 && (D.Target == prize || Value(D.Target, false) > .45f * Value(prize, false) || prizeT > 12)) { if (clumsy > 0 && UnityEngine.Random.value > 1 - .75f * clumsy) { tryT = .4f; } else { prize = D.Target; i.Swoop = true; i.Steering = true; tryT = .5f; Bow(ref i, at); return; } }
+            if (D.Target >= 0 && D.TargetReach && tryT <= 0 && (D.Target == prize || only == null && Value(D.Target, false) > .45f * Value(prize, false) || prizeT > 12)) { if (clumsy > 0 && UnityEngine.Random.value > 1 - .75f * clumsy) { tryT = .4f; } else { prize = D.Target; i.Swoop = true; i.Steering = true; tryT = .5f; Bow(ref i, at); return; } }
             if (P.Fire > 0 && d < S * 7 && off < 25 && G.Props.KindOf(prize) is { Cooks: true } && !D.IsCooked(prize) && prizeT < 14) i.Fire = true;
             if (P.Boost && d > S * 40 && off < 20) i.Flap = Mathf.Repeat(Time.time, 2.2f) < .15f; if (P.Roar > 0 && roarT <= 0 && d < S * 9) { roarT = 25; i.RoarDown = true; }
             // too close to turn: open up some room first
