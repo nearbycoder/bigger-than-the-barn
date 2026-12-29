@@ -13,7 +13,7 @@ Q=(); HERE=0; SET=1; W=""; ARGS=("$@"); for a in "$@"; do case "$a" in --quick|-
 twin() {        # a copy of the project for one group of targets, brought up to date
   [ $HERE = 1 ] && { echo "$PROJ"; return; }; local d="$ROOT/build/twin/$1"
   if [ ! -d "$d/Library" ]; then mkdir -p "$d"; [ -d "$PROJ/Library" ] && { rm -rf "$d/Library.new"; { [ -z "$MAC" ] && [ "$(stat -c %i "$PROJ/Library")" = 256 ] && btrfs subvolume snapshot "$PROJ/Library" "$d/Library.new" >/dev/null 2>&1; } || clone "$PROJ/Library" "$d/Library.new" 2>/dev/null; rm -rf "$d"/Library.new/{MSBuild,Bee,ArtifactDB-lock,SourceAssetDB-lock}; mv "$d/Library.new" "$d/Library"; }; fi
-  rsync -a --delete --exclude /Library --exclude /Temp --exclude /Logs --exclude /UserSettings --exclude /obj --exclude /build --exclude /.git --exclude '*.csproj' --exclude '*.slnx' --exclude /NuGet.config --exclude /global.json "$PROJ/" "$d/" >&2; echo "$d"
+  rsync -a --delete --exclude /Library --exclude /Temp --exclude /Logs --exclude /UserSettings --exclude /obj --exclude /build --exclude /.git --exclude '*.csproj' --exclude '*.slnx' --exclude /NuGet.config --exclude /global.json --exclude '/Assets/Resources/Models/*.bytes' "$PROJ/" "$d/" >&2; "${PY3:-$ROOT/build/venv/bin/python}" "$ROOT/tools/pack.py" "$PROJ/Assets/Resources/Models" "$d/Assets/Resources/Models" >&2; echo "$d"
 }
 go() {          # group, method, build target, more arguments
   local p c; exec 8>"$ROOT/build/twin/.$1.lock"; flock 8; p="$(twin "$1")"

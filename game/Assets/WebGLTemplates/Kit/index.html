@@ -15,6 +15,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- YOURS TO CHANGE: put TemplateData/cover.webp (or .jpg, .png; a dark, calm picture, 1920x1080) and TemplateData/logo.svg or logo.png next to this file, and texts and colours in kit.json under "web". -->
 <style>
+@font-face { font-family: Caprasimo; src: url(TemplateData/caprasimo.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: Alegreya; src: url(TemplateData/alegreya.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
 :root { --accent: __KIT_ACCENT__; --back: __KIT_BACK__; --text: __KIT_TEXT__; }
 html, body { margin: 0; height: 100%; background: var(--back); color: var(--text); overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; width: 100%; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: var(--back); outline: none; touch-action: none; }
@@ -36,11 +38,17 @@ html, body { margin: 0; height: 100%; background: var(--back); color: var(--text
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) { body.up[data-orient=portrait] #turn { display: grid; --turn: -90deg; } }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { #cover::before, #turn svg { animation: none; } }
+/* the title in the letters of the game: each one bigger than the last, like the player */
+#cover { font-family: Alegreya, Georgia, serif; font-size: 19px; }
+#cover::after { background: linear-gradient(rgba(20, 10, 6, .05) 40%, rgba(20, 10, 6, .82)); }
+.words h1 { font: 400 clamp(38px, 8.4vw, 128px)/.9 Caprasimo, Georgia, serif; letter-spacing: -.02em; color: #fdb562; text-shadow: 0 .02em 0 #ffe3ae, 0 .035em 0 #5b2413, .02em .07em 0 #3a160c, 0 .12em .35em rgba(20, 8, 4, .75); }
+.words h1 small { font-size: .42em; color: #fff3dc; letter-spacing: 0; vertical-align: .3em; margin: 0 .25em; text-shadow: 0 .06em 0 #3a160c, 0 .1em .5em rgba(20, 8, 4, .8); }
+#tag { font-size: clamp(18px, 2vw, 28px); opacity: 1; } .row { font-size: 18px; } #bar { height: 9px; border-radius: 5px; box-shadow: 0 1px 8px rgba(20, 8, 4, .5); }
 </style>
 </head>
 <body data-orient="__KIT_ORIENT__">
 <canvas id="unity-canvas" tabindex="0" aria-label="__KIT_TITLE__"></canvas>
-<div id="cover"><div class="words" id="words"><h1 id="title">__KIT_TITLE__</h1><p id="tag"></p><div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div><div class="row"><p id="say" role="status"></p><p id="more"></p></div><button id="go" hidden></button></div></div>
+<div id="cover"><div class="words" id="words"><h1 id="title" aria-label="__KIT_TITLE__">Bigger<small>than the</small>Barn</h1><p id="tag"></p><div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div><div class="row"><p id="say" role="status"></p><p id="more"></p></div><button id="go" hidden></button></div></div>
 <div id="turn" role="status"><div><svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="17" y="6" width="26" height="48" rx="5"/><path d="M27 48h6"/></svg>Turn your phone</div></div>
 <noscript><style>#cover .row, #bar { display: none } .words::after { content: "JavaScript is off. The game needs it to run."; }</style></noscript>
 <script>

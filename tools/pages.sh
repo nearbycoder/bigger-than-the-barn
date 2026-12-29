@@ -7,6 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; F="$(cd "${1:-$ROOT/dist/pages}" && pwd)"; REPO="${2:-$(git -C "$ROOT" remote get-url origin 2>/dev/null | sed -E 's#^(https://[^/]*github.com/|git@github.com:)##; s#\.git$##' || true)}"; [ -n "$REPO" ] || { echo "which repository? tools/pages.sh <folder> owner/repo"; exit 1; }
 [ -f "$F/index.html" ] || { echo "no index.html in $F"; exit 1; }
 BIG=$(find "$F" -type f -size +99M); [ -z "$BIG" ] || { echo "GitHub refuses files over 100 MB:"; echo "$BIG"; exit 1; }
+[ ! -d "$F/play/Build" ] || python3 "$ROOT/tools/webscrub.py" "$F/play"   # the packed pieces are compressed: grep cannot see into them
 if grep -rIlF "$HOME/" "$F" | head -3 | grep .; then echo "folder names of this computer are in these files"; exit 1; fi
 W=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXX"); trap 'rm -rf "$W"' EXIT; clone "$F/." "$W/"; rm -rf "$W/.git"; touch "$W/.nojekyll"
 G=(git -C "$W" -c core.autocrlf=false); "${G[@]}" init -q -b gh-pages; "${G[@]}" config user.name "Josh Hamilton"; "${G[@]}" config user.email "10525357+nearbycoder@users.noreply.github.com"; "${G[@]}" config http.postBuffer 524288000

@@ -17,17 +17,25 @@ namespace Bttb
     {
         static Photo I; string want; int warm; void Awake() => I = this;
         public static IEnumerator Take(string[] a) { if (!I) yield break; I.warm = 1; I.want = a.Length > 0 ? a[0] : "photo"; while (I && I.want != null) yield return null; }
+        // Without a window the interface would be laid out for a screen of 640 x 480 and then stretched. So it gets a sheet of its own, as big as the picture, for the whole run.
+        RenderTexture ui;
+        void Sheet()
+        {
+            if (!Application.isBatchMode || Application.isEditor || !G.Hud) return; var d = G.Hud.GetComponent<UIDocument>(); if (!d || !d.panelSettings) return; ui = new RenderTexture(Capture.Width, Capture.Height, 24, RenderTextureFormat.ARGB32) { name = "photo ui" }; ui.Create(); var p = d.panelSettings; p.clearColor = true; p.colorClearValue = Color.clear; p.targetTexture = ui;
+        }
+        void Lay(Texture2D pic)
+        {
+            var was = RenderTexture.active; RenderTexture.active = ui; var u = new Texture2D(ui.width, ui.height, TextureFormat.RGBA32, false); u.ReadPixels(new Rect(0, 0, ui.width, ui.height), 0, 0); RenderTexture.active = was; var a = pic.GetPixels32(); var b = u.GetPixels32(); Destroy(u); if (a.Length != b.Length) return;
+            for (int i = 0; i < a.Length; i++) { int k = 255 - b[i].a; if (k == 255) continue; a[i].r = (byte)Mathf.Min(255, b[i].r + a[i].r * k / 255); a[i].g = (byte)Mathf.Min(255, b[i].g + a[i].g * k / 255); a[i].b = (byte)Mathf.Min(255, b[i].b + a[i].b * k / 255); } pic.SetPixels32(a); pic.Apply();
+        }
         void LateUpdate()
         {
-            if (want == null) return; try
+            if (!ui) Sheet(); if (want == null) return; try
             {
                 // nobody else draws the camera under the water when there is no screen
                 if (Mirror.Live && Mirror.Cam && Mirror.Cam.targetTexture) { var rq = new RenderPipeline.StandardRequest { destination = Mirror.Cam.targetTexture }; if (RenderPipeline.SupportsRenderRequest(Mirror.Cam, rq)) RenderPipeline.SubmitRenderRequest(Mirror.Cam, rq); }
                 if (warm-- > 0) { if (Camera.main) Destroy(Capture.One(Camera.main, Capture.Width, Capture.Height)); return; }
-                // Without a window the panel is drawn larger than asked for (it follows the dpi of the screen). Take that out again.
-                var hud = G.Hud; var doc = hud ? hud.GetComponent<UIDocument>() : null; var ps = doc ? doc.panelSettings : null; float was = ps ? ps.scale : 1, real = doc && doc.rootVisualElement != null ? doc.rootVisualElement.scaledPixelsPerPoint : 0;
-                if (ps && real > .01f) { Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", $"PHOTO panel {was:0.00} drawn at {real:0.00}, dpi {Screen.dpi:0}"); ps.scale = was * was / real; }
-                Texture2D t; try { t = Capture.Everything(Capture.Width, Capture.Height); } finally { if (ps) ps.scale = was; }
+                var t = Capture.One(Camera.main, Capture.Width, Capture.Height); if (ui) Lay(t);
                 string f = Path.Combine(Auto.OutDir, want + ".png"); Directory.CreateDirectory(Auto.OutDir); File.WriteAllBytes(f, t.EncodeToPNG()); Destroy(t); Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", "TEST shot " + f); want = null;
             }
             catch (Exception e) { want = null; Debug.LogException(e); }

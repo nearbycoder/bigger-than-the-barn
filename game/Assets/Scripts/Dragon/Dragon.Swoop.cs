@@ -76,6 +76,8 @@ namespace Bttb
         bool TrySwoop()
         {
             if (State is not (Mode.Fly or Mode.Perch)) return false; bool pressed = want > 0; want = 0;
+            // the very first swoop of all: wherever the nose points, the spoon is what it wants
+            if (pressed && Green && first >= 0 && G.Props && G.Props.Here(first) && Target != first) { var to = G.Props.MidOf(first) - Pos; if (to.magnitude < Range * 3 && Mathf.Abs(Mathf.DeltaAngle(yaw, YawOf(to))) < 115 && !Hidden(first)) { GoFor(first); return true; } }
             if (pressed && NearDen(out float gap) && (Target < 0 || !Room || Load.Count > 0 && gap < S * 6 + 2)) { LandInDen(); return true; }
             if (pressed && GiveHere()) return true; if (Target >= 0 && (pressed || TargetReach) && G.Props && G.Props.Here(Target)) { GoFor(Target); return true; }
             if (!pressed) return false; if (!Room && !Giving) Bus.Raise("nope", Pos, S, .5f);

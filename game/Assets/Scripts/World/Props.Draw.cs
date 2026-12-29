@@ -11,7 +11,7 @@ namespace Bttb
         int[] item, link; float[] fadeOf, sizeOf; int got, dyn; int[] first, touched; int touchedN; readonly Matrix4x4[] mats = new Matrix4x4[Batch];
         static readonly int[] Room4 = { 16, 64, 192, Batch }; readonly Vector4[][] vecs = new Vector4[4][]; readonly MaterialPropertyBlock[] blocks = new MaterialPropertyBlock[4]; MaterialPropertyBlock markBlock;
         static readonly int IdI = Shader.PropertyToID("_PI"), IdKind = Shader.PropertyToID("_PKind"), IdMark = Shader.PropertyToID("_MarkCol"), IdMark2 = Shader.PropertyToID("_MarkP"), IdMid = Shader.PropertyToID("_MarkMid");
-        Material solid, fading, outline; readonly Plane[] planes = new Plane[6]; readonly Vector4[] pl = new Vector4[5], eyePl = new Vector4[5]; bool eyeOn;
+        Material solid, inside, fading, outline; readonly Plane[] planes = new Plane[6]; readonly Vector4[] pl = new Vector4[5], eyePl = new Vector4[5]; bool eyeOn;
         /// <summary>How far shadows reach in metres. Look may set it; 0 = read it from the volume stack.</summary>
         public static float ShadowFar;
         /// <summary>For tuning and the frame counter: things drawn, batches sent, triangles, for the main camera in the last frame.</summary>
@@ -22,7 +22,7 @@ namespace Bttb
         void RoomDraw(int m) { System.Array.Resize(ref item, m * 2 + 512); System.Array.Resize(ref link, m * 2 + 512); System.Array.Resize(ref fadeOf, m * 2 + 512); System.Array.Resize(ref sizeOf, m * 2 + 512); }
         void BuildDraw()
         {
-            solid = Look.PropMat && Look.PropMat.shader && Look.PropMat.shader.name == "Bttb/Prop" ? Look.PropMat : Refs.Mat("Bttb/Prop"); solid.enableInstancing = true; fading = new Material(solid) { name = "prop fading", enableInstancing = true, hideFlags = HideFlags.DontSave }; fading.EnableKeyword("_FADE"); outline = Refs.Mat("Bttb/Mark");
+            solid = Look.PropMat && Look.PropMat.shader && Look.PropMat.shader.name == "Bttb/Prop" ? Look.PropMat : Refs.Mat("Bttb/Prop"); solid.enableInstancing = true; inside = new Material(solid) { name = "prop both sides", enableInstancing = true, hideFlags = HideFlags.DontSave }; inside.SetFloat("_Cull", 0); fading = new Material(solid) { name = "prop fading", enableInstancing = true, hideFlags = HideFlags.DontSave }; fading.EnableKeyword("_FADE"); outline = Refs.Mat("Bttb/Mark");
             for (int i = 0; i < 4; i++) { vecs[i] ??= new Vector4[Room4[i]]; blocks[i] ??= new MaterialPropertyBlock(); } markBlock ??= new MaterialPropertyBlock();
         }
         void OnEnable() { RenderPipelineManager.beginCameraRendering += Begin; } void OnDisable() { RenderPipelineManager.beginCameraRendering -= Begin; }
@@ -89,7 +89,7 @@ namespace Bttb
             for (int t = 0; t < touchedN; t++)
             {
                 int key = touched[t], way = key % Ways, l = key / Ways % 3, h = first[key]; first[key] = -1; var K = kinds[key / (3 * Ways)]; var mesh = K.Lod[l]; if (!mesh || mesh.vertexCount == 0) continue; int len = 0; for (int j = h; j >= 0 && len <= Batch; j = link[j]) len++; 
-                rp.material = way >= 3 ? fading : solid; rp.shadowCastingMode = way == 2 ? ShadowCastingMode.ShadowsOnly : way is 1 or 4 ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                rp.material = way >= 3 ? fading : l == 0 && K.Solid && K.Foot > 2.2f ? inside : solid; /* one can fly into a barn: near ones have boards on the inside too */ rp.shadowCastingMode = way == 2 ? ShadowCastingMode.ShadowsOnly : way is 1 or 4 ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 while (h >= 0)
                 {
                     int v = len <= 16 ? 0 : len <= 64 ? 1 : len <= 192 ? 2 : 3; var vs = vecs[v]; int m = 0; float x0 = 1e9f, y0 = 1e9f, z0 = 1e9f, x1 = -1e9f, y1 = -1e9f, z1 = -1e9f;

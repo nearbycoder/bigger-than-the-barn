@@ -51,13 +51,13 @@ namespace Bttb
         /// <summary>Gives a file's memory back, unless it is being unpacked right now.</summary>
         static void Shut(TextAsset ta) { if (ta && !ReferenceEquals(ta, now.File) && !ReferenceEquals(ta, later.File)) Resources.UnloadAsset(ta); }
         /// <summary>One material of one node, as it lies in the file: At is where its positions start.</summary>
-        struct Part { public string Node, Mat; public int N, Ni, At; public bool Dyed; public Vector3 Lo, Size; public int Normals => At + N * 6; public int Dyes => At + N * 10; public int Index => At + N * (Dyed ? 14 : 10) + 4; public int Wide => N > 65535 ? 4 : 2; }
+        struct Part { public string Node, Mat; public int N, Ni, At; public bool Dyed, Steps; public Vector3 Lo, Size; public int Normals => At + N * 6; public int Dyes => At + N * 10; public int Index => At + N * (Dyed ? 14 : 10) + 4; public int Wide => N > 65535 ? 4 : 2; }
         static int U(ReadOnlySpan<byte> b, ref int o) { int v = BinaryPrimitives.ReadInt32LittleEndian(b.Slice(o, 4)); o += 4; return v; } static float F(ReadOnlySpan<byte> b, ref int o) => BitConverter.Int32BitsToSingle(U(b, ref o)); static string S(ReadOnlySpan<byte> b, ref int o) { int n = U(b, ref o); var s = Encoding.ASCII.GetString(b.Slice(o, n)); o += n; return s; }
         /// <summary>The label of a file: its parts, but nothing in them. Parts without triangles are left out.</summary>
         static void Parts(string file, ReadOnlySpan<byte> b, List<Part> into)
         {
-            into.Clear(); int o = 0; if (b.Length < 12 || S(b, ref o) != "BTM1") { Debug.LogError("not a model: " + file); return; }
-            int parts = U(b, ref o); for (int k = 0; k < parts; k++) { var p = new Part { Node = S(b, ref o), Mat = S(b, ref o), N = U(b, ref o), Dyed = U(b, ref o) != 0 }; p.Lo = new Vector3(F(b, ref o), F(b, ref o), F(b, ref o)); p.Size = new Vector3(F(b, ref o), F(b, ref o), F(b, ref o)); p.At = o; o = p.Index - 4; p.Ni = U(b, ref o); o += p.Ni * p.Wide; if (p.Ni > 0) into.Add(p); }
+            into.Clear(); int o = 0; string kind = b.Length < 12 ? "" : S(b, ref o); if (kind != "BTM1" && kind != "BTM2") { Debug.LogError("not a model: " + file); return; }
+            int parts = U(b, ref o); for (int k = 0; k < parts; k++) { var p = new Part { Node = S(b, ref o), Mat = S(b, ref o), N = U(b, ref o), Dyed = U(b, ref o) != 0, Steps = kind == "BTM2" }; p.Lo = new Vector3(F(b, ref o), F(b, ref o), F(b, ref o)); p.Size = new Vector3(F(b, ref o), F(b, ref o), F(b, ref o)); p.At = o; o = p.Index - 4; p.Ni = U(b, ref o); o += p.Ni * p.Wide; if (p.Ni > 0) into.Add(p); }
         }
         static Bounds Around(List<Part> l) { if (l.Count == 0) return default; Vector3 lo = l[0].Lo, hi = lo + l[0].Size; foreach (var p in l) { lo = Vector3.Min(lo, p.Lo); hi = Vector3.Max(hi, p.Lo + p.Size); } var b = new Bounds(); b.SetMinMax(lo, hi); return b; }
         static readonly List<Part> label = new();
@@ -106,8 +106,21 @@ namespace Bttb
                 }
                 return true;
             }
+            // BTM2 (tools/pack.py): every number as the step from the one before, each byte in a row of its own. Read from the start of a part to its end, so the last values are kept between slices.
+            int px, py, pz, top; readonly int[] pn = new int[4], pd = new int[4]; static int Un(int z) => (z & 1) == 0 ? z >> 1 : -(z >> 1) - 1;
+            void Steps(ReadOnlySpan<byte> b, in Part p, int from, int to)
+            {
+                if (from == 0) { px = py = pz = 0; Array.Clear(pn, 0, 4); Array.Clear(pd, 0, 4); } int N = p.N, P = p.At, Q = p.Normals, D = p.Dyes; float sx = p.Size.x / 16383f, sy = p.Size.y / 16383f, sz = p.Size.z / 16383f; var lo = p.Lo; var m = mat;
+                for (int k = from; k < to; k++)
+                {
+                    px += Un(b[P + k] | b[P + N + k] << 8); py += Un(b[P + 2 * N + k] | b[P + 3 * N + k] << 8); pz += Un(b[P + 4 * N + k] | b[P + 5 * N + k] << 8); for (int c = 0; c < 4; c++) pn[c] = pn[c] + b[Q + c * N + k] & 255;
+                    ref var v = ref V[a + k]; v.P.x = lo.x + px * sx; v.P.y = lo.y + py * sy; v.P.z = lo.z + pz * sz; v.N = new Color32((byte)(pn[0] << 1), (byte)(pn[1] << 1), (byte)(pn[2] << 1), (byte)pn[3]); v.M = m.M; v.T = m.T; v.C = m.C;
+                    if (p.Dyed) { for (int c = 0; c < 4; c++) pd[c] = pd[c] + b[D + c * N + k] & 255; int w = pd[3]; if (w > 0) v.C = new Color32((byte)((m.C.r * (255 - w) + pd[0] * w) / 255), (byte)((m.C.g * (255 - w) + pd[1] * w) / 255), (byte)((m.C.b * (255 - w) + pd[2] * w) / 255), m.C.a); }
+                }
+            }
             void Corners(ReadOnlySpan<byte> b, in Part p, int from, int to)
             {
+                if (p.Steps) { Steps(b, p, from, to); return; }
                 var q = b.Slice(p.At + from * 6, (to - from) * 6); var n = b.Slice(p.Normals + from * 4, (to - from) * 4); var d = p.Dyed ? b.Slice(p.Dyes + from * 4, (to - from) * 4) : default; float sx = p.Size.x / 65535f, sy = p.Size.y / 65535f, sz = p.Size.z / 65535f; var lo = p.Lo; var m = mat;
                 for (int k = 0, o = 0, u = 0; k < to - from; k++, o += 6, u += 4)
                 {
@@ -117,6 +130,7 @@ namespace Bttb
             }
             void Indices(ReadOnlySpan<byte> b, in Part p, int from, int to)
             {
+                if (p.Steps && p.Wide == 2) { if (from == 0) top = -1; int I = p.Index, n = p.Ni; for (int k = from; k < to; k++) { int v = top + 1 - Un(b[I + k] | b[I + n + k] << 8); if (v > top) top = v; v += a; if (wide) large[c + k] = v; else small[c + k] = (ushort)v; } return; }
                 int w = p.Wide; var q = b.Slice(p.Index + from * w, (to - from) * w); for (int k = 0, o = 0; k < to - from; k++, o += w) { int v = a + (w == 2 ? q[o] | q[o + 1] << 8 : q[o] | q[o + 1] << 8 | q[o + 2] << 16 | q[o + 3] << 24); if (wide) large[c + from + k] = v; else small[c + from + k] = (ushort)v; }
             }
             /// <summary>Makes the mesh. forget: only the graphics card keeps it.</summary>

@@ -67,7 +67,14 @@ namespace Bttb
         }
         public static Label Big(string s, float size, Color c, TextAnchor at = TextAnchor.UpperLeft, bool keep = false) => Say(s, size, c, false, at, true, true, keep);
         /// <summary>Letters that can be read over grass, snow and the sun: a dark soft edge and a shadow.</summary>
-        public static Label Over(this Label l) { l.style.unityTextOutlineColor = new Color(.10f, .05f, .03f, .85f); l.style.unityTextOutlineWidth = .8f; l.style.textShadow = new TextShadow { offset = new Vector2(0, 1.5f), blurRadius = 5, color = new Color(.06f, .03f, .02f, .85f) }; return l; }
+        static Texture2D soft;
+        /// <summary>A soft dark cloud behind words that stand on the sky or the grass. It has no edge anybody can see.</summary>
+        public static T Shade<T>(this T e, float dark = .5f, float x = 44, float y = 24) where T : VisualElement
+        {
+            if (!soft) { const int n = 64; soft = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp }; var c = new Color32[n * n]; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { float u = Mathf.Abs((i + .5f) / n * 2 - 1), v = Mathf.Abs((j + .5f) / n * 2 - 1), r = Mathf.Clamp01(1 - Mathf.Pow(Mathf.Pow(u, 3) + Mathf.Pow(v, 3), 1 / 3f)); r = Mathf.Clamp01(r * 1.9f); r = r * r * (3 - 2 * r); c[j * n + i] = new Color32(26, 14, 8, (byte)(255 * r)); } soft.SetPixels32(c); soft.Apply(false, true); }
+            var b = new VisualElement { pickingMode = PickingMode.Ignore, name = "shade" }; b.style.position = Position.Absolute; b.style.left = b.style.right = -x; b.style.top = b.style.bottom = -y; b.style.backgroundImage = Background.FromTexture2D(soft); b.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100)); b.style.opacity = dark; e.Insert(0, b); return e;
+        }
+        public static Label Over(this Label l) { l.style.unityTextOutlineColor = new Color(.10f, .05f, .03f, .85f); l.style.unityTextOutlineWidth = .9f; l.style.textShadow = new TextShadow { offset = new Vector2(0, 1.5f), blurRadius = 7, color = new Color(.06f, .03f, .02f, .95f) }; return l; }
         /// <summary>For words that lie in a row beside something else. There Unity 7 measures a label that may wrap as if it had no width, so it breaks after every letter: short words get one line, long ones a width of their own.</summary>
         public static Label InRow(this Label l, float size, float most) { float w = (l.text ?? "").Length * size * K * .54f; bool one = w < most; l.style.whiteSpace = one ? WhiteSpace.NoWrap : WhiteSpace.Normal; if (one) l.style.width = StyleKeyword.Auto; else l.style.width = most; return l; }
         public static Label OneLine(this Label l) { l.style.whiteSpace = WhiteSpace.NoWrap; return l; }
