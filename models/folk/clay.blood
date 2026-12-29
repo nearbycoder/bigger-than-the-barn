@@ -1,0 +1,64 @@
+/// Carving: a sculpture is any function that says how far away it is; what is hidden under something else is thrown away before it costs a triangle.
+namespace bloodshot.FAMILY
+
+/// Everything a sculpture may want to know: which side, which person, and a few measures of its own.
+@derive(Copy)
+pub struct K { pub a: f32 = 0.0, pub b: f32 = 0.0, pub c: f32 = 0.0, pub d: f32 = 0.0, pub e: f32 = 0.0, pub g: f32 = 0.0, pub n: u32 = 0u32 }
+pub struct Clay { pub f: fn(bloodshot.V3, K) -> f32, pub k: K }
+impl bloodshot.SdfField for Clay { fn dist(c: Clay, q: bloodshot.V3) -> f32 { let g = c.f; g(q, c.k) } }
+
+/// Carves f. Triangles deeper than `deep` inside `under` are left out (pass a function that is always 1 to keep all).
+pub fn clay(f: fn(bloodshot.V3, K) -> f32, k: K, under: (bloodshot.V3) -> f32, deep: f32, lo: bloodshot.V3, hi: bloodshot.V3, step: f32, keep: u64) -> bloodshot.Mesh3D {
+    let s = hi.sub(lo); let g = bloodshot.SdfGrid { min: lo, max: hi, nx: cells(s.x / step), ny: cells(s.y / step), nz: cells(s.z / step), lipschitz: 2.6 }
+    let c = Clay { f: f, k: k }
+    let r = try { bloodshot.sdf_mesh_field(c, g)?.mesh } catch { bloodshot.Error { .. } => mesh() }
+    let o = mesh(); let map: Vec<u32> = []; let bad: Vec<bool> = []
+    for q in r.positions { bad.push(under(q) < -deep); map.push(0xFFFFFFFFu32) }
+    let i = 0u64
+    while i + 2 < r.indices.len() {
+        let a = r.indices[i].to_u64(); let b = r.indices[i + 1].to_u64(); let d = r.indices[i + 2].to_u64(); i += 3
+        if bad[a] && bad[b] && bad[d] { continue }
+        for k in [a, b, d] { if map[k] == 0xFFFFFFFFu32 { map[k] = o.positions.len().to_u32(); o.positions.push(r.positions[k]); o.normals.push(r.normals[k]); o.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; o.indices.push(map[k]) }
+    }
+    let l = if o.indices.len() / 3 > keep { o.decimated(bloodshot.DecimateSpec { target_tris: keep.to_u32(), crease_deg: 70.0, preserve_border: true, border_weight: 6.0 }) } else { move o }
+    bloodshot.sdf_recompute_normals(mut l, c, step * 0.42); l
+}
+pub fn bare(q: bloodshot.V3) -> f32 { 1.0 }
+/// The same thing for the other side of the body.
+pub fn mirrored(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D {
+    let o = mesh(); for i in 0..m.positions.len() { let a = m.positions[i]; let n = m.normals[i]; o.positions.push(v(-a.x, a.y, a.z)); o.normals.push(v(-n.x, n.y, n.z)); o.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }
+    let i = 0u64; while i + 2 < m.indices.len() { o.indices.push(m.indices[i]); o.indices.push(m.indices[i + 2]); o.indices.push(m.indices[i + 1]); i += 3 }; o
+}
+pub fn side(q: bloodshot.V3) -> bloodshot.V3 { v(std.f32.abs(q.x), q.y, q.z) }
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+/// How far from an upright oval tube.
+pub fn oval(q: bloodshot.V3, cz: f32, rx: f32, rz: f32) -> f32 { (v(q.x / rx, 0.0, (q.z - cz) / rz).length() - 1.0) * mn(rx, rz) }
+/// A ring lying flat.
+pub fn ring(q: bloodshot.V3, y: f32, cz: f32, rx: f32, rz: f32, t: f32) -> f32 { v(oval(q, cz, rx, rz), q.y - y, 0.0).length() - t }
+/// Cloth worn over something: t thick, only where region is below zero.
+pub fn worn(d: f32, t: f32, region: f32) -> f32 { cut(mx(d - t, -(d + 0.006)), region, 0.004) }
+/// Long soft folds that run down and across, with a finer crumple on top.
+pub fn crumple(q: bloodshot.V3, amp: f32) -> f32 {
+    let a = sn(q.y * 30.0 + ab(q.x) * 26.0 + 2.6 * sn(q.x * 8.0 + q.z * 6.0 + 1.0) + 1.4 * sn(q.y * 11.0)); let b = sn(q.x * 44.0 + 2.2 * sn(q.y * 9.0 + q.z * 6.0)) * cs(q.y * 14.0 + q.z * 17.0)
+    amp * (a * 0.62 + b * 0.38)
+}
+/// Moved, turned (degrees) and scaled.
+pub fn posed(s: f32, axis: bloodshot.V3, deg: f32, o: bloodshot.V3) -> bloodshot.Transform3D { let t = turn(axis, deg, o); bloodshot.Transform3D { x: t.x.mul(s), y: t.y.mul(s), z: t.z.mul(s), origin: o } }
+/// Painted where it was sculpted, then put in its place.
+pub fn Model.set(mut m: Model, node: str, mat: str, a: bloodshot.Mesh3D, x: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) {
+    let d: Vec<u32> = []; for i in 0..a.positions.len() { d.push(f(a.positions[i], a.normals[i])) }
+    let c = mesh(); put(mut c, a, x); for i in 0..c.normals.len() { c.normals[i] = c.normals[i].unit() }
+    m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move c, dye: move d })
+}
+/// A round patch on a ball: whites, irises, pupils, buttons.
+pub fn patch(mut m: bloodshot.Mesh3D, c: bloodshot.V3, dir: bloodshot.V3, r: f32, wide: f32, tall: f32, n: u64, rings: u64) {
+    let d = dir.unit(); let rt = v(0.0, 1.0, 0.0).cross(d).unit(); let up = d.cross(rt)
+    for j in 0..rings { for i in 0..n {
+        let c4: Vec<bloodshot.V3> = []
+        for (a, b) in [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)] { let th = a.to_f32() * 6.283185 / n.to_f32(); let k = b.to_f32() / rings.to_f32(); let x = cs(th) * k * sn(wide); let y = sn(th) * k * sn(tall); let z = std.f32.sqrt(mx(0.0, 1.0 - x * x - y * y)); c4.push(rt.mul(x).add(up.mul(y)).add(d.mul(z))) }
+        let o0 = c.add(c4[0].mul(r)); let o1 = c.add(c4[1].mul(r)); let o2 = c.add(c4[2].mul(r)); let o3 = c.add(c4[3].mul(r))
+        smooth3(mut m, o0, o1, o2, c4[0], c4[1], c4[2]); if j > 0 { smooth3(mut m, o0, o2, o3, c4[0], c4[2], c4[3]) }
+    } }
+}
+pub fn knob(r: f32, c: bloodshot.V3) -> bloodshot.Mesh3D { let m = mesh(); put(mut m, bloodshot.Mesh3D.icosphere(r, 1u32), at(c.x, c.y, c.z)); m }

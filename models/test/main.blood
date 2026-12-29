@@ -1,0 +1,10 @@
+/// A crate and a bush to try the workshop with.
+namespace bloodshot.FAMILY
+priv fn make(name: str) -> Option<Model> { if name == "testcrate" { return .Some(testcrate()) }; .None }
+priv const ALL: [str; 1] = ["testcrate"]
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }
+pub fn testcrate() -> Model {
+    let m = Model { name: "testcrate" }; let b = mesh(); for i in 0..5 { let y = 0.02 + i.to_f32() * 0.19; bar(mut b, v(-0.5, y, -0.5), v(0.5, y + 0.17, 0.5), 0.015) }
+    m.dyed("body", "wood_x", move b, |q, n| ink(0x3A2414, 0.4 * ramp(0.3, 0.9, fuzz(q, 5.0))))
+    let l = mesh(); let t = mesh(); foliage(mut l, [v(0.0, 1.5, 0.0)], [0.5f32], 80u64, 0.25, v(0.0, 1.5, 0.0), 3u64); put(mut t, heart(0.45, 2u32), at(0.0, 1.5, 0.0)); m.dyed("top", "leaves", move t, |q, n| deep(q, n, 1.5, 0.6)); m.dyed("top", "leaves", move l, |q, n| green(q, 1.5, 0.6)); m
+}

@@ -1,0 +1,18 @@
+/// The dragon, and the things it steals to wear. Everything shares one space: nose to tail tip is 1.0, the chest is the origin, rest pose, facing +Z.
+namespace bloodshot.FAMILY
+priv fn wear(name: str) -> Option<Model> {
+    if name == "colander" { return .Some(colander()) }; if name == "goggles" { return .Some(goggles()) }; if name == "scarf" { return .Some(scarf()) }; if name == "bags" { return .Some(bags()) }; if name == "collar" { return .Some(collar()) }
+    if name == "cape" { return .Some(cape()) }; if name == "tailvane" { return .Some(tailvane()) }; if name == "crownhat" { return .Some(crownhat()) }; if name == "taillamp" { return .Some(taillamp()) }; if name == "plates" { return .Some(plates()) }
+    .None
+}
+priv fn worn(name: str, tag: str) -> Model { let m = dragon(0); m.name = "fit_$tag"; let only = name == "all"; for n in WEAR { if only || n == name { match wear(n) { .Some { value } => { for q in value.parts { let c = mesh(); put(mut c, q.mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for k in q.dye { d.push(k) }; m.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move c, dye: move d }) } }, .None => {} } } }; m }
+priv const WEAR: [str; 10] = ["colander", "goggles", "scarf", "bags", "collar", "cape", "tailvane", "crownhat", "taillamp", "plates"]
+priv fn make(name: str) -> Option<Model> {
+    if name == "dragon" { return .Some(dragon(0)) }; if name == "dragon_l1" { return .Some(dragon(1)) }; if name == "dragon_l2" { return .Some(dragon(2)) }
+    if name == "fit_all" { return .Some(worn("all", "all")) }
+    for n in WEAR { if name == "fit_$n" { return .Some(worn(n, n)) } }
+    if name.starts_with("fit_") { return .Some(Model { name: name.clone() }) }
+    wear(name)
+}
+priv const ALL: [str; 11] = ["dragon", "colander", "goggles", "scarf", "bags", "collar", "cape", "tailvane", "crownhat", "taillamp", "plates"]
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

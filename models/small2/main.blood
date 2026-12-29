@@ -1,0 +1,10 @@
+/// Small things worth stealing, second shelf: food, cloth and wood.
+namespace bloodshot.FAMILY
+priv fn make(name: str) -> Option<Model> {
+    if name == "apple" { return .Some(apple()) }; if name == "pie" { return .Some(pie()) }; if name == "cheese" { return .Some(cheese()) }; if name == "yarn" { return .Some(yarn()) }; if name == "sock" { return .Some(sock()) }
+    if name == "teddy" { return .Some(teddy()) }; if name == "boot" { return .Some(boot()) }; if name == "book" { return .Some(book()) }; if name == "jam" { return .Some(jam()) }; if name == "bread" { return .Some(bread()) }
+    if name == "cushion" { return .Some(cushion()) }; if name == "hat" { return .Some(hat()) }; if name == "cake" { return .Some(cake()) }; if name == "doll" { return .Some(doll()) }; if name == "crate" { return .Some(crate_()) }
+    if name == "sack" { return .Some(sack()) }; if name == "basket" { return .Some(basket()) }; .None
+}
+priv const ALL: [str; 17] = ["apple", "pie", "cheese", "yarn", "sock", "teddy", "boot", "book", "jam", "bread", "cushion", "hat", "cake", "doll", "crate", "sack", "basket"]
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

@@ -1,0 +1,11 @@
+{
+  "product": "Bigger Than the Barn",
+  "slug": "bigger-than-the-barn",
+  "id": "com.nearbycoder.biggerthanthebarn",
+  "version": "1.0.0",
+  "company": "Nearbycoder",
+  "description": "You are a dragon the size of a chicken, and everything you steal makes you bigger.",
+  "orientation": "any",
+  "scenes": ["Assets/Scenes/Main.unity"],
+  "web": { "accent": "#ffb65c", "background": "#1a1210", "text": "#fff3dc", "tagline": "You are a dragon the size of a chicken.", "lines": ["Polishing the spoons", "Waking the cat", "Warming up the barn", "Counting chickens"], "memory": 384 }
+}

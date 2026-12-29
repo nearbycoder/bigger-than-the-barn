@@ -1,0 +1,128 @@
+/// Things that grow: bark, leaves, grass, straw, fur, feathers, scales, wheat.
+namespace bloodshot.bttb_textures
+
+pub fn bark(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let t = paint(|u, v| {
+        let wu = u + 0.030 * fb(u, v, 5i32, 4i32, 4u32, 501u32); let wv = v + 0.05 * fb(u, v, 5i32, 4i32, 3u32, 502u32); let c = vo(wu, wv, 9i32, 4i32, 1.0, 0.25, 503u32); let c2 = vo(wu + 0.02 * gn(u, v, 12i32, 10i32, 504u32), wv, 17i32, 11i32, 1.0, 0.3, 505u32)
+        let e = c.e + 0.035 * fb(u, v, 26i32, 16i32, 3u32, 506u32); let k = c1(e / 0.26); let plate = 1.0 - (1.0 - k) * (1.0 - k); let k2 = ss(0.0, 0.10, c2.e); let fib = fb(wu, wv, 60i32, 8i32, 4u32, 507u32); let flake = fb(wu, wv, 14i32, 22i32, 4u32, 508u32); let step = ss(0.0, 0.05, flake) * 0.5 + ss(0.28, 0.33, flake) * 0.5
+        let h = 0.04 + 0.62 * plate + 0.10 * k2 * plate + 0.09 * fib + 0.12 * step * plate + (of(c.id, 1u32) - 0.5) * 0.16 * plate + (of(c.id, 2u32) - 0.5) * c.x * 0.3
+        let li = ss(0.30, 0.55, fb(u, v, 6i32, 5i32, 5u32, 509u32)) * k; let p = rgb(0x7E6850u32, h, 0.93).dye(0x3A2B1Fu32, (1.0 - plate) * 0.85).dye(0xA08D75u32, step * plate * 0.60).dye(0x8F8B70u32, li * 0.5).dye(0x8A5C3Cu32, ss(0.75, 1.0, of(c2.id, 1u32)) * 0.35)
+        p.lit(0.92 + 0.22 * fib + 0.10 * (of(c.id, 3u32) - 0.5) - 0.14 * (1.0 - k2))
+    })
+    t.finish(d, "bark", Look { relief: 0.060, even: 0.7, dirt: 0.5 })
+}
+
+pub fn leaf(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let t = paint(|u, v| rgb(0x24361Au32, -0.6 + 0.2 * fb(u, v, 12i32, 12i32, 3u32, 511u32), 0.95))
+    let n = 1150u64
+    for i in 0..n {
+        let s = hs(i.to_i32(), 31i32, 512u32); let z = i.to_f32() / n.to_f32(); let u = of(s, 1u32); let v = of(s, 2u32); let clump = gn(u, v, 5i32, 5i32, 513u32); let a = 1.5708 + (of(s, 3u32) - 0.5) * 3.4 + 1.2 * gn(u, v, 4i32, 4i32, 514u32); let l = 0.040 + 0.026 * of(s, 4u32); let w = l * (0.50 + 0.14 * of(s, 5u32)); let bend = (of(s, 6u32) - 0.5) * 0.30; let tip = (of(s, 7u32) - 0.3) * 0.40; let roll = (of(s, 8u32) - 0.5) * 0.5; let tone = of(s, 9u32); let hole = of(s, 10u32) > 0.93; let hx = (of(s, 11u32) - 0.5) * 0.9; let hy = (of(s, 12u32) - 0.5) * 0.7
+        let deep = z + 0.35 * clump
+        t.mark(At { u, v, a, l, w: w * 1.25 }, |a, b0, was| {
+            let b = b0 * 1.25 + bend * (a * a - 0.35); let q = (a + 1.0) * 0.5; let half = pw(sn(3.14159 * pw(q, 0.72)), 0.85) * (1.0 - 0.18 * q); if half <= 0.01 { return was }
+            let y = b / half; let rag = 0.05 * sn(a * 46.0); if ab(y) > 1.0 - ab(rag) { return was }; if hole { let g = (a - hx) * (a - hx) * 5.0 + (b - hy) * (b - hy) * 3.0; if g < 0.05 { return was } }
+            let mid = ss(0.075, 0.015, ab(b)); let run = a * 6.2 - ab(b) * 5.0; let vv = ab(fr(run) - 0.5) * 2.0; let vein = ss(0.80, 0.97, vv) * ss(0.02, 0.12, ab(b)) * ss(1.0, 0.75, ab(y)); let puff = sn(3.14159 * fr(run)) * 0.5 * ss(0.0, 0.3, ab(b)); let fold = ab(b)
+            let h = deep * 1.0 + 0.16 * fold + tip * q * 0.5 + roll * b * 0.4 + 0.035 * puff - 0.03 * mid - 0.02 * vein - 0.10 * ss(0.8, 1.0, ab(y)) * tone; if h < was.h { return was }
+            let p = rgb(0x5C8A30u32, h, 0.50 + 0.12 * puff).dye(0x35601Fu32, ss(0.45, 0.0, tone) * 0.8).dye(0x8DB045u32, ss(0.6, 1.0, tone) * 0.8).dye(0xA8A63Eu32, ss(0.90, 1.0, of(s, 13u32)) * 0.7).dye(0xB5CB7Eu32, mid * 0.65 + vein * 0.28)
+            p.lit((0.62 + 0.42 * z) * (0.92 + 0.10 * puff + 0.08 * (1.0 - ab(y))) * (0.92 + 0.12 * q))
+        })
+    }
+    t.finish(d, "leaf", Look { relief: 0.050, even: 0.75, dirt: 0.5, contrast: 0.9 })
+}
+
+/// One blade or stalk or hair: a tapered stroke that bends, painted from root (a = -1) to tip.
+@derive(Copy) pub struct Hair { pub u: f32, pub v: f32, pub a: f32, pub l: f32, pub w: f32, pub bend: f32 = 0.0, pub h0: f32 = 0.0, pub h1: f32 = 1.0, pub root: Px = Px {}, pub tip: Px = Px {}, pub taper: f32 = 1.0, pub crease: f32 = 0.0 }
+pub fn Tile.hair(mut t: Tile, h: Hair) {
+    let wide = ab(h.bend) * h.l + h.w * 1.05; let k = wide / h.w; let bb = h.bend * h.l / h.w; let c = cs(h.a); let s = sn(h.a)
+    t.mark(At { u: h.u + c * h.l, v: h.v + s * h.l, a: h.a, l: h.l, w: wide }, |a, b, was| {
+        let q = (a + 1.0) * 0.5; let w = 1.0 - h.taper * q * q; let y = (b * k - bb * q * q) / mx(w, 0.05); if ab(y) > 1.0 { return was }
+        let z = h.h0 + (h.h1 - h.h0) * q + 0.05 * (1.0 - y * y); if z < was.h { return was }
+        let p = h.root.to(h.tip, q); p.lit(0.90 + 0.14 * (1.0 - y * y) - h.crease * ss(0.35, 0.0, ab(y)) + 0.10 * y * h.crease).set(z, p.o)
+    })
+}
+
+pub fn grass(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let t = paint(|u, v| rgb(0x2E3A18u32, -0.3 + 0.2 * fb(u, v, 20i32, 20i32, 3u32, 521u32), 0.95).dye(0x4A3C24u32, ss(0.1, 0.5, fb(u, v, 10i32, 10i32, 3u32, 522u32)) * 0.7))
+    let n = 11000u64
+    for i in 0..n {
+        let s = hs(i.to_i32(), 41i32, 523u32); let z = i.to_f32() / n.to_f32(); let k = of(s, 1u32); let u = of(s, 2u32); let v = of(s, 3u32); let lay = TAU * 0.5 * gn(u, v, 4i32, 4i32, 524u32); let a = of(s, 4u32) * TAU + lay * 0.0; let clump = 0.5 + 0.5 * gn(u, v, 9i32, 9i32, 525u32); let l = 0.014 + 0.020 * of(s, 5u32) * (0.5 + clump); let old = of(s, 6u32) > 0.93; let hue = 0.6 * k + 0.4 * c1(0.5 + gn(u, v, 6i32, 6i32, 526u32))
+        let base = rgb(0x5E7C2Cu32, 0.0, 0.80).dye(0x8FA544u32, ss(0.55, 1.0, hue)).dye(0x3F6424u32, ss(0.45, 0.0, hue)); let b = if old { rgb(0xB5A766u32, 0.0, 0.85) } else { base }; let lift = z * 0.7 + 0.45 * clump
+        t.hair(Hair { u, v, a, l, w: 0.0026 + 0.0014 * of(s, 7u32), bend: (of(s, 8u32) - 0.5) * 0.7, h0: lift - 0.35, h1: lift + 0.40 * of(s, 9u32), root: b.lit(0.42 + 0.22 * z), tip: b.lit(0.95 + 0.25 * of(s, 10u32)), taper: 0.9, crease: 0.14 })
+    }
+    // A few round clover leaves among the blades.
+    for i in 0..70 { let s = hs(i.to_i32(), 42i32, 527u32); let u = of(s, 1u32); let v = of(s, 2u32); let a0 = of(s, 3u32) * TAU; let r = 0.0085 + 0.004 * of(s, 4u32); let z = 1.0 + 0.3 * of(s, 5u32)
+        for j in 0..3 { let a = a0 + j.to_f32() * TAU / 3.0; t.mark(At { u: u + cs(a) * r * 0.95, v: v + sn(a) * r * 0.95, a, l: r, w: r }, |x, y, was| { let rr = x * x + y * y + 0.35 * ss(0.4, 0.0, ab(y)) * ss(0.4, 1.0, x); if rr > 0.92 { return was }; let h = z + 0.12 * ab(y) + 0.05 * (1.0 - rr); if h < was.h { return was }; let pale = ss(0.12, 0.05, ab(sq(x * x + y * y) - 0.55)) * 0.35; rgb(0x5B8536u32, h, 0.7).dye(0xA9C486u32, pale).lit(0.86 + 0.2 * x - 0.12 * ss(0.12, 0.0, ab(y))) }) } }
+    t.finish(d, "grass", Look { relief: 0.045, even: 0.8, dirt: 0.5, contrast: 0.9 })
+}
+
+pub fn thatch(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let t = paint(|u, v| rgb(0x4A3618u32, -0.4, 0.97))
+    let rows = 4u64; let each = 3300u64
+    for r in 0..rows { for i in 0..each {
+        let s = hs(i.to_i32(), r.to_i32() + 50i32, 531u32); let z = i.to_f32() / each.to_f32(); let u = of(s, 1u32); let end = (r.to_f32() + 1.0) / rows.to_f32() + 0.022 * gn(u, 0.5, 9i32, 1i32, 532u32 + r.to_u32()) + (of(s, 2u32) - 0.5) * 0.034 - 0.17 * of(s, 3u32) * of(s, 3u32) * (1.0 - z); let l = 0.075 + 0.09 * of(s, 4u32); let bundle = gn(u, 0.3, 26i32, 1i32, 540u32 + r.to_u32()); let a = 1.5708 + (of(s, 5u32) - 0.5) * 0.20 + 0.10 * gn(u, 0.7, 12i32, 1i32, 545u32 + r.to_u32()) + (if of(s, 6u32) > 0.985 { (of(s, 7u32) - 0.5) * 1.2 } else { 0.0 })
+        let tone = of(s, 8u32); let b = rgb(0xC3A262u32, 0.0, 0.86).dye(0x8E6E3Au32, ss(0.45, 0.0, tone) * 0.85).dye(0xE0CB92u32, ss(0.65, 1.0, tone) * 0.8).dye(0x8C8468u32, ss(0.80, 1.0, of(s, 9u32)) * 0.65); let lift = 0.24 * z + 0.12 * bundle + 0.10 * of(s, 10u32)
+        t.hair(Hair { u: u - cs(a) * 2.0 * l, v: end - sn(a) * 2.0 * l, a, l, w: 0.0021 + 0.0012 * of(s, 11u32), bend: (of(s, 12u32) - 0.5) * 0.10, h0: lift - 0.10, h1: lift + 0.62, root: b.lit(0.80), tip: b.lit(1.0 + 0.1 * z), taper: 0.12, crease: 0.10 })
+    } }
+    t.finish(d, "thatch", Look { relief: 0.050, even: 0.55, dirt: 0.55 })
+}
+
+pub fn fur(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let t = paint(|u, v| rgb(0x4E3B28u32, -0.5, 0.97)); let n = 1700u64
+    for i in 0..n {
+        let s = hs(i.to_i32(), 61i32, 551u32); let u = of(s, 1u32); let v = of(s, 2u32); let z = i.to_f32() / n.to_f32(); let a = 1.5708 + 1.05 * gn(u, v, 4i32, 4i32, 552u32) + 0.8 * (of(s, 3u32) - 0.5); let l = 0.022 + 0.016 * of(s, 4u32); let curl = (of(s, 5u32) - 0.5) * 0.7 + 0.5 * gn(u, v, 5i32, 5i32, 553u32); let tone = of(s, 6u32); let w = 0.011 + 0.006 * of(s, 7u32)
+        for j in 0..15 { let q = hs(j.to_i32(), i.to_i32(), 554u32); let side = (j.to_f32() + of(q, 1u32)) / 15.0 * 2.0 - 1.0; let hx = u - sn(a) * side * w; let hy = v + cs(a) * side * w; let l2 = l * (0.8 + 0.4 * of(q, 2u32)) * (1.0 - 0.25 * side * side)
+            let b = rgb(0xA98C66u32, 0.0, 0.9).dye(0x7C6040u32, ss(0.5, 0.0, tone) * 0.6).dye(0xD2B98Eu32, ss(0.55, 1.0, tone) * 0.6).lit(0.90 + 0.22 * (of(q, 3u32) - 0.5)); let up = z * 0.45 + 0.20 * (1.0 - side * side)
+            t.hair(Hair { u: hx, v: hy, a: a - side * 0.26, l: l2, w: 0.0017 + 0.0007 * of(q, 4u32), bend: curl * 0.6, h0: up - 0.12, h1: up + 0.50, root: b.lit(0.62), tip: b.lit(1.10), taper: 0.85 }) }
+    }
+    t.finish(d, "fur", Look { relief: 0.032, even: 0.75, dirt: 0.5, contrast: 0.95 })
+}
+
+pub fn feather(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let t = paint(|u, v| rgb(0x4A3826u32, -1.0, 0.95)); let nx = 7.0f32; let ny = 9.0f32
+    for r in 0..18 { for c in 0..7 {
+        let id = hs(c.to_i32(), r.to_i32(), 561u32); let half = (r % 2).to_f32() * 0.5; let small = of(id, 1u32); let u = (c.to_f32() + half + 0.25 * (of(id, 2u32) - 0.5)) / nx; let v = (r.to_f32() * 0.5 + 0.18 * (of(id, 3u32) - 0.5)) / ny; let l = (0.88 + 0.22 * small) / ny; let w = (0.52 + 0.08 * small) / nx; let tone = of(id, 4u32); let rs = 562u32 + (id & 255u32); let sp1 = (of(id, 5u32) - 0.5) * 1.2; let sp2 = (of(id, 6u32) - 0.5) * 1.2; let up = of(id, 7u32) * 0.10; let cu = (of(id, 8u32) - 0.5) * 0.24
+        t.mark(At { u, v, a: 1.5708 + (of(id, 9u32) - 0.5) * 0.24, l, w }, |a, b0, was| {
+            let b = b0 - cu * (a * a - 0.5); let y = ab(b); let end = sq(1.0 - pw(mn(y, 1.0), 2.4)); let side = if b > 0.0 { sp1 } else { sp2 }; let bx = a * 13.0 - y * 5.2 + side; let split = ss(0.10, 0.0, ab(fr(a * 1.6 - y * 0.62 + side) - 0.5)) * ss(0.45, 1.0, y) * 0.5
+            let fray = 0.05 * ab(gn(b * 0.5 + 0.5, a * 0.1, 26i32, 2i32, rs)); let rim = mn(end * 0.98 - a - fray, (1.0 - y) * 1.1 - split * 0.35); if rim <= 0.0 { return was }
+            let barb = sn(TAU * bx * 1.35); let fine = gn(b * 0.5 + 0.5, bx * 0.08, 6i32, 40i32, rs + 1u32); let shaft = ss(0.055, 0.02, y) * ss(0.98, 0.7, a); let q = (a + 1.0) * 0.5
+            let h = q * 0.9 + up + 0.20 * (1.0 - y * y) + 0.030 * barb + 0.08 * shaft - 0.05 * split - 0.05 * ss(0.10, 0.0, rim); if h < was.h { return was }
+            let band = ss(0.30, 0.10, rim) * ss(0.10, 0.03, 0.06 - rim + 0.05); let p = rgb(0xAE8A60u32, h, 0.60 + 0.08 * barb).dye(0x7F5D3Du32, ss(0.45, 0.0, tone) * 0.6).dye(0xD0B084u32, ss(0.6, 1.0, tone) * 0.55).dye(0x5E432Cu32, ss(0.34, 0.12, rim) * 0.45).dye(0xE6D3ADu32, ss(0.085, 0.02, rim) * 0.6 + band * 0.0).dye(0xEBDDC0u32, shaft * 0.75)
+            p.lit((0.92 + 0.07 * barb + 0.10 * fine) * (0.70 + 0.34 * q) * (1.0 - 0.30 * split))
+        })
+    } }
+    t.finish(d, "feather", Look { relief: 0.030, even: 0.65, dirt: 0.5 })
+}
+
+pub fn scales(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let t = paint(|u, v| rgb(0x35402Eu32, -1.0, 0.7)); let nx = 8.0f32; let ny = 11.0f32
+    for r in 0..22 { for c in 0..8 {
+        let id = hs(c.to_i32(), r.to_i32(), 571u32); let half = (r % 2).to_f32() * 0.5; let big = of(id, 1u32); let size = if big > 0.80 { 1.22 } else if big < 0.24 { 0.74 } else { 0.92 + 0.2 * (big - 0.24) }; let u = (c.to_f32() + half + 0.12 * (of(id, 2u32) - 0.5)) / nx; let v = (r.to_f32() * 0.5 + 0.10 * (of(id, 3u32) - 0.5)) / ny; let l = 0.98 * size / ny; let w = 0.56 * size / nx; let tone = of(id, 4u32); let rs = 572u32 + (id & 255u32); let up = (size - 0.9) * 0.7 + 0.06 * of(id, 5u32); let lean = (of(id, 6u32) - 0.5) * 0.16; let scar = of(id, 7u32); let sa = (of(id, 8u32) - 0.5) * 1.4
+        t.mark(At { u, v, a: 1.5708 + (of(id, 9u32) - 0.5) * 0.14, l, w }, |a, b, was| {
+            let y = ab(b); let end = pw(c1(1.0 - pw(y, 2.2)), 0.62); let rim = mn(end - a, (1.0 - y) * 1.3) + 0.012 * gn(a * 0.5 + 0.5, b * 0.5 + 0.5, 9i32, 9i32, rs); if rim <= 0.0 { return was }
+            let q = (a + 1.0) * 0.5; let keel = ex(-y * y * 26.0) * ss(1.0, 0.55, a); let grow = sn(TAU * pw(c1(rim), 0.8) * 5.0) * ss(0.03, 0.12, rim) * ss(0.85, 0.3, rim); let fine = fb(a * 0.5 + 0.5, b * 0.5 + 0.5, 7i32, 7i32, 4u32, rs + 1u32); let ray = gn(std.f32.atan2(b, a + 1.4) * 1.2, q, 14i32, 2i32, rs + 2u32); let edge = sq(c1(rim / 0.13)); let cut = if scar > 0.86 { ss(0.05, 0.0, ab(b - sa * (a - 0.35))) * ss(0.0, 0.2, a) * ss(0.9, 0.6, a) } else { 0.0 }
+            let h = q * 0.80 + up + 0.26 * sq(1.0 - y * y) + 0.13 * keel + 0.018 * grow + 0.02 * fine + 0.012 * ray + b * lean - 0.22 * (1.0 - edge) - 0.05 * cut; if h < was.h { return was }
+            let p = rgb(0x8C9A78u32, h, 0.36 + 0.10 * fine + 0.12 * (1.0 - edge) + 0.02 * grow).dye(0x5E7258u32, ss(0.45, 0.0, tone) * 0.7).dye(0xB3AE82u32, ss(0.62, 1.0, tone) * 0.6).dye(0x4A5A48u32, ss(0.75, 0.2, q) * 0.45).dye(0xC9C79Eu32, keel * 0.35 + ss(0.16, 0.04, rim) * 0.35)
+            p.lit((0.95 + 0.10 * fine + 0.05 * grow + 0.05 * ray) * (0.72 + 0.34 * q) * (0.82 + 0.18 * edge) + 0.10 * cut)
+        })
+    } }
+    t.finish(d, "scales", Look { relief: 0.036, even: 0.65, dirt: 0.5 })
+}
+
+priv fn straw(s: u32) -> Px { let k = of(s, 20u32); rgb(0xCBAA5Eu32, 0.0, 0.85).dye(0x967838u32, ss(0.4, 0.0, k) * 0.8).dye(0xE6D08Eu32, ss(0.65, 1.0, k) * 0.8).dye(0x9A9A50u32, ss(0.86, 1.0, of(s, 21u32)) * 0.6) }
+pub fn wheat(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let rows = 7.0f32; let t = paint(|u, v| { let g = fb(u, v, 30i32, 30i32, 4u32, 581u32); let c = vo(u, v, 60i32, 60i32, 1.0, 0.3, 582u32); rgb(0x6A5232u32, -0.5 + 0.10 * g + 0.10 * sq(c1(c.e * 2.0)), 0.95).lit(0.62 + 0.3 * c1(c.e * 2.0)) })
+    // Leaves and broken straw first, then the standing stalks, then the ears that lean out over them.
+    for i in 0..9000 {
+        let s = hs(i.to_i32(), 71i32, 583u32); let z = i.to_f32() / 9000.0; let row = fl(of(s, 1u32) * rows); let g = (of(s, 2u32) + of(s, 3u32) + of(s, 4u32)) / 1.5 - 1.0; let v = of(s, 5u32); let u = (row + 0.5 + 0.10 * gn(v, (row + 0.5) / rows, 6i32, 7i32, 584u32) + g * 0.30) / rows; let a = of(s, 6u32) * TAU; let ta = std.f32.atan2(sn(a) * 0.9, cs(a) * 0.8 + g * 1.6); let l = 0.012 + 0.022 * of(s, 7u32); let b = straw(s); let top_ = 1.0 - 0.75 * g * g
+        t.hair(Hair { u, v, a: ta, l, w: 0.0020 + 0.0012 * of(s, 8u32), bend: (of(s, 9u32) - 0.5) * 0.7, h0: top_ * 0.5 * z + 0.05, h1: top_ * (0.25 + 0.55 * z), root: b.lit(0.52 + 0.2 * z), tip: b.lit(0.98), taper: 0.7, crease: 0.12 })
+    }
+    for i in 0..1150 {
+        let s = hs(i.to_i32(), 72i32, 585u32); let z = i.to_f32() / 1150.0; let row = fl(of(s, 1u32) * rows); let g = (of(s, 2u32) + of(s, 3u32)) - 1.0; let v = of(s, 5u32); let u = (row + 0.5 + 0.10 * gn(v, (row + 0.5) / rows, 6i32, 7i32, 584u32) + g * 0.34) / rows; let a = of(s, 6u32) * TAU; let ta = std.f32.atan2(sn(a), cs(a) * 0.7 + g * 1.0) + 0.0; let l = 0.012 + 0.006 * of(s, 7u32); let b = straw(s).lit(1.08); let top_ = 0.85 + 0.5 * z - 0.45 * g * g
+        for j in 0..7 { let q = hs(j.to_i32(), i.to_i32(), 586u32); let k = j.to_f32() / 6.0; t.hair(Hair { u: u + cs(ta) * l * (0.4 + 1.2 * k), v: v + sn(ta) * l * (0.4 + 1.2 * k), a: ta + (of(q, 1u32) - 0.5) * 0.7, l: 0.009 + 0.006 * of(q, 2u32), w: 0.0011, h0: top_ - 0.05, h1: top_ - 0.12, root: b, tip: b.lit(1.1), taper: 0.8 }) }
+        t.mark(At { u: u + cs(ta) * l, v: v + sn(ta) * l, a: ta, l, w: 0.0056 }, |a, b0, was| {
+            let w = sq(1.0 - pw(ab(a), 2.6)) * (1.0 - 0.18 * a); let y = b0 / mx(w, 0.05); if ab(y) > 1.0 { return was }; let side = if y > 0.0 { 0.5 } else { 0.0 }; let g = fr(a * 3.6 - ab(y) * 0.55 + side); let grain = sn(3.14159 * g); let seam = ss(0.16, 0.0, ab(y))
+            let h = top_ + 0.12 * sq(1.0 - y * y) + 0.07 * grain - 0.05 * seam; if h < was.h { return was }; b.lit(0.66 + 0.36 * grain - 0.18 * seam + 0.06 * a).set(h, 0.78)
+        })
+    }
+    t.finish(d, "wheat", Look { relief: 0.060, even: 0.35, dirt: 0.55, contrast: 0.9 })
+}

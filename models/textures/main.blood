@@ -1,0 +1,19 @@
+/// bttb_textures <dir> <layer>: paints one layer. bttb_textures list: their names, in the order of the sheet, then the extras.
+namespace bloodshot.bttb_textures
+priv const ALL: [str; 28] = ["metal", "planks", "bark", "leaf", "grass", "dirt", "gravel", "rock", "snow", "plaster", "brick", "cobble", "ashlar", "fieldstone", "thatch", "rooftile", "cloth", "fur", "feather", "leather", "wicker", "scales", "wheat", "moss_rock", "noise", "caustics", "water", "env"]
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() < 2 { for n in ALL { std.sys.Stdio.eprintln(n.clone()) }; return 0 }
+        let d = args[0].clone(); let n = args[1].clone()
+        if n == "metal" { metal(d) } else if n == "planks" { planks(d) } else if n == "bark" { bark(d) } else if n == "leaf" { leaf(d) }
+        else if n == "grass" { grass(d) } else if n == "dirt" { dirt(d) } else if n == "gravel" { gravel(d) } else if n == "rock" { rock(d) }
+        else if n == "snow" { snow(d) } else if n == "plaster" { plaster(d) } else if n == "brick" { brick(d) } else if n == "cobble" { cobble(d) }
+        else if n == "ashlar" { ashlar(d) } else if n == "fieldstone" { fieldstone(d) } else if n == "thatch" { thatch(d) } else if n == "rooftile" { rooftile(d) }
+        else if n == "cloth" { cloth(d) } else if n == "fur" { fur(d) } else if n == "feather" { feather(d) } else if n == "leather" { leather(d) }
+        else if n == "wicker" { wicker(d) } else if n == "scales" { scales(d) } else if n == "wheat" { wheat(d) } else if n == "moss_rock" { moss_rock(d) }
+        else if n == "noise" { noise(d) } else if n == "caustics" { caustics(d) } else if n == "water" { water(d) } else if n == "env" { env(d) }
+        else { std.sys.Stdio.eprintln("no such layer: $n"); return 1 }
+        0
+    }
+}

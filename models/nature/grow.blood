@@ -1,0 +1,69 @@
+/// Helpers of the nature family: limbs, crowns, blades, petals.
+namespace bloodshot.FAMILY
+pub fn up1() -> bloodshot.V3 { v(0.0, 1.0, 0.0) }
+pub fn round(a: f32) -> bloodshot.V3 { v(sn(a), 0.0, cs(a)) }
+pub fn pk(lv: u64, a: u64, b: u64, c: u64) -> u64 { if lv == 0 { a } else if lv == 1 { b } else { c } }
+pub fn pf(lv: u64, a: f32, b: f32, c: f32) -> f32 { if lv == 0 { a } else if lv == 1 { b } else { c } }
+pub fn rad(r: [f32], t: f32) -> f32 { let x = mn(mx(t, 0.0), 0.99999) * (r.len - 1).to_f32(); let k = x.to_u64(); r[k] + (r[k + 1] - r[k]) * (x - k.to_f32()) }
+/// A trunk or a branch: a ring-by-ring tube along the curve, lumpy like bark, open at the foot, `ridge` = how deep the bark folds are.
+pub fn limb(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64, rings: u64, ridge: f32) {
+    let ps: Vec<bloodshot.V3> = []; let ns: Vec<bloodshot.V3> = []
+    for j in 0..(rings + 1) {
+        let t = j.to_f32() / rings.to_f32(); let c = along(pts, t); let d = along(pts, mn(1.0, t + 0.03)).sub(along(pts, mx(0.0, t - 0.03))).unit(); let e = if std.f32.abs(d.x) > 0.8 { v(0.0, 0.0, 1.0) } else { v(1.0, 0.0, 0.0) }; let s = e.sub(d.mul(e.dot(d))).unit(); let w = d.cross(s); let k = rad(r, t)
+        for i in 0..sides { let a = (i.to_f32() + 0.5 * (j % 2).to_f32()) * 6.28318 / sides.to_f32(); let n = s.mul(cs(a)).add(w.mul(sn(a))); let q = c.add(n.mul(k)); let g = 1.0 + ridge * (0.6 * sn(a * 5.0 + 2.0 * sn(t * 5.0)) + 0.7 * fuzz(q, 1.1 / mx(0.03, k))); ps.push(c.add(n.mul(k * g))); ns.push(n) }
+    }
+    for j in 0..rings { for i in 0..sides { let o = j % 2; let a = j * sides + i; let b = j * sides + (i + 1) % sides; let c = (j + 1) * sides + i; let d = (j + 1) * sides + (i + 1) % sides
+        if o == 0 { smooth3(mut m, ps[a], ps[b], ps[c], ns[a], ns[b], ns[c]); smooth3(mut m, ps[b], ps[d], ps[c], ns[b], ns[d], ns[c]) } else { smooth3(mut m, ps[a], ps[b], ps[d], ns[a], ns[b], ns[d]); smooth3(mut m, ps[a], ps[d], ps[c], ns[a], ns[d], ns[c]) } } }
+}
+/// One face of a folded diamond, lit as if it were part of the round thing it sits on.
+pub fn card(mut o: bloodshot.Mesh3D, base: bloodshot.V3, dir: bloodshot.V3, across: bloodshot.V3, lit: bloodshot.V3, l: f32, w: f32, fold: f32) {
+    let top = across.cross(dir).unit(); let t = base.add(dir.mul(l)); let m = base.add(dir.mul(l * 0.48)).add(top.mul(fold * w)); let a = m.sub(across.mul(w * 0.5)); let b = m.add(across.mul(w * 0.5)); smooth3(mut o, base, b, t, lit, lit, lit); smooth3(mut o, base, t, a, lit, lit, lit)
+}
+/// The same, seen from both sides.
+pub fn card2(mut o: bloodshot.Mesh3D, base: bloodshot.V3, dir: bloodshot.V3, across: bloodshot.V3, lit: bloodshot.V3, l: f32, w: f32, fold: f32) { card(mut o, base, dir, across, lit, l, w, fold); let top = across.cross(dir).unit(); card(mut o, base.sub(top.mul(w * 0.02)), dir, across.mul(-1.0), lit.mul(0.7).sub(top.mul(0.5)).unit(), l, w, -fold) }
+/// A crown: flattened balls run together, lumpy.
+pub struct Crown { pub c: Vec<bloodshot.V3> = [], pub r: Vec<f32> = [], pub flat: f32 = 0.8, pub lump: f32 = 0.1, pub freq: f32 = 2.0, pub k: f32 = 0.2, pub fat: f32 = 0.9 }
+pub fn Crown.ball(mut f: Crown, x: f32, y: f32, z: f32, r: f32) { f.c.push(v(x, y, z)); f.r.push(r) }
+impl bloodshot.SdfField for Crown {
+    fn dist(f: Crown, q: bloodshot.V3) -> f32 { let d = 99.0f32; for i in 0..f.c.len() { let r = f.r[i] * f.fat; d = un(d, ell(q, f.c[i], v(r, r * f.flat, r)), f.k) }; d + f.lump * (0.7 * fuzz(q, f.freq) + 0.5 * fuzz(q, f.freq * 2.3)) }
+}
+pub fn Crown.body(f: Crown, step: f32, keep: u64) -> bloodshot.Mesh3D {
+    let lo = v(99.0, 99.0, 99.0); let hi = v(-99.0, -99.0, -99.0); for i in 0..f.c.len() { let e = f.r[i] * 1.05 + f.lump * 1.5 + step; lo = v(mn(lo.x, f.c[i].x - e), mn(lo.y, f.c[i].y - e), mn(lo.z, f.c[i].z - e)); hi = v(mx(hi.x, f.c[i].x + e), mx(hi.y, f.c[i].y + e), mx(hi.z, f.c[i].z + e)) }
+    carve(f, lo, hi, step, keep)
+}
+/// Leaves over a crown, one-sided and facing out, none where another ball would hide them: exactly about `want` of them.
+pub fn Crown.leaves(f: Crown, mut o: bloodshot.Mesh3D, want: u64, l: f32, out: f32, droop: f32, seed: u64) {
+    let sum = 0.0f32; let mid = v(0.0, 0.0, 0.0); for i in 0..f.r.len() { sum += f.r[i] * f.r[i]; mid = mid.add(f.c[i].mul(1.0 / f.r.len().to_f32())) }; let n = want.to_f32() * 1.8; mid = mid.sub(v(0.0, 0.4 * f.r[0], 0.0))
+    for pass in 0..3 {
+        let g = mesh(); let got = 0u64
+        for b in 0..f.c.len() { let each = (n * f.r[b] * f.r[b] / sum).to_u64() + 1; let r = f.r[b]; let c = f.c[b]
+            for i in 0..each {
+                let s = seed + b * 5000 + i; let e = ball(i, each).add(wild(s).mul(0.20)).unit(); if e.y < -0.55 && rnd(s + 5) < 0.4 { continue }; let p = c.add(v(e.x, e.y * f.flat, e.z).mul(r * (0.86 + 0.20 * rnd(s * 7)))); let hid = false; for k in 0..f.c.len() { let w = p.sub(f.c[k]).mul(1.0 / f.r[k]); if k != b && v(w.x, w.y / f.flat, w.z).length() < 0.86 { hid = true } }; if hid { continue }
+                got += 1; let d = v(e.x, e.y / f.flat, e.z).unit(); let w = wild(s + 77); let t = w.sub(d.mul(w.dot(d))).add(v(0.0, -droop, 0.0)).unit(); let dir = t.mul(0.85).add(d.mul(out)).unit(); let ac = dir.cross(d).unit(); let lit = d.mul(0.75).add(p.sub(mid).unit().mul(0.40)).unit(); let k = l * (0.65 + 0.7 * rnd(s * 5)); card(mut g, p.sub(dir.mul(k * 0.35)), dir, ac, lit, k, k * 0.70, -0.14)
+            } }
+        if pass == 2 || got == 0 { put(mut o, g, at(0.0, 0.0, 0.0)); return }; n = n * want.to_f32() / got.to_f32()
+    }
+}
+/// Leaf paint: warm on what faces the sky and stands high, deep below, now and then a turned leaf.
+pub fn tint(q: bloodshot.V3, n: bloodshot.V3, mid: f32, tall: f32, hi: u32, lo: u32, shift: f32, fz: f32) -> u32 {
+    let k = 0.55 * n.y + 0.45 * mx(-1.0, mn(1.0, (q.y - mid) / tall)) + 0.22 * fuzz(q, fz) + shift; if k > 0.0 { ink(hi, 0.85 * mn(1.0, k)) } else { ink(lo, 0.80 * mn(1.0, -k)) }
+}
+/// A bent blade of grass, both sides: 6 triangles (or 2 when `plain`).
+pub fn blade(mut m: bloodshot.Mesh3D, base: bloodshot.V3, o: bloodshot.V3, l: f32, w: f32, lean: f32, bow: f32, plain: bool) {
+    let s = up1().cross(o).unit().mul(w * 0.5); let a = o.mul(lean).add(up1()).unit(); let b = o.mul(lean + bow).add(v(0.0, 1.0 - bow * 0.55, 0.0)).unit(); let p = base.add(a.mul(l * 0.52)); let t = p.add(b.mul(l * 0.48)); let n = o.mul(0.35).add(up1()).unit(); let k = o.mul(0.9).add(v(0.0, 0.55, 0.0)).unit(); let e = o.mul(w * 0.03)
+    if plain { smooth3(mut m, base.sub(s), t, base.add(s), n, n, n); smooth3(mut m, base.sub(s).add(e), base.add(s).add(e), t.add(e), k, k, k); return }
+    let x = s.mul(0.86); let q = p.add(e); let bb = base.add(e)
+    smooth3(mut m, bb.sub(s), bb.add(s), q.add(x), k, k, k); smooth3(mut m, bb.sub(s), q.add(x), q.sub(x), k, k, k); smooth3(mut m, q.sub(x), q.add(x), t.add(e), k, k, k)
+    smooth3(mut m, base.add(s), base.sub(s), p.sub(x), n, n, n); smooth3(mut m, base.add(s), p.sub(x), p.add(x), n, n, n); smooth3(mut m, p.add(x), p.sub(x), t, n, n, n)
+}
+/// A round cupped petal, both sides: 6 triangles.
+pub fn petal(mut m: bloodshot.Mesh3D, c: bloodshot.V3, out: bloodshot.V3, up: bloodshot.V3, l: f32, w: f32, cup: f32) {
+    let s = up.cross(out).unit(); let a = c.add(out.mul(l * 0.62)).add(up.mul(l * cup * 0.42)); let b = c.add(out.mul(l)).add(up.mul(l * cup)); let q = [c, a.add(s.mul(w * 0.5)), b.add(s.mul(w * 0.27)), b.sub(s.mul(w * 0.27)), a.sub(s.mul(w * 0.5))]; let n0 = up; let n1 = up.sub(out.mul(cup * 0.6)).unit(); let u1 = out.mul(0.7).add(up.mul(0.45)).unit(); let e = up.mul(-0.012 * l)
+    for i in 1..4 { smooth3(mut m, q[0], q[i + 1], q[i], n0, n1, n1); smooth3(mut m, q[0].add(e), q[i].add(e), q[i + 1].add(e), u1, u1, u1) }
+}
+/// Year rings: a round face with light and dark bands, facing `n`.
+pub fn yearrings(mut m: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32, sides: u64, bands: u64, rough: f32) {
+    let e = if std.f32.abs(n.x) > 0.8 { v(0.0, 0.0, 1.0) } else { v(1.0, 0.0, 0.0) }; let s = e.sub(n.mul(e.dot(n))).unit(); let w = n.cross(s)
+    let g = |j: u64, i: u64| { let a = (i % sides).to_f32() * 6.28318 / sides.to_f32(); let k = r * j.to_f32() / bands.to_f32() * (1.0 + 0.05 * sn(a * 3.0 + 1.0) + 0.03 * sn(a * 5.0)); c.add(s.mul(cs(a) * k)).add(w.mul(sn(a) * k)).add(n.mul(rough * (rnd(j * 31 + (i % sides) * 7) - 0.5) * (if j == 0 { 0.0 } else { 1.0 }))) }
+    for j in 0..bands { for i in 0..sides { let a = g(j, i); let b = g(j + 1, i); let d = g(j + 1, i + 1); let f = g(j, i + 1); smooth3(mut m, a, b, d, n, n, n); if j > 0 { smooth3(mut m, a, d, f, n, n, n) } } }
+}

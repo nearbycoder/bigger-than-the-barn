@@ -1,0 +1,83 @@
+# name        layer      rgb    smooth metal glow trans     what for. layer = baked Bloodshot tile set (see docs/CONTRACT.md); plain = no pattern, only noise
+plain         plain      C8C8C8 .35  0   0   0     # anything; dye it
+white         plain      EFEBE0 .45  0   0   .1
+black         plain      1B1A1C .40  0   0   0
+red           plain      B8372A .45  0   0   .1
+blue          plain      35608F .45  0   0   .1
+green         plain      4E7A3A .40  0   0   .1
+yellow        plain      E9B63A .45  0   0   .1
+orange        plain      E0762A .45  0   0   .15
+porcelain     plain      F2EBDD .88  0   0   .35   # cups, pots: glazed, a little light goes through
+glaze         plain      4F86A0 .85  0   0   .2
+wax           plain      F1E3C0 .45  0   0   .9    # candles
+flame         plain      FFB347 .10  0   .8  0
+ember         plain      FF5A1A .20  0   .6  0
+glow          plain      FFD79A .30  0   .55 0     # lit windows, lamps
+glass         plain      A9C4C0 .95  0   0   .5
+eye           plain      F6F0E2 .95  0   0   .2
+pupil         plain      0E0C0A .97  0   0   0
+gold          metal      F2B84B .78  1   0   0
+brass         metal      D2A24C .72  1   0   0
+silver        metal      DADDE0 .80  1   0   0
+copper        metal      D07A4A .72  1   0   0
+iron          metal      4A4C50 .46  .85 0   0
+steel         metal      A3A8AD .62  1   0   0
+rust          metal      8A4A2A .18  .3  0   0
+tin           metal      B9BDBD .58  .9  0   0
+wood_x        planks_x   8A6238 .28  0   0   0     # sawn wood, grain along x
+wood_y        planks_y   8A6238 .28  0   0   0
+wood_z        planks_z   8A6238 .28  0   0   0
+pine_x        planks_x   C89A5E .24  0   0   0     # pale new wood
+pine_y        planks_y   C89A5E .24  0   0   0
+pine_z        planks_z   C89A5E .24  0   0   0
+barn_x        planks_x   9A3B2A .22  0   0   0     # painted barn-red boards
+barn_y        planks_y   9A3B2A .22  0   0   0
+barn_z        planks_z   9A3B2A .22  0   0   0
+paint_x       planks_x   D9D2BE .30  0   0   0     # painted boards: dye them
+paint_y       planks_y   D9D2BE .30  0   0   0
+paint_z       planks_z   D9D2BE .30  0   0   0
+bark          bark       6B5440 .10  0   0   0
+birchbark     bark       CFC8B8 .15  0   0   0
+leaves        leaf       5E8A2E .24  0   0   .75
+leaves_gold   leaf       C9952E .24  0   0   .8
+needles       leaf       35603A .20  0   0   .45
+blades        leaf       86A03A .20  0   0   .8    # grass, reeds, stalks
+petal         plain      E6708A .30  0   0   .8
+moss          grass      6C7F34 .08  0   0   .3
+turf          grass      6F8A34 .10  0   0   .3
+soil          dirt       6A4B32 .10  0   0   0
+gravel        gravel     9A8C78 .15  0   0   0
+sand          gravel     CBB48A .15  0   0   0
+rock          rock       857B6E .16  0   0   0
+chalk         rock       CFC7B6 .14  0   0   .1
+snow          snow       E8EEF6 .35  0   0   .7
+plaster       plaster    E6D9BE .16  0   0   0
+limewash      plaster    F1EADB .18  0   0   0
+ochre         plaster    D9A860 .16  0   0   0
+rosewash      plaster    D08A70 .16  0   0   0
+brick         brick      A25A40 .18  0   0   0
+cobble        cobble     8E8676 .20  0   0   0
+ashlar        ashlar     B3A891 .16  0   0   0     # castle and church stone, cut blocks
+fieldstone    fieldstone 978C7A .15  0   0   0     # farm walls, chimneys
+thatch        thatch     B08E52 .10  0   0   .15
+straw         thatch     D6B25E .14  0   0   .3
+rooftile      rooftile   A9553A .22  0   0   0     # clay tiles
+slate         rooftile   5C6470 .34  0   0   0
+cloth         cloth      C9B48A .10  0   0   .35   # dye it
+linen         cloth      EEE6D2 .10  0   0   .5
+wool          fur        E9DFC8 .06  0   0   .4
+fur           fur        8A6A48 .12  0   0   .25   # dye it
+feather       feather    B98A5A .22  0   0   .4    # dye it
+leather       leather    6B4327 .40  0   0   .05
+hide          leather    B98E66 .30  0   0   .2    # cows, pigs, horses
+skin          plain      DBA384 .34  0   0   .8    # people
+wicker        wicker     B98A4E .20  0   0   .1
+scales        scales     3F7F5A .46  0   0   .35   # the dragon's back; the game recolours it
+belly         scales     E2C48A .40  0   0   .55
+membrane      leather    D9673A .34  0   0   1     # wings: light comes through
+horn          horn       E4D3AE .55  0   0   .35
+crust         plain      C98A44 .30  0   0   .25   # pies, bread
+cheese        plain      F0C04A .42  0   0   .7
+fruit         plain      C8352A .62  0   0   .45
+pumpkin       plain      D9772A .42  0   0   .4
+flesh         plain      E8A49A .40  0   0   .8

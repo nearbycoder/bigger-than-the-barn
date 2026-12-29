@@ -1,0 +1,12 @@
+/// The biggest things a dragon can want in act two.
+namespace bloodshot.FAMILY
+priv const ALL: [str; 10] = ["barn", "church", "windmill", "dovecote", "townhall", "barge", "catapult", "watchtower", "granary", "forge"]
+priv fn one(n: str, lod: u64) -> Option<Model> {
+    if n == "barn" { return .Some(barn(lod)) }; if n == "church" { return .Some(church(lod)) }; if n == "windmill" { return .Some(windmill(lod)) }; if n == "dovecote" { return .Some(dovecote(lod)) }; if n == "townhall" { return .Some(townhall(lod)) }
+    if n == "barge" { return .Some(barge(lod)) }; if n == "catapult" { return .Some(catapult(lod)) }; if n == "watchtower" { return .Some(watchtower(lod)) }; if n == "granary" { return .Some(granary(lod)) }; if n == "forge" { return .Some(forge(lod)) }; .None
+}
+/// name, name_l1, name_l2: the far ones are built again with fewer, bigger pieces.
+priv fn make(name: str) -> Option<Model> {
+    for n in ALL { for l in 0..3 { let full = if l == 0 { "$n" } else { "${n}_l$l" }; if name == full { match one(n, l) { .Some { value } => { let m = value; m.name = "$full"; return .Some(m) }, .None => { return .None } } } } }; .None
+}
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

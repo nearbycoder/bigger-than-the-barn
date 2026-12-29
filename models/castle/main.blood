@@ -1,0 +1,17 @@
+/// The king's things: castle, camp, and the abbey on the hill.
+namespace bloodshot.FAMILY
+priv fn build(name: str, q: u64) -> Option<Model> {
+    if name == "keep" { return .Some(keep(q)) }; if name == "gatehouse" { return .Some(gatehouse(q)) }; if name == "wall" { return .Some(wall20(q)) }; if name == "tower" { return .Some(tower(q)) }
+    if name == "banner" { return .Some(banner(q)) }; if name == "tent" { return .Some(tent(q)) }; if name == "trebuchet" { return .Some(trebuchet(q)) }; if name == "brazier" { return .Some(brazier(q)) }
+    if name == "abbey" { return .Some(abbey(q)) }; if name == "viaduct" { return .Some(viaduct(q)) }; .None
+}
+/// name_l1 and name_l2 are built with fewer pieces first (q = 1, 2) and only then thinned out.
+priv fn make(name: str) -> Option<Model> {
+    for n in ALL { for (tag, q, share) in [("_l1", 1u64, 0.30f32), ("_l2", 2u64, 0.08f32)] { if name == "$n$tag" {
+        let full = match build(n, 0) { .Some { value } => value.tris(), .None => 0u64 }
+        match build(n, q) { .Some { value } => { let k = full.to_f32() * share / value.tris().to_f32(); let o = if k < 0.95 { value.lighter(k, tag) } else { value.lighter(0.999, tag) }; return .Some(o) }, .None => { return .None } }
+    } } }
+    build(name, 0)
+}
+priv const ALL: [str; 10] = ["banner", "tent", "trebuchet", "brazier", "wall", "tower", "gatehouse", "keep", "abbey", "viaduct"]
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

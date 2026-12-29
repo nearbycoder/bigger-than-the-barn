@@ -1,0 +1,52 @@
+/// Paint pots, crooked beams, single stones, tufts: what this family needs on top of the kit.
+namespace bloodshot.FAMILY
+
+/// A mesh that is painted piece by piece, so that neighbours differ.
+pub struct Pot { pub mesh: bloodshot.Mesh3D, pub dye: Vec<u32> = [] }
+pub fn pot() -> Pot { Pot { mesh: mesh() } }
+pub fn Pot.lay(mut o: Pot, m: bloodshot.Mesh3D, x: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) {
+    let i0 = o.mesh.positions.len(); o.mesh.push_mesh(m, x)
+    for i in i0..o.mesh.positions.len() { o.dye.push(f(o.mesh.positions[i], o.mesh.normals[i])) }
+}
+pub fn Model.pour(mut m: Model, node: str, mat: str, o: Pot) {
+    let c = mesh(); put(mut c, o.mesh, here()); let d: Vec<u32> = []; for k in o.dye { d.push(k) }
+    m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move c, dye: move d })
+}
+pub fn here() -> bloodshot.Transform3D { at(0.0, 0.0, 0.0) }
+/// Two paints, one over the other.
+pub fn over(a: u32, b: u32) -> u32 {
+    let ka = (a >> 24u32).to_f32() / 255.0; let kb = (b >> 24u32).to_f32() / 255.0; let k = kb + ka * (1.0 - kb); if k < 0.004 { return 0u32 }
+    let o = 0u32; for s in [0u32, 8u32, 16u32] { let x = ((a >> s) & 255u32).to_f32(); let y = ((b >> s) & 255u32).to_f32(); let z = (y * kb + x * ka * (1.0 - kb)) / k; o = o | (mx(0.0, mn(255.0, z)).to_u32() << s) }
+    o | ((k * 255.0).to_u32() << 24u32)
+}
+/// A sawn or split beam: eight-sided with worn corners, bent a little on its way from a to b.
+pub fn beam(a: bloodshot.V3, b: bloodshot.V3, up: bloodshot.V3, w: f32, h: f32, ch: f32, wob: f32, seed: u64, n: u64) -> bloodshot.Mesh3D {
+    let o = mesh(); let d = b.sub(a).unit(); let sx = up.cross(d).unit(); let sy = d.cross(sx).unit(); let x = w * 0.5; let y = h * 0.5
+    let ring = [v(x - ch, -y, 0.0), v(x, -y + ch, 0.0), v(x, y - ch, 0.0), v(x - ch, y, 0.0), v(-x + ch, y, 0.0), v(-x, y - ch, 0.0), v(-x, -y + ch, 0.0), v(-x + ch, -y, 0.0)]
+    let pts: Vec<bloodshot.V3> = []
+    for j in 0..(n + 1) { let t = j.to_f32() / n.to_f32(); let e = 4.0 * t * (1.0 - t); let c = a.lerp(b, t).add(sx.mul(wob * e * (rnd(seed * 31 + j) * 2.0 - 1.0))).add(sy.mul(wob * e * (rnd(seed * 37 + j) * 2.0 - 1.0))); for k in 0..8 { let q = 1.0 + 0.10 * (rnd(seed * 41 + j * 8 + k) - 0.5); pts.push(c.add(sx.mul(ring[k].x * q)).add(sy.mul(ring[k].y * q))) } }
+    for j in 0..n { for k in 0..8 { let k2 = (k + 1) % 8; let p0 = pts[j * 8 + k]; let p1 = pts[j * 8 + k2]; let p2 = pts[j * 8 + 8 + k2]; let p3 = pts[j * 8 + 8 + k]; flat3(mut o, p0, p1, p2); flat3(mut o, p0, p2, p3) } }
+    for k in 1..7 { flat3(mut o, pts[0], pts[k + 1], pts[k]); flat3(mut o, pts[n * 8], pts[n * 8 + k], pts[n * 8 + k + 1]) }
+    o.creased_normals(32.0)
+}
+/// One roughly squared stone about its own middle.
+pub fn stone(s: bloodshot.V3, seed: u64, rough: f32) -> bloodshot.Mesh3D {
+    let m = mesh(); box_c(mut m, v(0.0, 0.0, 0.0), s, mn(s.x, mn(s.y, s.z)) * 0.24); let o = wild(seed + 900).mul(40.0); let k = 2.2 / mx(s.x, s.z)
+    bend(m, 40.0, |q| { let w = q.add(o); v(q.x * (1.0 + rough * fuzz(w, k)), q.y * (1.0 + rough * 0.8 * fuzz(w.add(v(3.0, 1.0, 7.0)), k)), q.z * (1.0 + rough * fuzz(w.add(v(9.0, 5.0, 2.0)), k))) })
+}
+/// Long grass round a foot of something.
+pub fn tufts(mut o: bloodshot.Mesh3D, c: bloodshot.V3, rx: f32, rz: f32, n: u64, h: f32, seed: u64) {
+    for i in 0..n { let s = seed * 100 + i; let g = i.to_f32() * 2.39996; let e = 0.75 + 0.45 * rnd(s + 3); let d0 = v(sn(g), 0.0, cs(g)); let d = d0.mul(0.25 + 0.5 * rnd(s + 21)).add(v(0.0, 1.0, 0.0)).unit(); let a = mesh(); let b = mesh(); leaf(mut a, mut b, c.add(v(d0.x * rx * e, -0.01, d0.z * rz * e)), d, v(cs(g), 0.0, -sn(g)), v(d0.x * 0.4, 1.0, d0.z * 0.4).unit(), h * (0.6 + 0.6 * rnd(s + 8)), h * 0.13, 0.0); put(mut o, a, here()); put(mut o, b, here()) }
+}
+pub fn blade_ink(q: bloodshot.V3, n: bloodshot.V3) -> u32 { over(ink(0x5C7A2C, 0.35 + 0.3 * fuzz(q, 9.0)), ink(0xD2C870, 0.5 * ramp(0.05, 0.30, q.y))) }
+/// Old wood out of doors: silver on top, dark below, green at the foot.
+pub fn grey(q: bloodshot.V3, n: bloodshot.V3, tone: f32) -> u32 {
+    let a = ink(if tone > 0.5 { 0xA89F8C } else { 0x8A7C66 }, 0.45 + 0.35 * tone * ramp(-0.4, 0.9, n.y)); let b = ink(0x2E2116, 0.55 * ramp(0.15, 0.85, fuzz(q, 6.0 + 3.0 * tone)) + 0.35 * ramp(0.1, -0.8, n.y)); over(a, b)
+}
+pub fn mossy(under: u32, q: bloodshot.V3, k: f32) -> u32 { over(under, ink(if fuzz(q, 11.0) > 0.1 { 0x76853A } else { 0x4E6128 }, k)) }
+/// Bare stone: pale worn edges on top, rust and grey lichen, dark damp below.
+pub fn stony(q: bloodshot.V3, n: bloodshot.V3, tone: f32) -> u32 {
+    let c = if tone < 0.25 { 0x7C776Cu32 } else if tone < 0.5 { 0xA8987Cu32 } else if tone < 0.75 { 0x8C8C84u32 } else { 0xB8A88Eu32 }
+    let a = over(ink(c, 0.55), ink(0x3A352C, 0.5 * ramp(0.1, -0.9, n.y) + 0.25 * ramp(0.2, 0.9, fuzz(q, 5.0)))); let l = fuzz(q.add(v(7.0, 3.0, 5.0)), 8.0); if l > 0.62 && n.y > -0.2 { over(a, ink(if tone > 0.6 { 0xC79A3E } else { 0xC8CBB4 }, 0.55)) } else { a }
+}
+pub fn dist2(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 { let ex = bx - ax; let ey = by - ay; let t = mx(0.0, mn(1.0, ((x - ax) * ex + (y - ay) * ey) / mx(0.000001, ex * ex + ey * ey))); let dx = x - ax - ex * t; let dy = y - ay - ey * t; std.f32.sqrt(dx * dx + dy * dy) }

@@ -1,0 +1,31 @@
+/// Everything that grows in the valley, and what it grows on. Models drawn by the thousand make their own lighter copies.
+namespace bloodshot.FAMILY
+priv fn make(name: str) -> Option<Model> {
+    for (s, lv) in [("", 0u64), ("_l1", 1u64), ("_l2", 2u64)] {
+        if name == "oak${s}" { return .Some(oak(name, lv)) }
+        if name == "birch${s}" { return .Some(birch(name, lv)) }
+        if name == "pine${s}" { return .Some(pine(name, lv)) }
+        if name == "willow${s}" { return .Some(willow(name, lv)) }
+        if name == "appletree${s}" { return .Some(appletree(name, lv)) }
+        if name == "bush${s}" { return .Some(bush(name, lv)) }
+        if name == "hedge${s}" { return .Some(hedge(name, lv)) }
+        if name == "tuft${s}" { return .Some(tuft(name, lv)) }
+        if name == "tallgrass${s}" { return .Some(tallgrass(name, lv)) }
+        if name == "flowers_a${s}" { return .Some(poppies(name, lv)) }
+        if name == "flowers_b${s}" { return .Some(daisies(name, lv)) }
+        if name == "reeds${s}" { return .Some(reeds(name, lv)) }
+        if name == "lily${s}" { return .Some(lily(name, lv)) }
+        if name == "fern${s}" { return .Some(fern(name, lv)) }
+        if name == "wheat${s}" { return .Some(wheat(name, lv)) }
+    }
+    if name == "mushroom" { return .Some(mushroom()) }
+    if name == "rock_a" { return .Some(rock_a()) }
+    if name == "rock_b" { return .Some(rock_b()) }
+    if name == "rock_c" { return .Some(rock_c()) }
+    if name == "boulder" { return .Some(boulder()) }
+    if name == "log" { return .Some(log_()) }
+    if name == "stump" { return .Some(stump()) }
+    .None
+}
+priv const ALL: [str; 22] = ["oak", "birch", "pine", "willow", "appletree", "bush", "hedge", "tuft", "tallgrass", "flowers_a", "flowers_b", "reeds", "lily", "fern", "mushroom", "wheat", "rock_a", "rock_b", "rock_c", "boulder", "log", "stump"]
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

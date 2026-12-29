@@ -1,0 +1,7 @@
+namespace bloodshot.FAMILY
+pub fn keep(q: u64) -> Model { Model { name: "keep" } }
+pub fn gatehouse(q: u64) -> Model { Model { name: "gatehouse" } }
+pub fn wall20(q: u64) -> Model { Model { name: "wall" } }
+pub fn tower(q: u64) -> Model { Model { name: "tower" } }
+pub fn abbey(q: u64) -> Model { Model { name: "abbey" } }
+pub fn viaduct(q: u64) -> Model { Model { name: "viaduct" } }

@@ -1,0 +1,48 @@
+/// Bench tools for small things: outlines from a row of numbers, drawings pressed onto a curved surface, aged metals.
+namespace bloodshot.FAMILY
+
+pub fn shrink(mut m: Model) { for i in 0..m.parts.len() { for j in 0..m.parts[i].mesh.positions.len() { m.parts[i].mesh.positions[j] = m.parts[i].mesh.positions[j].mul(0.01) } } }
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn sq(x: f32) -> f32 { std.f32.sqrt(mx(0.0, x)) }
+/// A smooth curve through evenly spaced numbers, at 0..1.
+pub fn rr(a: [f32], t: f32) -> f32 {
+    let n = a.len - 1; let x = mx(0.0, mn(0.99999, t)) * n.to_f32(); let i = x.to_u64(); let u = x - i.to_f32(); let e = a[if i > 0 { i - 1 } else { 0u64 }]; let b = a[i]; let c = a[i + 1]; let d = a[if i + 2 < a.len { i + 2 } else { a.len - 1 }]
+    0.5 * (2.0 * b + (c - e) * u + (2.0 * e - 5.0 * b + 4.0 * c - d) * u * u + (3.0 * b - e - 3.0 * c + d) * u * u * u)
+}
+/// Adds the wall of a pot to an outline: radii at even heights between y0 and y1, moved in or out by off.
+pub fn wall(mut g: Vec<bloodshot.Profile3D>, a: [f32], y0: f32, y1: f32, rows: u64, off: f32) { for i in 0..(rows + 1) { let t = i.to_f32() / rows.to_f32(); g.push(p(rr(a, t) + off, y0 + (y1 - y0) * t)) } }
+pub fn wall_down(mut g: Vec<bloodshot.Profile3D>, a: [f32], y0: f32, y1: f32, rows: u64, off: f32) { for i in 0..(rows + 1) { let t = 1.0 - i.to_f32() / rows.to_f32(); g.push(p(rr(a, t) + off, y0 + (y1 - y0) * t)) } }
+/// Lays a drawing made in the XY plane onto a surface given as a function of (x, y). Its z becomes height above the surface.
+pub fn press(m: bloodshot.Mesh3D, most: f32, f: (f32, f32) -> bloodshot.V3) -> bloodshot.Mesh3D {
+    let d = dice(m, most)
+    for i in 0..d.positions.len() { let q = d.positions[i]; let o = f(q.x, q.y); let ex = f(q.x + 0.03, q.y).sub(o).unit(); let e2 = f(q.x, q.y + 0.03).sub(o).unit(); let n = ex.cross(e2).unit(); let ey = n.cross(ex); let w = d.normals[i]; d.positions[i] = o.add(n.mul(q.z)); d.normals[i] = ex.mul(w.x).add(ey.mul(w.y)).add(n.mul(w.z)).unit() }
+    d
+}
+/// Flat shapes in the XY plane, facing +Z, at height z.
+pub fn dot2(mut m: bloodshot.Mesh3D, x: f32, y: f32, rx: f32, ry: f32, deg: f32, n: u64, z: f32) {
+    let c = cs(deg * 0.0174533); let s = sn(deg * 0.0174533); let u = v(0.0, 0.0, 1.0)
+    for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32(); let b = (i + 1).to_f32() * 6.28318 / n.to_f32(); smooth3(mut m, v(x, y, z), v(x + c * cs(a) * rx - s * sn(a) * ry, y + s * cs(a) * rx + c * sn(a) * ry, z), v(x + c * cs(b) * rx - s * sn(b) * ry, y + s * cs(b) * rx + c * sn(b) * ry, z), u, u, u) }
+}
+pub fn fill2(mut m: bloodshot.Mesh3D, pts: [bloodshot.Point2], z: f32) {
+    let d = plate(pts); let i = 0u64; let u = v(0.0, 0.0, 1.0)
+    while i + 2 < d.indices.len() { let a = d.positions[d.indices[i].to_u64()]; let b = d.positions[d.indices[i + 1].to_u64()]; let c = d.positions[d.indices[i + 2].to_u64()]; if a.z > 0.0 && b.z > 0.0 && c.z > 0.0 { smooth3(mut m, v(a.x, a.y, z), v(b.x, b.y, z), v(c.x, c.y, z), u, u, u) }; i += 3 }
+}
+pub fn ink2(mut m: bloodshot.Mesh3D, pts: [bloodshot.Point2], w: f32, z: f32) { put(mut m, line_along(pts, w), at(0.0, 0.0, z)) }
+/// A frame whose y axis is n, turned about it by a (radians).
+pub fn facing(n: bloodshot.V3, a: f32, o: bloodshot.V3) -> bloodshot.Transform3D { let t = if ab(n.y) < 0.95 { v(0.0, 1.0, 0.0) } else { v(1.0, 0.0, 0.0) }; let e = t.cross(n).unit(); let g = e.cross(n).unit(); let x = e.mul(cs(a)).add(g.mul(sn(a))).unit(); bloodshot.Transform3D { x, y: n, z: x.cross(n).unit(), origin: o } }
+/// The same with its own length, thickness and width: links of a chain.
+pub fn stretched(dir: bloodshot.V3, up: bloodshot.V3, k: f32, o: bloodshot.V3) -> bloodshot.Transform3D { let x = dir.unit(); let z = x.cross(up).unit(); let y = z.cross(x).unit(); bloodshot.Transform3D { x: x.mul(k), y, z, origin: o } }
+pub fn blob(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: bloodshot.V3, n: u32) { let b = bloodshot.Mesh3D.icosphere(1.0, n); for i in 0..b.positions.len() { let q = b.positions[i]; b.positions[i] = v(c.x + q.x * r.x, c.y + q.y * r.y, c.z + q.z * r.z); b.normals[i] = v(q.x / r.x, q.y / r.y, q.z / r.z).unit() }; put(mut m, b, at(0.0, 0.0, 0.0)) }
+
+// ------------------------------------------------------------------ age
+pub fn grime(q: bloodshot.V3) -> f32 { ramp(-0.15, 0.95, fuzz(q, 0.85) + 0.55 * fuzz(q.add(v(3.0, 1.0, 7.0)), 2.6)) }
+pub fn old_silver(q: bloodshot.V3) -> u32 { let g = grime(q); if g > 0.02 { ink(0x54432E, 0.72 * g) } else { ink(0xFFFBF0, 0.35) } }
+pub fn old_gold(q: bloodshot.V3) -> u32 { let g = grime(q); if g > 0.02 { ink(0x6A3A12, 0.62 * g) } else { ink(0xFFE9A8, 0.30) } }
+pub fn old_brass(q: bloodshot.V3) -> u32 { let g = grime(q); if g > 0.02 { ink(0x4A3216, 0.70 * g) } else { ink(0xFFDD90, 0.30) } }
+pub fn old_iron(q: bloodshot.V3) -> u32 { let g = grime(q); if g > 0.12 { ink(0x8A4A22, 0.62 * g) } else { ink(0x8C8F94, 0.22) } }
+/// A five-petalled flower with leaves, for painting on china.
+pub fn sprig(mut petal: bloodshot.Mesh3D, mut mid: bloodshot.Mesh3D, mut green: bloodshot.Mesh3D, x: f32, y: f32, s: f32, deg: f32) {
+    let z = 0.014; for i in 0..5 { let a = deg + i.to_f32() * 72.0; let r = a * 0.0174533; dot2(mut petal, x + cs(r) * s * 0.52, y + sn(r) * s * 0.52, s * 0.46, s * 0.38, a, 8u64, z + 0.002 * i.to_f32()) }
+    dot2(mut mid, x, y, s * 0.24, s * 0.24, 0.0, 7u64, z + 0.018)
+    for (d, l) in [(-58.0f32, 1.0f32), (-122.0, 1.0), (28.0, 0.7), (158.0, 0.7)] { let r = d * 0.0174533; let q = r + 0.3; ink2(mut green, [pt(x + cs(r) * s * 0.6, y + sn(r) * s * 0.6), pt(x + cs(r) * s * 1.35 * l, y + sn(r) * s * 1.2 * l), pt(x + cs(q) * s * 2.0 * l, y + sn(q) * s * 1.55 * l)], s * 0.10, 0.008); dot2(mut green, x + cs(q) * s * 2.2 * l, y + sn(q) * s * 1.7 * l, s * 0.52, s * 0.22, d + 25.0, 8u64, 0.012); dot2(mut green, x + cs(r - 0.25) * s * 1.55 * l, y + sn(r - 0.25) * s * 1.3 * l, s * 0.40, s * 0.17, d - 40.0, 8u64, 0.011) }
+}

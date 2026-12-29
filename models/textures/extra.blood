@@ -1,0 +1,67 @@
+/// The shader's helpers: noise, caustics, water, and the evening sky for metal to reflect.
+namespace bloodshot.bttb_textures
+
+priv fn field(f: (f32, f32) -> f32) -> bloodshot.Field2D { let o = Vec.with_capacity<f32>(D * D); for y in 0..D { for x in 0..D { o.push(f((x.to_f32() + 0.5) / D.to_f32(), (y.to_f32() + 0.5) / D.to_f32())) } }; bloodshot.Field2D { w: D.to_u32(), h: D.to_u32(), data: move o } }
+priv fn level(mut f: bloodshot.Field2D, q: f32) { let (a, b) = span(f, q); for i in 0..f.data.len() { f.data[i] = c1((f.data[i] - a) / (b - a)) } }
+/// Every value becomes its rank, so all greys are equally common.
+priv fn rank(mut f: bloodshot.Field2D) { let (a, b) = span(f, 0.0); let bins = Vec.filled<u32>(65536, 0u32); for x in f.data { bins[(c1((x - a) / (b - a)) * 65535.0).to_u64()] += 1u32 }; let acc: Vec<f32> = []; let sum = 0u32; for i in 0..65536 { acc.push((sum.to_f32() + 0.5 * bins[i].to_f32()) / f.data.len().to_f32()); sum += bins[i] }; for i in 0..f.data.len() { f.data[i] = acc[(c1((f.data[i] - a) / (b - a)) * 65535.0).to_u64()] } }
+
+pub fn noise(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let r = field(|u, v| { let wu = u + 0.05 * fb(u, v, 4i32, 4i32, 3u32, 601u32); let wv = v + 0.05 * fb(u, v, 4i32, 4i32, 3u32, 602u32); fb(wu, wv, 4i32, 4i32, 7u32, 603u32) }); level(mut r, 0.002)
+    let g = field(|u, v| fb(u, v, 16i32, 16i32, 5u32, 604u32)); level(mut g, 0.002)
+    let b = field(|u, v| { let c = vo(u, v, 16i32, 16i32, 1.0, 0.0, 605u32); c.f1 }); level(mut b, 0.0005)
+    let a = field(|u, v| rn((u * 512.0).to_i32(), (v * 512.0).to_i32(), 606u32))
+    for pass in 0..8 { let s = a.blur_gaussian(1.1, bloodshot.Wrap2D.Repeat); for i in 0..a.data.len() { a.data[i] -= s.data[i] }; rank(mut a) }
+    let o: Vec<u8> = []; for i in 0..D * D { o.push(by(r.data[i])); o.push(by(g.data[i])); o.push(by(b.data[i])); o.push(by(a.data[i])) }
+    save("$d/noise.rgba", move o)
+}
+
+/// Waves that repeat: whole numbers of crests across the tile. Height, and slope along u and v.
+priv struct Sea { pub kx: Vec<f32> = [], pub ky: Vec<f32> = [], pub am: Vec<f32> = [], pub ph: Vec<f32> = [] }
+priv fn sea(lo: f32, hi: f32, n: u64, wind: f32, spread: f32, s: u32) -> Sea {
+    let w = Sea {}; for i in 0..n { let k = lo * pw(hi / lo, (i.to_f32() + rk(i, s)) / n.to_f32()); let a = wind + (rk(i, s + 1u32) - 0.5) * spread; let x = fl(k * cs(a) + 0.5); let y = fl(k * sn(a) + 0.5); let l = sq(x * x + y * y); if l < 0.5 { continue }; w.kx.push(x); w.ky.push(y); w.am.push(pw(l, -1.35)); w.ph.push(rk(i, s + 2u32) * TAU) }; w
+}
+priv fn Sea.at(w: Sea, u: f32, v: f32) -> (f32, f32, f32) { let h = 0.0f32; let x = 0.0f32; let y = 0.0f32; for i in 0..w.kx.len() { let p = TAU * (w.kx[i] * u + w.ky[i] * v) + w.ph[i]; h += w.am[i] * sn(p); let c = w.am[i] * cs(p) * TAU; x += c * w.kx[i]; y += c * w.ky[i] }; (h, x, y) }
+
+/// Light falls through a rippled surface and lands where it is bent to: the bright threads are where it folds over itself.
+pub fn caustics(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let w = sea(2.2, 11.0, 46u64, 0.4, TAU, 611u32); let sum = 0.0f32; for i in 0..64 { for j in 0..64 { let (h, x, y) = w.at(i.to_f32() / 64.0, j.to_f32() / 64.0); sum += x * x + y * y } }
+    let bend = 0.040 / sq(sum / 4096.0); let n = 3072u64; let m = D * 2; let acc = Vec.filled<f32>(m * m, 0.0f32); let mf = m.to_f32(); let mi = m.to_i32()
+    for y in 0..n { for x in 0..n {
+        let u = (x.to_f32() + 0.5) / n.to_f32(); let v = (y.to_f32() + 0.5) / n.to_f32(); let (h, sx, sy) = w.at(u, v); let px = (u + sx * bend) * mf - 0.5; let py = (v + sy * bend) * mf - 0.5; let fx = fl(px); let fy = fl(py); let a = px - fx; let b = py - fy
+        let x0 = wr(fx.to_i32(), mi).to_u64(); let y0 = wr(fy.to_i32(), mi).to_u64(); let x1 = (x0 + 1) % m; let y1 = (y0 + 1) % m; acc[y0 * m + x0] += (1.0 - a) * (1.0 - b); acc[y0 * m + x1] += a * (1.0 - b); acc[y1 * m + x0] += (1.0 - a) * b; acc[y1 * m + x1] += a * b
+    } }
+    let o: Vec<u8> = []; let k = 1.0 / (9.0 * 4.0)
+    for y in 0..D { for x in 0..D { let q = (acc[(y * 2) * m + x * 2] + acc[(y * 2) * m + x * 2 + 1] + acc[(y * 2 + 1) * m + x * 2] + acc[(y * 2 + 1) * m + x * 2 + 1]) * k; o.push(by(1.0 - ex(-mx(0.0, q - 0.45) * 0.42))) } }
+    save("$d/caustics.grey", move o)
+}
+
+pub fn water(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let w = sea(2.0, 46.0, 90u64, 0.5, 3.6, 621u32); let sum = 0.0f32; for i in 0..64 { for j in 0..64 { let (h, x, y) = w.at((i.to_f32() + 0.3) / 64.0, (j.to_f32() + 0.3) / 64.0); sum += x * x + y * y } }
+    let k = 0.30 / sq(sum / 4096.0); let hh = Vec.with_capacity<f32>(D * D); let sx = Vec.with_capacity<f32>(D * D); let sy = Vec.with_capacity<f32>(D * D)
+    // The sample point is pushed towards the crests, which makes them narrower than the troughs.
+    for y in 0..D { for x in 0..D { let u = (x.to_f32() + 0.5) / 512.0; let v = (y.to_f32() + 0.5) / 512.0; let (h0, x0, y0) = w.at(u, v); let c = k * 0.018; let (h, dx, dy) = w.at(u + x0 * c, v + y0 * c); hh.push(h); sx.push(dx * k); sy.push(dy * k) } }
+    let f = bloodshot.Field2D { w: 512u32, h: 512u32, data: move hh }; level(mut f, 0.001); let o: Vec<u8> = []
+    for i in 0..D * D { let x = -sx[i]; let y = sy[i]; let q = 1.0 / sq(1.0 + x * x + y * y); o.push(by(x * q * 0.5 + 0.5)); o.push(by(y * q * 0.5 + 0.5)); o.push(by(f.data[i])) }
+    save("$d/water.rgb", move o)
+}
+
+/// The sky an hour before sunset, all the way round: u goes once round the horizon (the sun at u = 0.5), the top row is straight up.
+pub fn env(d: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let o: Vec<u8> = []
+    for y in 0..512 { for x in 0..1024 {
+        let u = (x.to_f32() + 0.5) / 1024.0; let v = (y.to_f32() + 0.5) / 512.0; let az = (u - 0.5) * TAU; let el = (0.5 - v) * 3.14159265; let ce = cs(el); let up = sn(el); let se = 0.20f32; let dot = ce * cs(az) * cs(se) + up * sn(se); let ang = std.f32.acos(mx(-1.0, mn(1.0, dot)))
+        let e = mx(up, 0.0); let near = 0.5 + 0.5 * cs(az); let k = pw(e, 0.45); let hz = (mix(0.62, 1.05, near), mix(0.48, 0.62, near), mix(0.46, 0.26, near)); let zn = (0.10f32, 0.21f32, 0.42f32)
+        let r = mix(hz.0, zn.0, k); let g = mix(hz.1, zn.1, k); let b = mix(hz.2, zn.2, k); let glow = ex(-ang * 3.2) * 1.3 + ex(-ang * 11.0) * 2.4; let sun = ss(0.075, 0.045, ang) * 14.0
+        r += glow * 1.0 + sun; g += glow * 0.62 + sun * 0.82; b += glow * 0.24 + sun * 0.5
+        // Long clouds, lit from below and from the side.
+        if up > 0.01 { let far = 1.0 / (up + 0.12); let cx = fr(u + 0.02 * gn(u, v, 6i32, 12i32, 631u32)); let cl = fb(cx, v * 1.0 + 0.0 * far, 5i32, 14i32, 6u32, 632u32); let den = ss(0.02, 0.45, cl - 0.10 * ss(0.55, 1.0, up)) * ss(0.02, 0.10, up); let lit = c1(0.55 + 1.2 * (fb(cx, v + 0.012, 5i32, 14i32, 6u32, 632u32) - cl) + 0.3 * near); let hot = 0.35 + 0.9 * near * ex(-up * 1.2)
+            r = mix(r, mix(0.30, 1.35 * hot + 0.25, lit), den * 0.8); g = mix(g, mix(0.25, 0.80 * hot + 0.22, lit), den * 0.8); b = mix(b, mix(0.32, 0.46 * hot + 0.24, lit), den * 0.8) }
+        // Fields and a line of trees below the horizon.
+        let ridge = 0.035 + 0.030 * fb(u, 0.5, 9i32, 1i32, 5u32, 633u32); let land = ss(0.004, -0.004, up - ridge); let dn = mx(-up, 0.0); let gr = fb(u, v, 24i32, 30i32, 4u32, 634u32); let sw = 0.5 + 0.5 * near; let haze = ex(-dn * 7.0)
+        let lr = mix(0.17 + 0.05 * gr, 0.62 * sw, haze * 0.6); let lg = mix(0.15 + 0.045 * gr, 0.40 * sw, haze * 0.6); let lb = mix(0.055 + 0.01 * gr, 0.20 * sw, haze * 0.6); let tr = ss(-0.012, 0.012, up); lr = mix(lr, 0.16 + 0.12 * near, tr * 0.7); lg = mix(lg, 0.12 + 0.06 * near, tr * 0.7); lb = mix(lb, 0.08, tr * 0.7)
+        r = mix(r, lr, land); g = mix(g, lg, land); b = mix(b, lb, land)
+        for q in [r, g, b] { let t = q * 0.92; o.push(by(gam((t * (1.0 + t / 9.0)) / (1.0 + t * 0.72)))) }
+    } }
+    save("$d/env.rgb", move o)
+}

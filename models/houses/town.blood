@@ -1,0 +1,8 @@
+/// Stubs until the town goes up.
+namespace bloodshot.FAMILY
+pub fn townhouse_a(lod: u64) -> Model { Model { name: "townhouse_a" } }
+pub fn townhouse_b(lod: u64) -> Model { Model { name: "townhouse_b" } }
+pub fn townhouse_c(lod: u64) -> Model { Model { name: "townhouse_c" } }
+pub fn inn(lod: u64) -> Model { Model { name: "inn" } }
+pub fn mill(lod: u64) -> Model { Model { name: "mill" } }
+pub fn bridge(lod: u64) -> Model { Model { name: "bridge" } }

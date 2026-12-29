@@ -1,0 +1,193 @@
+/// The mountain is asleep, and she is your mother. Everything here is a dragon first and a piece of country second.
+/// Left and right are made alike with x turned positive, and then age has been at both sides differently.
+namespace bloodshot.FAMILY
+
+// ------------------------------------------------------------------ tools for big things
+/// How far from the joints between big worn scales, and which scale it is (0..1). s is their size in metres.
+pub fn crack(q: bloodshot.V3, s: f32) -> (f32, f32) {
+    let a = q.mul(1.0 / s); let ix = std.f32.floor(a.x); let iy = std.f32.floor(a.y); let iz = std.f32.floor(a.z); let d1 = 9.0f32; let d2 = 9.0f32; let id = 0.0f32
+    for i in 0..3 { for j in 0..3 { for k in 0..3 {
+        let cx = ix + i.to_f32() - 1.0; let cy = iy + j.to_f32() - 1.0; let cz = iz + k.to_f32() - 1.0; let h = (cx + 200.0).to_u64() * 7919 + (cy + 200.0).to_u64() * 6151 + (cz + 200.0).to_u64() * 3571
+        let dx = cx + 0.15 + 0.70 * rnd(h * 3 + 1) - a.x; let dy = cy + 0.15 + 0.70 * rnd(h * 3 + 2) - a.y; let dz = cz + 0.15 + 0.70 * rnd(h * 3 + 3) - a.z; let d = dx * dx + dy * dy + dz * dz
+        if d < d1 { d2 = d1; d1 = d; id = rnd(h + 77) } else if d < d2 { d2 = d }
+    } } }
+    ((std.f32.sqrt(d2) - std.f32.sqrt(d1)) * s, id)
+}
+/// A bent bar along a curve, blended by k metres.
+pub fn rope(q: bloodshot.V3, p: [bloodshot.V3], r: [f32], n: u64, k: f32) -> f32 {
+    let d = 999.0f32; let a = p[0]; let ra = r[0]
+    for i in 1..(n + 1) { let t = i.to_f32() / n.to_f32(); let b = along(p, t); let x = mn(t, 0.99999) * (r.len - 1).to_f32(); let j = x.to_u64(); let rb = r[j] + (r[j + 1] - r[j]) * (x - j.to_f32()); let e = cap(q, a, b, ra, rb); d = if d > 900.0 { e } else { un(d, e, k) }; a = b; ra = rb }
+    d
+}
+/// The weathering every part of her shares: worn plates, joints, ledges, grit. Added to a distance.
+pub fn worn(q: bloodshot.V3, s: f32, k: f32) -> f32 {
+    let (e, id) = crack(v(q.x, q.y * 1.15, q.z), s); let ledge = q.y / 3.9 + 0.9 * fuzz(q, 0.045) + 0.35 * fuzz(q, 0.16); let fr = ledge - std.f32.floor(ledge)
+    k * (s * 0.115 * ramp(s * 0.17, 0.0, e) - s * 0.10 * (id - 0.35) * ramp(0.0, s * 0.20, e) + 0.55 * (fr - 0.5) * ramp(1.0, 0.90, fr)) + 0.40 * fuzz(q, 0.33) + 0.18 * fuzz(q, 0.95)
+}
+/// Rock as old as this: bands of colour, dark joints, pale lips, rain streaks, lichen, and under it the green she used to be.
+pub fn old(q: bloodshot.V3, n: bloodshot.V3, s: f32) -> u32 {
+    let (e, id) = crack(v(q.x, q.y * 1.15, q.z), s); let band = fuzz(v(q.x * 0.3, q.y * 1.6, q.z * 0.3), 0.21); let a = ink(if band > 0.15 { 0xA08A6C } else if band > -0.35 { 0x877F72 } else { 0x74716C }, 0.62)
+    a = over(a, ink(if id > 0.55 { 0x5F7A62 } else if id > 0.25 { 0x6F8070 } else { 0x9A8E70 }, 0.42)); a = over(a, ink(0xC9BCA0, 0.40 * ramp(0.0, 0.9, n.y) + 0.12 * ramp(0.4, 1.0, fuzz(q, 0.6))))
+    let streak = fuzz(v(q.x * 1.0, q.y * 0.10, q.z * 1.0), 0.62); a = over(a, ink(0x3B3C38, 0.42 * ramp(0.25, 0.8, streak) * ramp(0.5, -0.1, n.y))); a = over(a, ink(0x2A2722, 0.62 * ramp(s * 0.15, 0.0, e) + 0.42 * ramp(0.0, -0.9, n.y)))
+    let l = fuzz(q.add(v(31.0, 7.0, 11.0)), 0.52); a = over(a, ink(if id > 0.5 { 0xC8963A } else { 0xC4C8AE }, 0.42 * ramp(0.5, 0.75, l))); over(a, ink(0x6A7A38, 0.62 * ramp(0.25, 0.85, n.y + 0.45 * fuzz(q, 0.24))))
+}
+pub fn meadow(q: bloodshot.V3, n: bloodshot.V3) -> u32 { let f = fuzz(q, 0.31); over(over(ink(if f > 0.2 { 0x8A9A40 } else { 0x5C7430 }, 0.55), ink(0xC0B458, 0.35 * ramp(0.2, 0.9, fuzz(q.add(v(5.0, 9.0, 2.0)), 0.7)))), ink(0x3C4A20, 0.5 * ramp(0.75, 0.35, n.y))) }
+/// Parts a sculpture in two by asking each triangle: first those that say yes.
+pub fn parted(m: bloodshot.Mesh3D, f: (bloodshot.V3, bloodshot.V3) -> bool) -> (bloodshot.Mesh3D, bloodshot.Mesh3D) {
+    let a = mesh(); let b = mesh(); let i = 0u64
+    while i + 2 < m.indices.len() { let x = m.indices[i].to_u64(); let y = m.indices[i + 1].to_u64(); let z = m.indices[i + 2].to_u64(); let c = m.positions[x].add(m.positions[y]).add(m.positions[z]).mul(0.33333); let n = m.normals[x].add(m.normals[y]).add(m.normals[z]).unit()
+        if f(c, n) { smooth3(mut a, m.positions[x], m.positions[y], m.positions[z], m.normals[x], m.normals[y], m.normals[z]) } else { smooth3(mut b, m.positions[x], m.positions[y], m.positions[z], m.normals[x], m.normals[y], m.normals[z]) }; i += 3 }
+    (a, b)
+}
+/// Where something dropped at x, z comes to lie.
+pub fn drop_<F: bloodshot.SdfField>(f: F, x: f32, z: f32, from: f32) -> bloodshot.V3 { let y = from; for i in 0..160 { let d = f.dist(v(x, y, z)); if d < 0.03 || y < 0.0 { break }; y -= mx(0.03, d * 0.55) }; v(x, mx(0.0, y), z) }
+/// A small fir. lod 0 has four ragged skirts, 1 has two, 2 is a single cone.
+pub fn fir(mut tk: bloodshot.Mesh3D, mut nd: Pot, b: bloodshot.V3, h: f32, seed: u64, lod: u32) {
+    let tone = rnd(seed * 3 + 1); let lean = v((rnd(seed) - 0.5) * 0.10 * h, 0.0, (rnd(seed + 5) - 0.5) * 0.10 * h); let tiers = if lod == 0u32 { 4u64 } else if lod == 1u32 { 2u64 } else { 1u64 }; let e = if lod == 0u32 { 12u64 } else if lod == 1u32 { 7u64 } else { 5u64 }; let r0 = h * (0.24 + 0.06 * rnd(seed + 9)); let c = mesh()
+    if lod < 2u32 { cone(mut tk, b.sub(v(0.0, h * 0.06, 0.0)), b.add(v(0.0, h * 0.30, 0.0)), h * 0.035, h * 0.022, 5u64) }
+    for t in 0..tiers { let f = t.to_f32() / tiers.to_f32(); let y0 = h * (0.12 + 0.80 * f); let y1 = if t + 1 == tiers { h } else { h * mn(1.0, 0.12 + 0.80 * f + 0.98 / tiers.to_f32() * 0.42 + 0.20) }; let r = r0 * std.f32.pow(1.0 - f * 0.92, 0.85); let ax = b.add(lean.mul(y1 / h)).add(v(0.0, y1, 0.0))
+        for j in 0..e { let a0 = (j.to_f32() + 0.5 * t.to_f32() + tone) * 6.28318 / e.to_f32(); let a1 = a0 + 6.28318 / e.to_f32(); let k0 = r * (if j % 2 == 0 || lod > 0u32 { 1.0 } else { 0.64 }) * (0.86 + 0.28 * rnd(seed * 90 + t * 20 + j)); let k1 = r * (if j % 2 == 1 || lod > 0u32 { 1.0 } else { 0.64 }) * (0.86 + 0.28 * rnd(seed * 90 + t * 20 + (j + 1) % e)); let o = b.add(lean.mul(y0 / h)); let p0 = o.add(v(sn(a0) * k0, y0 - 0.32 * k0, cs(a0) * k0)); let p1 = o.add(v(sn(a1) * k1, y0 - 0.32 * k1, cs(a1) * k1)); let n0 = v(sn(a0), 0.55, cs(a0)).unit(); let n1 = v(sn(a1), 0.55, cs(a1)).unit(); smooth3(mut c, ax, p0, p1, n0.add(n1).unit(), n0, n1); if lod == 0u32 { let mid = o.add(v(0.0, y0 + 0.05 * h, 0.0)); let dn = v(0.0, -1.0, 0.0); smooth3(mut c, mid, p1, p0, dn, dn, dn) } } }
+    nd.lay(c, here(), |q, n| { let r_ = v(q.x - b.x, 0.0, q.z - b.z).length() / r0; over(ink(if tone > 0.7 { 0x5E7A34 } else if tone > 0.3 { 0x3C6438 } else { 0x2C5240 }, 0.6), if n.y < -0.5 { ink(0x0C1A12, 0.6) } else { ink(0x8EA652, 0.45 * ramp(0.35, 1.0, r_) * ramp(0.0, 0.5, n.y)) }) })
+}
+/// A round bush out of one lump.
+pub fn shrub(mut o: Pot, c: bloodshot.V3, r: f32, seed: u64, lod: u32) {
+    let w = wild(seed).mul(9.0); let tone = rnd(seed + 4); let k = 2.4 / r; let b = bend(bloodshot.Mesh3D.icosphere(r, if lod == 0u32 { 1u32 } else { 0u32 }), 70.0, |q| { let e = 1.0 + 0.30 * fuzz(q.add(w), k); v(q.x * e, q.y * 0.78 * e, q.z * e) })
+    o.lay(b, at(c.x, c.y + r * 0.45, c.z), |q, n| { let f = fuzz(q, 1.6 / r); over(ink(if tone > 0.6 { 0x7C9438 } else { 0x4E6E2C }, 0.6), if n.y > 0.1 { ink(0xAEBE56, 0.45 * n.y * ramp(-0.4, 0.6, f)) } else { ink(0x18280E, 0.6 * ramp(0.2, -0.7, n.y)) }) })
+}
+priv fn cut_small(lod: u32, a: u64, b: u64, c: u64) -> u64 { if lod == 0u32 { a } else if lod == 1u32 { b } else { c } }
+priv fn tag(name: str, lod: u32) -> str { if lod == 0u32 { "$name" } else { "${name}_l${lod}" } }
+priv fn step_(lod: u32, s: f32) -> f32 { if lod == 0u32 { s } else if lod == 1u32 { s * 1.35 } else { s * 1.9 } }
+
+// ------------------------------------------------------------------ the head
+// Chin at y = 0, nose at z = +64, neck running into the hill at z = -64. Eyes: centre (+-17.5, 31.5, 9), radius 9.
+pub const EYE: bloodshot.V3 = bloodshot.V3 { x: 17.5, y: 31.5, z: 9.0 }
+priv fn look() -> bloodshot.V3 { v(0.80, 0.06, 0.60).unit() }
+/// The line between the lips, by how far forward it is: low at the nose, dipping, then up in the corner, so she is smiling a little.
+priv fn lips(z: f32) -> f32 { 9.4 - 2.6 * ramp(50.0, 22.0, z) + 11.5 * ramp(18.0, -16.0, z) }
+@derive(Copy)
+pub enum Piece { Skull, Jaw, Lid }
+@derive(Copy)
+pub struct Mum { pub k: Piece }
+priv fn horns(q: bloodshot.V3, m: bloodshot.V3) -> f32 {
+    let h = rope(m, [v(14.0, 42.0, -24.0), v(20.0, 55.0, -33.0), v(26.0, 65.0, -45.0), v(34.0, 71.0, -58.0)], [7.6f32, 6.0, 4.2, 0.9], 9u64, 1.0); if q.x < 0.0 { h = cut(h, (m.x * 0.35 + m.y * 0.75 - m.z * 0.55) - 84.0 + 0.8 * fuzz(q, 0.8), 0.6) }; let l = m.y - m.z * 0.8; h += 0.42 * sn(l * 1.05)
+    let s = rope(m, [v(25.0, 31.0, -22.0), v(38.0, 38.0, -34.0), v(45.0, 42.0, -46.0)], [5.0f32, 3.0, 0.7], 5u64, 0.8); s = un(s, rope(m, [v(27.0, 21.0, -22.0), v(41.0, 23.0, -34.0), v(49.0, 24.0, -45.0)], [5.4f32, 3.2, 0.7], 5u64, 0.8), 1.6); s = un(s, rope(m, [v(26.0, 11.0, -22.0), v(38.0, 8.0, -33.0), v(45.0, 6.5, -42.0)], [4.8f32, 2.9, 0.7], 5u64, 0.8), 1.6); mn(h, s + 0.25 * sn(m.x * 1.3))
+}
+priv fn skull(q: bloodshot.V3) -> f32 {
+    let m = v(std.f32.abs(q.x), q.y, q.z); let t = v(m.x * 0.80, q.y, q.z)
+    let d = ell(m, v(0.0, 26.0, -17.0), v(27.0, 21.5, 30.0)); d = un(d, cap(t, v(0.0, 23.0, -6.0), v(0.0, 17.0, 42.0), 16.6, 11.0), 7.0); d = un(d, ell(m, v(0.0, 18.5, 48.0), v(15.5, 10.5, 14.5)), 5.0)
+    d = un(d, ell(m, v(22.0, 18.0, -15.0), v(12.0, 17.0, 17.0)), 6.0); d = un(d, cap(q, v(0.0, 20.0, -30.0), v(0.0, 13.0, -46.0), 22.0, 18.0), 9.0)
+    d = un(d, ell(m, v(8.6, 26.0, 53.0), v(6.4, 5.0, 8.0)), 2.6)                                                                         // nostril mounds
+    d = un(d, rope(m, [v(0.0, 32.0, 40.0), v(0.0, 38.5, 18.0), v(0.0, 45.0, -2.0)], [2.2f32, 3.4, 4.6], 4u64, 2.0), 3.0)                       // the ridge of the nose
+    d = un(d, rope(m, [v(0.0, 11.0, 61.0), v(11.0, 10.6, 57.0), v(17.0, 9.6, 40.0), v(20.5, 11.8, 18.0), v(25.0, 19.0, 0.0), v(27.0, 24.0, -10.0)], [2.6f32, 2.8, 3.0, 3.0, 3.2, 2.2], 10u64, 1.5), 1.8) // upper lip
+    d = un(d, rope(m, [v(15.5, 40.0, 24.0), v(20.0, 43.8, 15.0), v(27.0, 43.0, 2.0), v(31.0, 36.5, -9.0)], [2.6f32, 5.0, 5.6, 3.4], 7u64, 1.6), 2.6)            // brows, thick enough to grow trees on
+    for (z, y, h) in [(1.0f32, 45.5f32, 6.5f32), (-9.0, 46.5, 9.0), (-20.0, 46.5, 10.5), (-31.0, 43.0, 10.0), (-42.0, 37.0, 9.0)] { d = un(d, cap(v(q.x * 1.6, q.y, q.z), v(0.0, y - 4.0, z), v(0.0, y + h, z - h * 0.75), 4.4, 0.7), 1.4) }
+    let e = m.sub(EYE); let el = e.length(); d = cut(d, -(el - 10.9), 0.8)                                                                 // the socket
+    let f = look(); let bag = mx(std.f32.abs(el - 9.95) - 0.75, 0.40 + (e.y / mx(1.0, el)) + 0.10 * (e.unit().dot(f) - 0.8)); d = un(d, bag, 1.3)          // lower lid
+    d = mn(d, un(horns(q, m), d, 3.2)); d = d + worn(q, 7.0, 1.0 - 0.85 * ramp(13.5, 11.2, el)) * ramp(-4.0, 1.0, d + 4.5)
+    d = cut(d, -rope(m, [v(10.4, 28.5, 64.0), v(8.6, 26.4, 56.0), v(6.4, 22.0, 49.0)], [3.6f32, 2.7, 1.8], 4u64, 0.5), 0.9)                     // nostrils
+    let ym = lips(q.z); d = cut(d, mn(ym - q.y, 30.0) * 0.8 * (if q.z > -19.0 { 1.0 } else { 0.0 }) - (if q.z > -19.0 { 0.0 } else { 9.0 }), 0.4); cut(d, 0.0 - q.y, 0.3)
+}
+priv fn jaw(q: bloodshot.V3) -> f32 {
+    let m = v(std.f32.abs(q.x), q.y, q.z); let t = v(m.x * 0.80, q.y, q.z); let d = cap(t, v(0.0, 5.0, -10.0), v(0.0, 2.6, 41.0), 16.0, 10.6); d = un(d, ell(m, v(0.0, 4.0, 47.0), v(14.0, 7.0, 13.5)), 3.0)
+    d = un(d, rope(m, [v(0.0, 6.6, 58.0), v(10.0, 6.0, 54.0), v(16.0, 4.6, 38.0), v(19.0, 6.4, 18.0), v(23.0, 12.0, 0.0), v(24.0, 16.0, -9.0)], [2.4f32, 2.6, 2.6, 2.8, 3.0, 2.6], 10u64, 1.5), 2.0)
+    for (x, z, r) in [(0.0f32, 55.0f32, 3.0f32), (8.0, 51.0, 2.6), (15.0, 41.0, 2.6), (20.0, 26.0, 2.8), (24.0, 10.0, 3.0)] { d = un(d, cap(m, v(x, 3.0, z), v(x * 1.24, 0.4, z + 7.0 - x * 0.16), r, 0.5), 1.2) }
+    d = d + worn(q.add(v(0.0, 50.0, 0.0)), 6.0, 0.8); d = cut(d, q.y - (lips(q.z) - 1.15), 0.8); cut(cut(d, -14.0 - q.z, 1.0), 0.0 - q.y, 0.3)
+}
+/// One eyelid about the middle of the eye; only the outside, from under the brow down to the lashes.
+priv fn lid(q: bloodshot.V3) -> f32 {
+    let e = q.sub(EYE); let l = mx(0.01, e.length()); let f = look(); let up = e.y / l; let out = e.dot(f) / l; let fold = 0.24 * sn((up * 9.0 + 0.6 * out) * 3.0) * ramp(-0.30, 0.10, up); let d = std.f32.abs(l - 9.80 - fold) - 0.55; let edge = -0.36 - 0.10 * (out - 0.8); d = mx(d, (edge - up) * 9.0); d = mx(d, (-0.12 - out) * 9.0)
+    let lash = v((up - edge) * l, l - 10.2, 0.0).length() - 0.85; d = un(d, mx(lash, (0.10 - out) * 9.0), 0.7); let (c, id) = crack(q, 3.0); d + (0.22 * ramp(0.5, 0.0, c) - 0.16 * (id - 0.5)) * ramp(-0.25, 0.0, up) + 0.10 * fuzz(q, 0.9)
+}
+impl bloodshot.SdfField for Mum { fn dist(f: Mum, q: bloodshot.V3) -> f32 { match f.k { .Skull => skull(q) * 0.9, .Jaw => jaw(q) * 0.9, .Lid => lid(q) * 0.9 } } }
+priv fn face_ink(q: bloodshot.V3, n: bloodshot.V3) -> u32 { let mm = v(std.f32.abs(q.x), q.y, q.z); let a = old(q, n, 7.0); let hole = rope(mm, [v(10.4, 28.5, 64.0), v(8.6, 26.4, 56.0), v(6.4, 22.0, 49.0)], [3.6f32, 2.7, 1.8], 4u64, 0.5); a = over(a, ink(0x3A2418, 0.80 * ramp(2.2, -0.2, hole))); if hole < 0.35 { a = over(a, ink(0x140A06, 0.75)) }; a = over(a, ink(0x2C1C16, 0.75 * ramp(2.4, 0.0, std.f32.abs(q.y - lips(q.z))) * ramp(0.1, -0.6, n.y) * (if q.z > -16.0 { 1.0 } else { 0.0 }))); let hn = q.y - 0.8 * q.z; if hn > 74.0 { a = over(a, ink(0xCDBE9C, 0.35 * ramp(74.0, 100.0, hn))) }; a }
+/// Nodes: body; jaw (hinge along X through (0, 14, -14)); lid_l, lid_r (roll about the eye's middle, axis `LIDAXIS` to open upward);
+/// eye_l, eye_r (turn about the same middle).
+pub fn mother_head(lod: u32) -> Model {
+    let m = Model { name: tag("mother_head", lod) }; let f = Mum { k: .Skull }; let st = step_(lod, 0.95)
+    let sk = carve(f, v(-54.0, -1.5, -66.0), v(54.0, 76.0, 68.0), st, cut_small(lod, 15000, 4600, 1250)); let (gr, ro) = parted(sk, |c, n| n.y > 0.60 && c.y > 13.0 && fuzz(c, 0.13) + 0.5 * fuzz(c, 0.41) + 1.3 * (n.y - 0.78) + 0.010 * (c.y - 30.0) - 0.5 * ramp(20.0, 60.0, c.z) > -0.02)
+    m.dyed("body", "rock", move ro, |q, n| face_ink(q, n)); m.dyed("body", "moss", move gr, meadow); m.dyed("jaw", "rock", carve(Mum { k: .Jaw }, v(-36.0, -1.5, -17.0), v(36.0, 22.0, 66.0), st, cut_small(lod, 3000, 900, 240)), |q, n| over(old(q.add(v(0.0, 50.0, 0.0)), n, 6.0), ink(0x2C1C16, 0.7 * ramp(0.2, 0.8, n.y) * ramp(2.5, 0.8, lips(q.z) - q.y))))
+    // teeth like standing stones, a few missing
+    let te = mesh(); for (x, z, l) in [(4.0f32, 60.3f32, 4.2f32), (12.6, 55.0, 6.6), (17.0, 43.0, 4.6), (19.4, 32.0, 5.6), (21.0, 21.0, 4.2)] { for s in [-1.0f32, 1.0] { if s < 0.0 && z == 32.0 { continue }; let y = lips(z) + 0.8; let c = mesh(); let l2 = l * (if s < 0.0 && z == 43.0 { 0.6 } else { 1.0 }); pipe2(mut c, [v(x * s, y + 1.0, z), v((x + 0.7) * s, y - l2 * 0.5, z + 0.5), v((x + 0.5) * s, y - l2, z + 0.1)], [1.75, 1.25, 0.22], cut_small(lod, 7, 5, 3)); put(mut te, c, here()) } }
+    m.dyed("body", "horn", move te, |q, n| { let k = lips(q.z) + 0.8 - q.y; over(over(ink(0xB9AC8C, 0.5), ink(0x4A4430, 0.7 * ramp(1.6, 0.2, k))), ink(0x6E7A3C, 0.4 * ramp(0.2, 0.8, fuzz(q, 0.9)))) })
+    // eyes and lids
+    let lm = carve(Mum { k: .Lid }, v(5.0, 19.0, -4.0), v(31.0, 44.0, 22.0), step_(lod, 0.42), cut_small(lod, 1300, 420, 130)); let look_ = look(); let ax = v(0.0, 1.0, 0.0).cross(look_).unit(); let ay = look_.cross(ax).unit()
+    for s in [1.0f32, -1.0] {
+        let nl = if s > 0.0 { "lid_l" } else { "lid_r" }; let ne = if s > 0.0 { "eye_l" } else { "eye_r" }; let mir = bloodshot.Transform3D { x: v(s, 0.0, 0.0), y: v(0.0, 1.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(0.0, 0.0, 0.0) }; let l = mesh(); put(mut l, lm, mir)
+        m.dyed(nl, "rock", move l, |q, n| { let e = v(q.x * s, q.y, q.z).sub(EYE); let up = e.y / e.length(); let (c, id) = crack(v(q.x * s, q.y, q.z), 3.0); let a = over(ink(if id > 0.5 { 0x7F9078 } else { 0x9A9274 }, 0.6), ink(0xCFC2A2, 0.35 * ramp(-0.1, 0.8, n.y))); a = over(a, ink(0x2E2A22, 0.5 * ramp(0.5, 0.0, c) + 0.35 * ramp(-0.2, -0.42, up))); a = over(a, ink(0xC58E3C, 0.30 * ramp(0.3, 0.8, fuzz(q, 0.45)))); over(a, ink(0x6E7F38, 0.75 * ramp(0.55, 0.9, up + 0.3 * fuzz(q, 0.5)))) })
+        let ls = mesh(); let n_ = cut_small(lod, 22, 10, 0); for i in 0..n_ { let a = -1.15 + 2.3 * (i.to_f32() + 0.3 * rnd(i)) / (n_ - 1).to_f32(); let d = look_.mul(cs(a)).add(ax.mul(sn(a))).unit(); let b = EYE.add(d.mul(10.2)).add(v(0.0, -3.75, 0.0)); let b2 = EYE.add(d.mul(9.7)).add(v(0.0, -3.85, 0.0)); let o = d.mul(0.75).add(v(0.0, -0.55, 0.0)).add(ax.mul(0.35 * sn(a))).unit(); let q1 = mesh(); let q2 = mesh(); leaf(mut q1, mut q2, b2, o, o.cross(v(0.0, 1.0, 0.0)).unit(), v(0.0, 0.8, 0.0).add(d.mul(0.6)).unit(), 2.6 + 1.3 * rnd(i + 5), 0.75, 0.1); put(mut ls, q1, mir); put(mut ls, q2, mir) }; if n_ > 0 { m.dyed(nl, "blades", move ls, |q, n| ink(0x4C5E26, 0.55 + 0.3 * fuzz(q, 1.1))) }
+        let ball_ = mesh(); put(mut ball_, bloodshot.Mesh3D.icosphere(9.0, cut_small(lod, 3, 2, 1).to_u32()), at(EYE.x, EYE.y, EYE.z)); let (front, back) = parted(ball_, |c, n| n.dot(look_) > -0.15); let eb = mesh(); put(mut eb, front, mir)
+        m.dyed(ne, "eye", move eb, |q, n| { let e = v(q.x * s, q.y, q.z).sub(EYE).unit(); let c = e.dot(look_); let ang = std.f32.atan2(e.dot(ax), e.dot(ay)); let ray = 0.5 + 0.5 * sn(ang * 17.0 + 3.0 * c); if c > 0.74 { over(ink(0xF0B02A, 0.94), over(ink(0xFFE27A, 0.6 * ramp(0.90, 0.99, c)), ink(0xB4581A, (0.35 + 0.3 * ray) * ramp(0.90, 0.76, c)))) } else if c > 0.66 { ink(0x4A2410, 0.9) } else { over(ink(0xE8C878, 0.85), ink(0x9A5A2C, 0.5 * ramp(0.6, 0.0, c))) } })
+        let pu = sheet(cut_small(lod, 12, 8, 4), cut_small(lod, 6, 4, 2), false, 80.0, |a, b| { let y = (a * 2.0 - 1.0) * 5.6; let w = 1.75 * std.f32.pow(mx(0.0, 1.0 - (y / 5.6) * (y / 5.6)), 0.8) + 0.02; let x = (1.0 - b * 2.0) * w; EYE.add(ax.mul(x)).add(ay.mul(y)).add(look_.mul(std.f32.sqrt(9.12 * 9.12 - x * x - y * y))) }); let pp = mesh(); put(mut pp, pu, mir); m.add(ne, "pupil", move pp)
+    }
+    // what grows on her
+    let tk = mesh(); let nd = pot(); let bu = pot(); let n = 0u64
+    for (x, z, h) in [(20.0f32, 15.0f32, 8.0f32), (24.5, 9.0, 9.5), (28.0, 2.0, 7.5), (17.0, 9.0, 6.5), (-18.0, 17.0, 7.0), (-22.0, 12.0, 9.8), (-26.0, 5.5, 8.5), (-29.5, -1.0, 6.5), (-20.0, 5.0, 10.5), (9.0, -4.0, 8.0), (13.0, -11.0, 10.0), (7.0, -15.0, 7.0), (18.0, -14.0, 8.5), (-9.0, -7.0, 9.0), (-14.0, -14.0, 7.5), (-7.0, -21.0, 9.5), (11.0, -27.0, 8.0), (-12.0, -33.0, 9.0), (9.0, -40.0, 10.5), (-8.0, -48.0, 8.5), (14.0, -46.0, 9.0), (-17.0, -43.0, 10.0), (3.5, 45.0, 5.0), (22.0, -8.0, 6.0), (-23.0, -9.0, 7.0), (4.0, -54.0, 9.0)] { n += 1; if lod == 2u32 && n % 3 == 0 { continue }; let b = drop_(f, x, z, 74.0); fir(mut tk, mut nd, b.sub(v(0.0, 0.3, 0.0)), h, n * 7, lod) }
+    for i in 0..cut_small(lod, 34, 16, 0) { let a = rnd(i * 5 + 2); let x = (rnd(i * 5 + 1) * 2.0 - 1.0) * 27.0; let z = -52.0 + 90.0 * a; let b = drop_(f, x, z, 74.0); if b.y < 20.0 { continue }; shrub(mut bu, b, 1.0 + 1.3 * rnd(i + 70), i + 200, lod) }
+    if lod < 2u32 { m.dyed("body", "bark", move tk, |q, n| ink(0x4A3A2A, 0.4)) }; m.pour("body", "needles", nd); if lod < 2u32 { m.pour("body", "leaves", bu) }; m
+}
+
+// ------------------------------------------------------------------ the forefoot
+priv const TOES: [[bloodshot.V3; 4]; 5] = [[bloodshot.V3 { x: -13.0, y: 13.0, z: -4.0 }, bloodshot.V3 { x: -18.5, y: 16.5, z: 7.0 }, bloodshot.V3 { x: -22.5, y: 7.5, z: 17.0 }, bloodshot.V3 { x: -26.0, y: 0.7, z: 30.0 }], [bloodshot.V3 { x: -4.5, y: 14.0, z: -1.0 }, bloodshot.V3 { x: -6.5, y: 19.0, z: 11.5 }, bloodshot.V3 { x: -8.0, y: 8.0, z: 22.5 }, bloodshot.V3 { x: -9.0, y: 0.7, z: 35.0 }], [bloodshot.V3 { x: 6.0, y: 14.0, z: -1.0 }, bloodshot.V3 { x: 8.5, y: 18.5, z: 10.5 }, bloodshot.V3 { x: 9.5, y: 7.8, z: 21.5 }, bloodshot.V3 { x: 10.0, y: 0.7, z: 33.5 }], [bloodshot.V3 { x: 14.5, y: 12.0, z: -5.0 }, bloodshot.V3 { x: 22.0, y: 15.0, z: 3.5 }, bloodshot.V3 { x: 25.5, y: 7.0, z: 13.0 }, bloodshot.V3 { x: 28.5, y: 0.7, z: 25.0 }], [bloodshot.V3 { x: -14.0, y: 11.0, z: -14.0 }, bloodshot.V3 { x: -23.0, y: 12.0, z: -12.0 }, bloodshot.V3 { x: -29.0, y: 6.0, z: -7.0 }, bloodshot.V3 { x: -34.0, y: 0.7, z: 2.5 }]]
+@derive(Copy)
+pub struct Foot { pub k: u32 }
+impl bloodshot.SdfField for Foot {
+    fn dist(f: Foot, q: bloodshot.V3) -> f32 {
+        let d = cap(v(q.x * 0.92, q.y, q.z), v(1.0, 30.0, -33.0), v(0.0, 14.0, -10.0), 17.0, 13.5); d = un(d, ell(q, v(0.0, 10.0, -6.0), v(20.0, 13.0, 14.0)), 6.0)
+        for i in 0..5 { let t = TOES[i]; let big = if i == 4 { 0.80f32 } else { 1.0 }; let o = un(cap(q, t[0], t[1], 7.6 * big, 7.0 * big), cap(q, t[1], t[2], 7.0 * big, 5.6 * big), 2.0); o = un(o, ell(q, t[1].add(v(0.0, 1.6, 0.5)), v(7.4, 6.4, 6.6).mul(big)), 2.0); let ax = t[2].sub(t[1]).unit(); let s = q.sub(t[1]).dot(ax); o += 0.75 * ramp(0.55, 0.95, sn(s * 0.95 + 0.4)) * ramp(-3.0, 1.0, s) * (-1.0) + 0.3; let cu = t[3].sub(t[2]).unit(); let r = q.sub(t[2]).dot(cu); o = un(o, mx(cap(q, t[2], t[2].add(cu.mul(3.6 * big)), 5.9 * big, 5.3 * big), 0.0 - q.y), 0.8); d = un(d, o, 2.2) }
+        d = un(d, ell(v(q.x, q.y, q.z), v(0.0, 40.0, -27.0), v(5.0, 9.0, 8.0)), 3.0) + worn(q, 6.4, 0.9); d = cut(d, -34.6 - q.z, 2.0); cut(d, 0.0 - q.y, 0.3) * 0.9
+    }
+}
+pub fn mother_claw(lod: u32) -> Model {
+    let m = Model { name: tag("mother_claw", lod) }; let f = Foot { k: 0u32 }; let sk = carve(f, v(-42.0, -1.5, -36.5), v(38.0, 52.0, 34.0), step_(lod, 0.72), cut_small(lod, 12500, 3800, 1050)); let (gr, ro) = parted(sk, |c, n| n.y > 0.62 && c.y > 15.0 && fuzz(c, 0.17) + 0.5 * fuzz(c, 0.5) + 1.2 * (n.y - 0.78) + 0.016 * (c.y - 22.0) > -0.05); m.dyed("body", "rock", move ro, |q, n| over(old(q, n, 6.4), ink(0x4A4230, 0.5 * ramp(3.5, 0.0, q.y)))); m.dyed("body", "moss", move gr, meadow)
+    let cl = pot(); for i in 0..5 { let t = TOES[i]; let k = if i == 4 { 0.78f32 } else { 1.0 }; let a = t[2]; let b = t[3]; let dz = b.sub(a); let c = mesh(); pipe2(mut c, [a, a.add(dz.mul(0.30)).add(v(0.0, 2.7 * k, 0.0)), a.add(dz.mul(0.62)).add(v(0.0, 2.2 * k, 0.0)), a.add(dz.mul(0.88)).add(v(0.0, 0.6 * k, 0.0)), b], [4.5 * k, 4.35 * k, 3.2 * k, 1.5 * k, 0.30], cut_small(lod, 14, 9, 5)); let len = dz.length(); let bent = bend(c, 60.0, |q| { let s = q.sub(a).dot(dz) / (len * len); let g = 1.0 + 0.030 * sn(s * 46.0) + 0.05 * fuzz(q, 0.6); let ce = a.add(dz.mul(s)); v(ce.x + (q.x - ce.x) * g * 0.86, mx(0.02, q.y), ce.z + (q.z - ce.z) * g) }); cl.lay(bent, here(), |q, n| { let s = q.sub(a).dot(dz) / (len * len); let x = over(ink(0xB8A884, 0.45), ink(0x3C3426, 0.80 * ramp(0.55, 0.22, s + 0.10 * fuzz(q, 0.7)))); x = over(x, ink(0x5E5644, 0.45 * ramp(0.3, 0.9, sn(s * 46.0)))); x = over(x, ink(0x6E7C3A, 0.6 * ramp(0.45, 0.9, n.y + 0.5 * fuzz(q, 0.35)) * ramp(0.75, 0.3, s))); over(x, ink(0x3A3022, 0.55 * ramp(1.6, 0.0, q.y))) }) }; m.pour("body", "horn", cl)
+    let tk = mesh(); let nd = pot(); let bu = pot(); let n = 0u64; for (x, z, h) in [(-7.0f32, -14.0f32, 8.0f32), (4.0, -16.0, 9.5), (9.5, -20.0, 7.5), (-10.0, -24.0, 9.0), (1.0, -29.0, 8.0), (11.0, -30.0, 10.0), (-4.0, -21.0, 7.0), (-13.0, -31.0, 8.0), (-6.5, 10.0, 5.5), (21.0, 2.0, 5.0)] { n += 1; let b = drop_(f, x, z, 52.0); fir(mut tk, mut nd, b.sub(v(0.0, 0.3, 0.0)), h, n * 11 + 400, lod) }
+    for i in 0..cut_small(lod, 26, 12, 0) { let x = (rnd(i * 5 + 1) * 2.0 - 1.0) * 24.0; let z = -33.0 + 48.0 * rnd(i * 5 + 2); let b = drop_(f, x, z, 52.0); if b.y < 12.0 { continue }; shrub(mut bu, b, 0.8 + 1.1 * rnd(i + 70), i + 300, lod) }
+    if lod == 0u32 { let r = pot(); for i in 0..26 { let a = rnd(i * 3 + 1) * 5.0 - 2.5; let rr = 26.0 + 9.0 * rnd(i * 3 + 2); let s = 0.7 + 2.0 * rnd(i * 3 + 9) * rnd(i * 3 + 9); let c = v(sn(a) * rr * 1.05, s * 0.28, mn(33.0, -2.0 + cs(a) * rr)); if f.dist(c) < 0.4 { continue }; r.lay(stone(v(s * 1.3, s, s * 1.1), i + 40, 0.5), turn(v(0.3, 1.0, 0.2).unit(), 360.0 * rnd(i), c), |q, n| old(q, n, 6.4)) }; m.pour("body", "rock", r) }
+    if lod < 2u32 { m.dyed("body", "bark", move tk, |q, n| ink(0x4A3A2A, 0.4)) }; m.pour("body", "needles", nd); if lod < 2u32 { m.pour("body", "leaves", bu) }; m
+}
+
+// ------------------------------------------------------------------ one plate of her back
+/// The plate stands in the YZ plane, thin along X, leaning back toward -Z: a row of them runs along Z.
+@derive(Copy)
+pub struct Plate { pub k: u32 }
+priv const LEAF: [bloodshot.Point2; 14] = [bloodshot.Point2 { x: 15.0, y: -4.0 }, bloodshot.Point2 { x: 17.5, y: 5.0 }, bloodshot.Point2 { x: 17.0, y: 13.0 }, bloodshot.Point2 { x: 13.5, y: 22.0 }, bloodshot.Point2 { x: 7.5, y: 31.0 }, bloodshot.Point2 { x: -0.5, y: 39.5 }, bloodshot.Point2 { x: -9.5, y: 45.0 }, bloodshot.Point2 { x: -10.5, y: 43.5 }, bloodshot.Point2 { x: -9.8, y: 36.0 }, bloodshot.Point2 { x: -12.5, y: 27.0 }, bloodshot.Point2 { x: -16.5, y: 18.0 }, bloodshot.Point2 { x: -18.5, y: 9.0 }, bloodshot.Point2 { x: -18.0, y: 2.0 }, bloodshot.Point2 { x: -16.0, y: -4.0 }]
+impl bloodshot.SdfField for Plate {
+    fn dist(f: Plate, q: bloodshot.V3) -> f32 {
+        let o = poly(LEAF, q.z, q.y) + 0.8 * fuzz(q, 0.30) + 0.5 * fuzz(q, 0.8) - 1.4 * ramp(3.0, 0.5, v(q.z - 13.5, q.y - 21.5, 0.0).length()) * (-1.0); let ins = mx(0.0, -o); let ax = std.f32.abs(q.x); let a = std.f32.atan2(q.z + 0.24 * q.y, q.y + 9.0); let r = v(q.z, q.y + 9.0, 0.0).length(); let rib = std.f32.abs(sn(a * 9.0)); let h = 0.55 + 5.2 * (1.0 - std.f32.exp(-ins / 7.5)) * ramp(56.0, 8.0, r) + 0.6 + 1.15 * (rib - 0.5) * ramp(0.0, 5.0, ins) * ramp(60.0, 30.0, r)
+        let d = mx(o, (ax - h) * 0.85); d = un(d, rope(v(ax, q.y, q.z), [v(0.0, 0.0, 0.0), v(0.0, 18.0, -1.5), v(0.0, 32.0, -4.5), v(0.0, 43.0, -9.0)], [6.6f32, 4.4, 2.6, 0.8], 6u64, 1.0), 1.8); d = un(d, ell(q, v(0.0, -2.0, 0.0), v(13.5, 8.6, 22.0)), 4.0); cut(d + worn(q, 5.4, 0.62), 0.0 - q.y, 0.3) * 0.9
+    }
+}
+pub fn mother_spine(lod: u32) -> Model {
+    let m = Model { name: tag("mother_spine", lod) }; let f = Plate { k: 0u32 }; let sk = carve(f, v(-15.5, -1.2, -24.5), v(15.5, 47.0, 24.5), step_(lod, 0.55), cut_small(lod, 9000, 2700, 720)); let (gr, ro) = parted(sk, |c, n| n.y > 0.50 && fuzz(c, 0.25) + 0.5 * fuzz(c, 0.6) + 1.4 * (n.y - 0.66) + 0.4 * ramp(9.0, 5.0, c.y) > -0.06)
+    m.dyed("body", "rock", move ro, |q, n| { let e = -poly(LEAF, q.z, q.y); let a = std.f32.atan2(q.z + 0.24 * q.y, q.y + 9.0); let rib = std.f32.abs(sn(a * 9.0)); let x = old(q, n, 5.4); x = over(x, ink(0x34322C, 0.45 * ramp(0.45, 0.05, rib) * ramp(1.0, 4.0, e))); x = over(x, ink(0xD0C4A4, 0.40 * ramp(3.0, 0.0, e) * ramp(5.0, 12.0, q.y))); over(x, ink(0x6A7A38, 0.6 * ramp(14.0, 3.0, q.y + 5.0 * fuzz(q, 0.4)))) }); m.dyed("body", "moss", move gr, meadow)
+    let tk = mesh(); let nd = pot(); let bu = pot(); let n = 0u64; for (x, z, h) in [(8.5f32, 8.0f32, 6.5f32), (9.0, -6.0, 8.0), (-9.0, 3.0, 7.0), (-8.0, -11.0, 6.0), (4.0, 19.0, 7.5), (-4.5, 18.5, 5.5), (2.0, -20.0, 7.0), (-9.5, 11.0, 5.0)] { n += 1; let b = drop_(f, x, z, 12.0); fir(mut tk, mut nd, b.sub(v(0.0, 0.2, 0.0)), h, n * 13 + 700, lod) }
+    for i in 0..cut_small(lod, 26, 12, 0) { let a = rnd(i * 5 + 1) * 6.28318; let k = 0.78 + 0.20 * rnd(i * 5 + 2); let x = sn(a) * 12.5 * k; let z = cs(a) * 21.0 * k; shrub(mut bu, drop_(f, x, z, 14.0), 0.7 + 0.9 * rnd(i + 70), i + 500, lod) }; for i in 0..cut_small(lod, 9, 5, 0) { let z = 15.0 - 3.1 * i.to_f32(); let b = drop_(f, 0.4 * sn(i.to_f32() * 2.0), z, 47.0); shrub(mut bu, b.sub(v(0.0, 0.3, 0.0)), 0.6 + 0.6 * rnd(i + 31), i + 560, lod) }
+    if lod < 2u32 { m.dyed("body", "bark", move tk, |q, n| ink(0x4A3A2A, 0.4)) }; m.pour("body", "needles", nd); if lod < 2u32 { m.pour("body", "leaves", bu) }; m
+}
+
+// ------------------------------------------------------------------ a folded wing
+/// Her left wing, folded: the wrist is at -X (toward her head), the fingers run back and down to +X, the outside faces +Z. Turn X over for the right one.
+@derive(Copy)
+pub struct Wing { pub k: u32 }
+priv const FING: [[bloodshot.V3; 4]; 6] = [[bloodshot.V3 { x: -112.0, y: 64.0, z: 0.0 }, bloodshot.V3 { x: -40.0, y: 60.0, z: 0.0 }, bloodshot.V3 { x: 48.0, y: 39.0, z: 0.0 }, bloodshot.V3 { x: 128.0, y: 3.0, z: 0.0 }], [bloodshot.V3 { x: -112.0, y: 64.0, z: 0.0 }, bloodshot.V3 { x: -48.0, y: 49.0, z: 0.0 }, bloodshot.V3 { x: 22.0, y: 27.0, z: 0.0 }, bloodshot.V3 { x: 84.0, y: -4.0, z: 0.0 }], [bloodshot.V3 { x: -112.0, y: 64.0, z: 0.0 }, bloodshot.V3 { x: -60.0, y: 45.0, z: 0.0 }, bloodshot.V3 { x: -6.0, y: 22.0, z: 0.0 }, bloodshot.V3 { x: 38.0, y: -4.0, z: 0.0 }], [bloodshot.V3 { x: -112.0, y: 64.0, z: 0.0 }, bloodshot.V3 { x: -74.0, y: 42.0, z: 0.0 }, bloodshot.V3 { x: -36.0, y: 19.0, z: 0.0 }, bloodshot.V3 { x: -8.0, y: -4.0, z: 0.0 }], [bloodshot.V3 { x: -112.0, y: 64.0, z: 0.0 }, bloodshot.V3 { x: -89.0, y: 40.0, z: 0.0 }, bloodshot.V3 { x: -66.0, y: 17.0, z: 0.0 }, bloodshot.V3 { x: -50.0, y: -4.0, z: 0.0 }], [bloodshot.V3 { x: -112.0, y: 64.0, z: 0.0 }, bloodshot.V3 { x: -108.0, y: 44.0, z: 0.0 }, bloodshot.V3 { x: -99.0, y: 20.0, z: 0.0 }, bloodshot.V3 { x: -92.0, y: -4.0, z: 0.0 }]]
+/// How far from the nearest finger (seen from the front), which one, and how far along it.
+priv fn finger(x: f32, y: f32) -> (f32, u64, f32) { let best = 999.0f32; let w = 0u64; let tt = 0.0f32; for i in 0..6 { let a = FING[i][0]; for j in 1..8 { let t = j.to_f32() / 7.0; let b = along(FING[i], t); let d = dist2(x, y, a.x, a.y, b.x, b.y); if d < best { best = d; w = i; tt = t }; a = b } }; (best, w, tt) }
+priv fn top_(x: f32) -> f32 { let a = FING[0][0]; for j in 1..10 { let b = along(FING[0], j.to_f32() / 9.0); if x < b.x { return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x) }; a = b }; a.y }
+impl bloodshot.SdfField for Wing {
+    fn dist(f: Wing, q: bloodshot.V3) -> f32 {
+        let (e, w, t) = finger(q.x, q.y); let thick = (if w == 5 { 8.0f32 } else if w == 0 { 6.2 } else { 5.2 }) * (1.0 - 0.45 * t); let base = 19.0 - 0.20 * q.y; let r = v(q.x + 112.0, q.y - 64.0, 0.0).length(); let a = std.f32.atan2(q.y - 64.0, q.x + 112.0); let z = base - 11.0 * ramp(thick * 0.6, thick + 13.0, e) + 0.9 * sn(a * 74.0 + 0.5 * sn(r * 0.05)) * ramp(thick, thick + 5.0, e) * ramp(20.0, 70.0, r) + thick * 0.62 * std.f32.sqrt(mx(0.0, 1.0 - (e / thick) * (e / thick)))
+        let d = (q.z - z) * 0.62; d = cut(d, (q.y - top_(q.x) - 3.4 + 0.9 * fuzz(q, 0.11)) * 0.9, 5.0); d = cut(d, (-17.0 + 0.12 * q.y - q.z) * 0.95, 6.0); d = cut(d, -118.0 - q.x, 6.0); d = cut(d, q.x - 129.0, 2.0)
+        for i in 0..5 { for u in [0.36f32, 0.68] { let c = along(FING[i], u); if v(q.x - c.x, q.y - c.y, 0.0).length() < 22.0 { d = un(d, ell(q, v(c.x, c.y, 19.6 - 0.20 * c.y), v(8.2 - 2.6 * u, 6.6 - 2.0 * u, 6.8)), 3.0) } } }
+        d = un(d, ell(q, v(-111.0, 63.0, 5.0), v(13.0, 12.0, 14.0)), 5.0); d = un(d, rope(q, [v(-113.0, 70.0, 6.0), v(-121.0, 79.0, 9.0), v(-128.0, 80.0, 13.0), v(-131.0, 74.0, 17.0)], [6.0f32, 4.4, 2.8, 0.7], 6u64, 1.0), 3.0)       // the wrist and its hook
+        d = un(d, rope(q, [v(-110.0, 58.0, -8.0), v(-50.0, 52.0, -15.0), v(10.0, 34.0, -17.0), v(60.0, 14.0, -16.0)], [11.0f32, 9.0, 8.0, 5.0], 7u64, 2.0), 5.0)
+        for (x, r2) in [(-71.0f32, 15.0f32), (-29.0, 17.0), (15.0, 17.0), (61.0, 16.0), (104.0, 13.0), (-114.0, 12.0)] { d = un(d, ell(q, v(x, -3.0, 13.0), v(r2, 9.5, 12.5)), 5.0) }
+        cut(d + worn(q, 9.5, 0.85), 0.0 - q.y, 0.3) * 0.85
+    }
+}
+pub fn mother_wing(lod: u32) -> Model {
+    let m = Model { name: tag("mother_wing", lod) }; let f = Wing { k: 0u32 }; let sk = carve(f, v(-134.0, -1.5, -30.0), v(132.0, 84.0, 31.0), step_(lod, 1.35), cut_small(lod, 18500, 5600, 1500)); let (gr, ro) = parted(sk, |c, n| n.y > 0.58 && fuzz(c, 0.10) + 0.5 * fuzz(c, 0.33) + 1.4 * (n.y - 0.74) + 0.3 * ramp(8.0, 3.0, c.y) > -0.08)
+    m.dyed("body", "rock", move ro, |q, n| { let (e, w, t) = finger(q.x, q.y); let k = ramp(11.0, 5.0, e); let x = old(q, n, 9.5); let front = ramp(-0.1, 0.5, n.z); x = over(x, ink(0x8E5E48, 0.42 * (1.0 - k) * front)); x = over(x, ink(0x33302C, 0.30 * (1.0 - k) * front * ramp(-0.3, 0.7, fuzz(v(q.x, q.y * 0.15, q.z), 0.4)))); x = over(x, ink(0xCABD9E, 0.42 * k * front * ramp(0.2, 0.8, n.z))); over(x, ink(0x647434, 0.5 * ramp(12.0, 2.0, q.y + 6.0 * fuzz(q, 0.2)))) }); m.dyed("body", "moss", move gr, meadow)
+    let tk = mesh(); let nd = pot(); let bu = pot(); for i in 0..cut_small(lod, 40, 34, 22) { let x = -104.0 + 218.0 * (i.to_f32() + 0.8 * rnd(i + 3)) / 40.0 * (if lod == 2u32 { 1.8 } else { 1.0 }); let z = -14.0 + 20.0 * rnd(i * 3 + 7); let b = drop_(f, x, z, 84.0); fir(mut tk, mut nd, b.sub(v(0.0, 0.4, 0.0)), 8.0 + 6.5 * rnd(i + 90), i * 17 + 900, lod) }
+    for i in 0..cut_small(lod, 50, 22, 0) { let low = i % 2 == 0; let x = -118.0 + 240.0 * rnd(i * 5 + 1); let z = if low { 18.0 + 8.0 * rnd(i * 5 + 2) } else { -14.0 + 20.0 * rnd(i * 5 + 2) }; let b = drop_(f, x, z, if low { 9.0 } else { 84.0 }); shrub(mut bu, b, 1.4 + 1.8 * rnd(i + 70), i + 800, lod) }
+    if lod < 2u32 { m.dyed("body", "bark", move tk, |q, n| ink(0x4A3A2A, 0.4)) }; m.pour("body", "needles", nd); if lod < 2u32 { m.pour("body", "leaves", bu) }; m
+}

@@ -1,0 +1,8 @@
+namespace bloodshot.FAMILY
+pub fn dovecote(lod: u64) -> Model { site("dovecote", lod).m }
+pub fn townhall(lod: u64) -> Model { site("dovecote", lod).m }
+pub fn barge(lod: u64) -> Model { site("dovecote", lod).m }
+pub fn catapult(lod: u64) -> Model { site("dovecote", lod).m }
+pub fn watchtower(lod: u64) -> Model { site("dovecote", lod).m }
+pub fn granary(lod: u64) -> Model { site("dovecote", lod).m }
+pub fn forge(lod: u64) -> Model { site("dovecote", lod).m }

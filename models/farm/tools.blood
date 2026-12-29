@@ -1,0 +1,91 @@
+/// The farm's own tools: heaps of painted pieces, boards, wheels, straw, and a knife that cuts a skin along a line.
+namespace bloodshot.FAMILY
+
+/// Pieces of one material, each painted by its own rule.
+pub struct Heap { pub mesh: bloodshot.Mesh3D, pub dye: Vec<u32> = [] }
+pub fn heap() -> Heap { Heap { mesh: mesh() } }
+pub fn Heap.lay(mut h: Heap, m: bloodshot.Mesh3D, f: (bloodshot.V3, bloodshot.V3) -> u32) {
+    let i = 0u64
+    while i + 2 < m.indices.len() {
+        let a = m.indices[i].to_u64(); let b = m.indices[i + 1].to_u64(); let c = m.indices[i + 2].to_u64(); i += 3
+        h.tri(m.positions[a], m.positions[b], m.positions[c], m.normals[a], m.normals[b], m.normals[c], f(m.positions[a], m.normals[a]), f(m.positions[b], m.normals[b]), f(m.positions[c], m.normals[c]))
+    }
+}
+pub fn Heap.lay_at(mut h: Heap, m: bloodshot.Mesh3D, x: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) { let c = mesh(); put(mut c, m, x); h.lay(c, f) }
+pub fn Heap.tri(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, na: bloodshot.V3, nb: bloodshot.V3, nc: bloodshot.V3, ca: u32, cb: u32, cc: u32) {
+    let i = h.mesh.positions.len().to_u32(); h.mesh.positions.push(a); h.mesh.positions.push(b); h.mesh.positions.push(c); h.mesh.normals.push(na); h.mesh.normals.push(nb); h.mesh.normals.push(nc)
+    for k in 0..3 { h.mesh.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; h.mesh.indices.push(i); h.mesh.indices.push(i + 1u32); h.mesh.indices.push(i + 2u32); h.dye.push(ca); h.dye.push(cb); h.dye.push(cc)
+}
+/// Cuts a skin along the line where g is nothing, so a painted patch has a crisp edge. in_ where g < 0.
+pub fn Heap.split(mut h: Heap, m: bloodshot.Mesh3D, g: (bloodshot.V3) -> f32, in_: (bloodshot.V3, bloodshot.V3) -> u32, out: (bloodshot.V3, bloodshot.V3) -> u32) {
+    let i = 0u64
+    while i + 2 < m.indices.len() {
+        let p: Vec<bloodshot.V3> = []; let n: Vec<bloodshot.V3> = []; let e: Vec<f32> = []; let neg = 0u64
+        for k in 0..3 { let j = m.indices[i + k].to_u64(); p.push(m.positions[j]); n.push(m.normals[j]); let x = g(m.positions[j]); if std.f32.abs(x) < 0.0001 { x = 0.0001 }; e.push(x); if x < 0.0 { neg += 1 } }; i += 3
+        if neg == 0 { h.tri(p[0], p[1], p[2], n[0], n[1], n[2], out(p[0], n[0]), out(p[1], n[1]), out(p[2], n[2])); continue }
+        if neg == 3 { h.tri(p[0], p[1], p[2], n[0], n[1], n[2], in_(p[0], n[0]), in_(p[1], n[1]), in_(p[2], n[2])); continue }
+        let lone = neg == 1; let a = 0u64; for k in 0..3 { if (e[k] < 0.0) == lone { a = k } }; let b = (a + 1) % 3; let c = (a + 2) % 3
+        let tb = e[a] / (e[a] - e[b]); let tc = e[a] / (e[a] - e[c]); let pb = p[a].add(p[b].sub(p[a]).mul(tb)); let pc = p[a].add(p[c].sub(p[a]).mul(tc)); let nb = n[a].add(n[b].sub(n[a]).mul(tb)).unit(); let nc = n[a].add(n[c].sub(n[a]).mul(tc)).unit()
+        if lone { h.tri(p[a], pb, pc, n[a], nb, nc, in_(p[a], n[a]), in_(pb, nb), in_(pc, nc)); h.tri(pb, p[b], p[c], nb, n[b], n[c], out(pb, nb), out(p[b], n[b]), out(p[c], n[c])); h.tri(pb, p[c], pc, nb, n[c], nc, out(pb, nb), out(p[c], n[c]), out(pc, nc)) }
+        else { h.tri(p[a], pb, pc, n[a], nb, nc, out(p[a], n[a]), out(pb, nb), out(pc, nc)); h.tri(pb, p[b], p[c], nb, n[b], n[c], in_(pb, nb), in_(p[b], n[b]), in_(p[c], n[c])); h.tri(pb, p[c], pc, nb, n[c], nc, in_(pb, nb), in_(p[c], n[c]), in_(pc, nc)) }
+    }
+}
+pub fn Model.pour(mut m: Model, node: str, mat: str, h: Heap) { let c = mesh(); put(mut c, h.mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for x in h.dye { d.push(x) }; m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move c, dye: move d }) }
+
+/// Paint b over paint a.
+pub fn over(a: u32, b: u32) -> u32 {
+    let aa = (a >> 24u32).to_f32() / 255.0; let ab = (b >> 24u32).to_f32() / 255.0; let o = 1.0 - (1.0 - aa) * (1.0 - ab); if o < 0.004 { return 0u32 }
+    let r = 0u32; for s in [16u32, 8u32, 0u32] { let ca = ((a >> s) & 255u32).to_f32(); let cb = ((b >> s) & 255u32).to_f32(); r = r | (mn(255.0, (cb * ab + ca * aa * (1.0 - ab)) / o).to_u32() << s) }; ink(r, o)
+}
+pub fn tone(s: u64) -> u32 { let r = rnd(s * 31 + 7); if r < 0.22 { ink(0x3A2212, 0.34) } else if r < 0.42 { ink(0xC8A070, 0.32) } else if r < 0.62 { ink(0x8C8474, 0.40) } else if r < 0.80 { ink(0x6A3A1C, 0.30) } else { ink(0xB08850, 0.12) } }
+/// Old wood: no two boards the same, grey where the sun gets at it, dark where the wet does.
+pub fn worn(q: bloodshot.V3, n: bloodshot.V3, s: u64, foot: f32) -> u32 { let c = over(tone(s), ink(0xC2B498, 0.26 * ramp(0.4, 1.0, n.y))); c = over(c, ink(0x2A1A0E, 0.42 * ramp(0.15, 0.85, fuzz(q.add(v(s.to_f32() * 0.37, 0.0, 0.0)), 5.0)))); over(c, ink(0x2B2214, 0.60 * ramp(foot, 0.0, q.y))) }
+/// Old paint over old wood: chipped at the edges and through at the knocks.
+pub fn painted(q: bloodshot.V3, n: bloodshot.V3, s: u64, rgb: u32, foot: f32) -> u32 { let f = fuzz(q.add(v(0.0, s.to_f32() * 0.61, 0.0)), 7.0) + 0.5 * fuzz(q, 23.0); let c = if f > 0.62 { ink(0x7A5834, 0.78) } else { ink(rgb, 0.80 - 0.14 * rnd(s * 5 + 3)) }; c = over(c, ink(0xEADFC4, 0.20 * ramp(0.3, 1.0, n.y))); over(over(c, ink(0x20160E, 0.30 * ramp(0.1, 0.9, fuzz(q, 3.7)))), ink(0x3A2C1A, 0.62 * ramp(foot, 0.0, q.y))) }
+pub fn iron_dye(q: bloodshot.V3, n: bloodshot.V3) -> u32 { over(ink(0x8A4A26, 0.75 * ramp(0.05, 0.75, fuzz(q, 11.0) + 0.35 * fuzz(q, 31.0))), ink(0xB8B4AC, 0.18 * ramp(0.5, 1.0, n.y))) }
+
+pub fn about(axis: bloodshot.V3, deg: f32, c: bloodshot.V3) -> bloodshot.Transform3D { let t = turn(axis, deg, v(0.0, 0.0, 0.0)); let o = c.sub(t.x.mul(c.x)).sub(t.y.mul(c.y)).sub(t.z.mul(c.z)); bloodshot.Transform3D { x: t.x, y: t.y, z: t.z, origin: o } }
+/// A piece of timber from here to there, its edges eased. w is sideways, t is up and down.
+pub fn stick(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, w: f32, t: f32, r: f32) {
+    let d = b.sub(a); let l = d.length(); let z = d.unit(); let up = if std.f32.abs(z.y) > 0.92 { v(0.0, 0.0, 1.0) } else { v(0.0, 1.0, 0.0) }; let x = up.cross(z).unit(); let y = z.cross(x)
+    m.push_beveled_box(v(w, t, l), r, 1, bloodshot.Transform3D { x, y, z, origin: a.add(b).mul(0.5) })
+}
+pub fn Heap.board(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, w: f32, t: f32, s: u64) { let m = mesh(); stick(mut m, a, b, w, t, mn(w, t) * 0.16); h.lay(m, |q, n| worn(q, n, s, 0.16)) }
+pub fn Heap.pboard(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, w: f32, t: f32, s: u64, rgb: u32) { let m = mesh(); stick(mut m, a, b, w, t, mn(w, t) * 0.16); h.lay(m, |q, n| painted(q, n, s, rgb, 0.2)) }
+pub fn mixv(a: bloodshot.V3, b: bloodshot.V3, t: f32) -> bloodshot.V3 { a.add(b.sub(a).mul(t)) }
+/// A wall of boards on four corners: they run from a to b and are stacked from a towards d; (b-a) x (d-a) is the side you see. g is the gap.
+pub fn wall_of(a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3, thick: f32, n: u64, g: f32, i: u64, s: u64) -> bloodshot.Mesh3D {
+    let o = mesh(); let nn = b.sub(a).cross(d.sub(a)).unit().mul(-thick); let t0 = (i.to_f32() + g) / n.to_f32(); let t1 = (i.to_f32() + 1.0 - g) / n.to_f32(); let e0 = 0.012 * rnd(s * 3 + 1); let e1 = 0.012 * rnd(s * 3 + 2); let wob = v(0.0, 0.0, 0.0).add(b.sub(a).cross(d.sub(a)).unit().mul(0.006 * (rnd(s * 7) - 0.5)))
+    let p0 = mixv(mixv(a, d, t0), mixv(b, c, t0), e0).add(wob); let p1 = mixv(mixv(a, d, t0), mixv(b, c, t0), 1.0 - e1).add(wob); let p2 = mixv(mixv(a, d, t1), mixv(b, c, t1), 1.0 - e1).add(wob); let p3 = mixv(mixv(a, d, t1), mixv(b, c, t1), e0).add(wob); let q0 = p0.add(nn); let q1 = p1.add(nn); let q2 = p2.add(nn); let q3 = p3.add(nn)
+    for (i0, i1, i2, i3) in [(p0, p1, p2, p3), (q1, q0, q3, q2), (p1, q1, q2, p2), (q0, p0, p3, q3), (p3, p2, q2, q3), (q0, q1, p1, p0)] { flat3(mut o, i0, i1, i2); flat3(mut o, i0, i2, i3) }; o.beveled(bloodshot.BevelOptions { width: mn(0.007, thick * 0.2), segments: 1u32, angle_deg: 40.0 })
+}
+pub fn hoop(r0: f32, r1: f32, y0: f32, y1: f32, n: u32) -> bloodshot.Mesh3D { lathe([p(r0, y0), p(r1, y0), p(r1, y1), p(r0, y1), p(r0, y0)], n) }
+/// A cartwheel, axle along X.
+pub fn cartwheel(mut wood: Heap, mut iron: Heap, c: bloodshot.V3, r: f32, w: f32, n: u64, rgb: u32, sides: u32) {
+    let x = turn(v(0.0, 0.0, 1.0), 90.0, c); let e = r * 0.034; let f = |q: bloodshot.V3, nn: bloodshot.V3| painted(q, nn, 3u64, rgb, 0.16)
+    wood.lay_at(hoop(r * 0.80, r - e, -w * 0.5, w * 0.5, sides), x, f); iron.lay_at(lathe([p(r - e * 1.2, -w * 0.56), p(r - e * 0.2, -w * 0.56), p(r, -w * 0.46), p(r, w * 0.46), p(r - e * 0.2, w * 0.56), p(r - e * 1.2, w * 0.56), p(r - e * 1.2, -w * 0.56)], sides), x, |q, nn| over(iron_dye(q, nn), ink(0x4A3824, 0.7 * ramp(c.y - r * 0.72, c.y - r, q.y))))
+    let h = r * 0.17; wood.lay_at(lathe([p(0.0, -w * 1.5), p(h * 0.62, -w * 1.5), p(h * 0.72, -w * 1.35), p(h * 0.80, -w * 0.8), p(h, -w * 0.5), p(h, w * 0.5), p(h * 0.80, w * 0.8), p(h * 0.72, w * 1.35), p(h * 0.62, w * 1.5), p(0.0, w * 1.5)], 14u32), x, f)
+    for s in [-1.0f32, 1.0f32] { iron.lay_at(hoop(h * 0.6, h * 0.86, w * s * 1.42 - w * 0.11, w * s * 1.42 + w * 0.11, 14u32), x, iron_dye); iron.lay_at(hoop(h * 0.8, h * 1.07, w * s * 0.66 - w * 0.09, w * s * 0.66 + w * 0.09, 14u32), x, iron_dye) }
+    for i in 0..n { let a = (i.to_f32() + 0.3) * 6.28318 / n.to_f32() + 0.03 * wild(i + 9).x; let m = mesh(); let d = v(0.0, cs(a), sn(a)); let tilt = v(w * 0.18 * (if i % 2 == 0 { 1.0 } else { -1.0 }), 0.0, 0.0); m.push_tube(c.add(d.mul(h * 0.8)).add(tilt), c.add(d.mul(r * 0.83)), bloodshot.TubeOptions { r0: r * 0.052, r1: r * 0.036, segments: 7, cap: false }); wood.lay(m, |q, nn| painted(q, nn, i + 5, rgb, 0.16)) }
+}
+/// One stalk, seen from both sides.
+pub fn Heap.blade(mut h: Heap, a: bloodshot.V3, dir: bloodshot.V3, l: f32, w: f32, droop: f32, lit: bloodshot.V3, s: u64, c0: u32, c1: u32) {
+    let k = wild(s * 3 + 5); let x = dir.cross(k).unit().mul(w * 0.5); let m = a.add(dir.mul(l * 0.55)).add(v(0.0, -droop * 0.25, 0.0)); let t = a.add(dir.mul(l)).add(v(0.0, -droop, 0.0)); let n = lit; let b0 = a.sub(x); let b1 = a.add(x); let m0 = m.sub(x.mul(0.85)); let m1 = m.add(x.mul(0.85))
+    h.tri(b0, b1, m1, n, n, n, c0, c0, c1); h.tri(b0, m1, m0, n, n, n, c0, c1, c1); h.tri(m0, m1, t, n, n, n, c1, c1, c1); h.tri(b0, m1, b1, n, n, n, c0, c1, c0); h.tri(b0, m0, m1, n, n, n, c0, c1, c1); h.tri(m0, t, m1, n, n, n, c1, c1, c1)
+}
+pub fn Heap.wisps(mut h: Heap, c: bloodshot.V3, dir: bloodshot.V3, n: u64, l: f32, w: f32, r: f32, spread: f32, droop: f32, s: u64) {
+    for i in 0..n { let e = wild(s * 97 + i * 5); let d = dir.add(e.mul(spread)).unit(); let k = rnd(s * 13 + i * 7); let c0 = ink(0x6A4A1C, 0.55); let c1 = if k < 0.3 { ink(0xF6DE94, 0.6) } else if k < 0.55 { ink(0xA87A34, 0.5) } else { ink(0xE2BC62, 0.3) }; h.blade(c.add(wild(s * 41 + i * 3).mul(r)), d, l * (0.6 + 0.7 * k), w, droop * l * (0.4 + k), d.mul(0.5).add(v(0.0, 0.8, 0.0)).unit(), s + i, c0, c1) }
+}
+/// Walks from a towards the sculpture and gives the place it touches and which way out is.
+pub fn onskin<F: bloodshot.SdfField>(f: F, a: bloodshot.V3, dir: bloodshot.V3) -> (bloodshot.V3, bloodshot.V3) {
+    let t = 0.0f32; for n in 0..80 { let e = f.dist(a.add(dir.mul(t))); if e < 0.0004 { break }; t += e * 0.8; if t > 6.0 { break } }
+    let q = a.add(dir.mul(t)); let h = 0.003; (q, v(f.dist(v(q.x + h, q.y, q.z)) - f.dist(v(q.x - h, q.y, q.z)), f.dist(v(q.x, q.y + h, q.z)) - f.dist(v(q.x, q.y - h, q.z)), f.dist(v(q.x, q.y, q.z + h)) - f.dist(v(q.x, q.y, q.z - h))).unit())
+}
+/// The round end of a cask: boards cut to a circle, facing up at height y.
+pub fn Heap.lid(mut h: Heap, r: f32, y: f32, thick: f32, n: u64, x: bloodshot.Transform3D, s: u64, foot: f32) {
+    for i in 0..n { let x0 = -r + 2.0 * r * (i.to_f32() + 0.03) / n.to_f32(); let x1 = -r + 2.0 * r * (i.to_f32() + 0.97) / n.to_f32(); let o: Vec<bloodshot.Point2> = []; for k in 0..7 { let a = x0 + (x1 - x0) * k.to_f32() / 6.0; o.push(pt(a, -std.f32.sqrt(mx(0.00002, r * r - a * a)))) }; for k in 0..7 { let a = x1 + (x0 - x1) * k.to_f32() / 6.0; o.push(pt(a, std.f32.sqrt(mx(0.00002, r * r - a * a)))) }
+        let c = mesh(); put(mut c, bloodshot.Mesh3D.extrude_polygon(o.view_of(), [], bloodshot.ExtrudeOptions { depth: thick, bevel: thick * 0.18, bevel_segments: 1u32, centered: true }), turn(v(1.0, 0.0, 0.0), -90.0, v(0.0, y + 0.003 * wild(i + s).x, 0.0))); h.lay_at(c, x, |q, nn| worn(q, nn, s + i, foot)) }
+}
+pub fn dot(c: bloodshot.V3, r: bloodshot.V3, n: u32) -> bloodshot.Mesh3D { bend(bloodshot.Mesh3D.icosphere(1.0, n), 80.0, |q| v(c.x + q.x * r.x, c.y + q.y * r.y, c.z + q.z * r.z)) }
+/// Turns a place about an upright line, for sculpting a head that looks to one side.
+pub fn spun(q: bloodshot.V3, c: bloodshot.V3, deg: f32) -> bloodshot.V3 { let a = -deg * 0.017453292; let x = q.x - c.x; let z = q.z - c.z; v(c.x + x * cs(a) + z * sn(a), q.y, c.z - x * sn(a) + z * cs(a)) }

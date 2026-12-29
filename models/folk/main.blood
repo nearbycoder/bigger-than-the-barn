@@ -1,0 +1,9 @@
+/// The people of the valley, their animals and what they chase you with.
+namespace bloodshot.FAMILY
+priv fn make(name: str) -> Option<Model> {
+    if name == "granny" { return .Some(granny()) }
+    if name == "villager_b" { return .Some(villager_b()) }
+    .None
+}
+priv const ALL: [str; 2] = ["granny", "villager_b"]
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

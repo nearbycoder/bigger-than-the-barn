@@ -1,0 +1,29 @@
+/// Leaves, staves and bolts: helpers every family may use.
+namespace bloodshot.FAMILY
+
+/// One leaf, or a spray of them: a folded diamond you can see from both sides, lit as if it were part of the round thing it sits on.
+pub fn leaf(mut up: bloodshot.Mesh3D, mut under: bloodshot.Mesh3D, base: bloodshot.V3, dir: bloodshot.V3, across: bloodshot.V3, lit: bloodshot.V3, l: f32, w: f32, fold: f32) {
+    let top = across.cross(dir).unit(); let t = base.add(dir.mul(l)); let m = base.add(dir.mul(l * 0.45)); let a = m.sub(across.mul(w * 0.5)).add(top.mul(fold * w)); let b = m.add(across.mul(w * 0.5)).add(top.mul(fold * w)); let n = lit; let d = lit.mul(0.75).sub(top.mul(0.4)).unit()
+    // across x dir = top, so base, across, tip turns anticlockwise seen from the top
+    smooth3(mut up, base, b, t, n, n, n); smooth3(mut up, base, t, a, n, n, n); smooth3(mut under, base, t, b, d, d, d); smooth3(mut under, base, a, t, d, d, d)
+}
+pub fn ball(i: u64, n: u64) -> bloodshot.V3 { let y = 1.0 - 2.0 * (i.to_f32() + 0.5) / n.to_f32(); let r = std.f32.sqrt(mx(0.0, 1.0 - y * y)); let a = i.to_f32() * 2.39996; v(cs(a) * r, y, sn(a) * r) }
+pub fn wild(i: u64) -> bloodshot.V3 { v(rnd(i * 3 + 1) * 2.0 - 1.0, rnd(i * 3 + 2) * 2.0 - 1.0, rnd(i * 3 + 3) * 2.0 - 1.0) }
+pub fn green(q: bloodshot.V3, mid: f32, tall: f32) -> u32 { let k = (q.y - mid) / tall; let f = fuzz(q, 9.0); if f > 0.55 { ink(0xC8B040, 0.40 * k + 0.25) } else if k > 0.0 { ink(0xA8C040, 0.55 * mn(1.0, k) + 0.15 * f) } else { ink(0x1C3014, 0.62 * mn(1.0, -k) + 0.10) } }
+/// Leaves all over a set of balls, none of them where another ball would hide it.
+pub fn foliage(mut o: bloodshot.Mesh3D, at_: [bloodshot.V3], r: [f32], each: u64, l: f32, mid: bloodshot.V3, seed: u64) {
+    for b in 0..at_.len { for i in 0..each {
+        let s = seed + b * 1000 + i; let d = ball(i, each).add(wild(s).mul(0.22)).unit(); let p = at_[b].add(v(d.x, d.y * 0.88, d.z).mul(r[b] * (0.84 + 0.22 * rnd(s * 7)))); let hid = false; for c in 0..at_.len { if c != b && p.sub(at_[c]).length() < r[c] * 0.80 { hid = true } }; if hid { continue }
+        let w = wild(s + 77); let t = w.sub(d.mul(w.dot(d))).unit(); let dir = t.mul(0.80).add(d.mul(0.55)).add(v(0.0, -0.22, 0.0)).unit(); let ac = dir.cross(d).unit(); let lit = d.mul(0.62).add(p.sub(mid).unit().mul(0.50)).unit(); let k = l * (0.75 + 0.5 * rnd(s * 5)); let under = mesh(); let up = mesh(); leaf(mut up, mut under, p, dir, ac, lit, k, k * 0.74, 0.16); put(mut o, up, at(0.0, 0.0, 0.0)); put(mut o, under, at(0.0, 0.0, 0.0))
+    } }
+}
+/// The inside of a crown: a lumpy ball, dark in its hollows, so gaps between leaves show more leaves.
+pub fn heart(r: f32, n: u32) -> bloodshot.Mesh3D { bend(bloodshot.Mesh3D.icosphere(r, n), 50.0, |q| q.mul(1.0 + 0.16 * fuzz(q, 5.5) + 0.10 * fuzz(q, 13.0))) }
+pub fn deep(q: bloodshot.V3, n: bloodshot.V3, mid: f32, tall: f32) -> u32 { let k = (q.y - mid) / tall; let f = fuzz(q, 11.0); if f < -0.12 { ink(0x14260C, 0.66) } else if n.y > 0.25 && k > -0.4 { ink(0x5C8428, 0.35 + 0.35 * mn(1.0, mx(0.0, k + 0.4)) * f + 0.1) } else { ink(0x243C14, 0.42 - 0.2 * mx(0.0, n.y)) } }
+pub fn pipe2(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r: [f32], sides: u64) { let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { k.push(bloodshot.section3d(pts[i], r[i], r[i])) }; m.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, 3u64) }
+pub fn bolt(mut m: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32) { m.push_tube(c.sub(n.mul(r * 0.3)), c.add(n.mul(r * 0.75)), bloodshot.TubeOptions { r0: r, r1: r * 0.86, segments: 6, cap: true }) }
+pub fn staves(n: u64, rows: u64, groove: f32, f: (f32) -> (f32, f32)) -> bloodshot.Mesh3D {
+    let us: Vec<f32> = []; for i in 0..n { for e in [0.0f32, 0.10, 0.90] { us.push((i.to_f32() + e) / n.to_f32()) } }; us.push(1.0); let o = mesh()
+    for j in 0..rows { for i in 0..(us.len() - 1) { let c: Vec<bloodshot.V3> = []; for (u, t, k) in [(us[i], j, i), (us[i + 1], j, i + 1), (us[i + 1], j + 1, i + 1), (us[i], j + 1, i)] { let (r, y) = f(t.to_f32() / rows.to_f32()); let g = if k % 3 == 0 && t < rows && t > 0 { r - groove } else if k % 3 == 0 { r - groove * 0.3 } else { r }; let a = u * 6.28318; c.push(v(sn(a) * g, y, cs(a) * g)) }; flat3(mut o, c[0], c[1], c[2]); flat3(mut o, c[0], c[2], c[3]) } }
+    o.creased_normals(24.0)
+}

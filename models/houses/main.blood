@@ -1,0 +1,13 @@
+/// Houses. Each is built at three levels of detail by its own function; see arch.blood for the parts.
+namespace bloodshot.FAMILY
+priv fn build(name: str, lod: u64) -> Option<Model> {
+    if name == "farmhouse" { return .Some(farmhouse(lod)) }; if name == "cottage" { return .Some(cottage(lod)) }; if name == "townhouse_a" { return .Some(townhouse_a(lod)) }; if name == "townhouse_b" { return .Some(townhouse_b(lod)) }; if name == "townhouse_c" { return .Some(townhouse_c(lod)) }
+    if name == "inn" { return .Some(inn(lod)) }; if name == "mill" { return .Some(mill(lod)) }; if name == "bridge" { return .Some(bridge(lod)) }; if name == "shed" { return .Some(shed(lod)) }; if name == "outhouse" { return .Some(outhouse(lod)) }
+    .None
+}
+priv fn make(name: str) -> Option<Model> {
+    for n in ALL { for l in 0..3 { let tag = if l == 0 { "" } else if l == 1 { "_l1" } else { "_l2" }; if name == "$n$tag" { match build(n, l) { .Some { value } => { let m = Model { name: "$n$tag" }; for q in value.parts { let c = mesh(); put(mut c, q.mesh, zero()); let d: Vec<u32> = []; for k in q.dye { d.push(k) }; m.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move c, dye: move d }) }; return .Some(m) }, .None => return .None } } } }
+    .None
+}
+priv const ALL: [str; 10] = ["farmhouse", "cottage", "townhouse_a", "townhouse_b", "townhouse_c", "inn", "mill", "bridge", "shed", "outhouse"]
+pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }

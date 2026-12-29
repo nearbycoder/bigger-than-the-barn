@@ -1,0 +1,83 @@
+/// The market's own tools: piles of separately painted pieces, squared beams, wheels, drapery.
+namespace bloodshot.FAMILY
+
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn pw(x: f32, e: f32) -> f32 { std.f32.pow(mx(0.0, x), e) }
+pub fn here() -> bloodshot.Transform3D { at(0.0, 0.0, 0.0) }
+pub fn polar(r: f32, y: f32, a: f32) -> bloodshot.V3 { v(sn(a) * r, y, cs(a) * r) }
+pub fn mix(a: bloodshot.V3, b: bloodshot.V3, t: f32) -> bloodshot.V3 { a.add(b.sub(a).mul(t)) }
+pub fn quad(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { flat3(mut m, a, b, c); flat3(mut m, a, c, d) }
+pub fn up_to(o: bloodshot.V3, dir: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D.align_y(o, dir) }
+/// One coat of paint over another.
+pub fn over(a: u32, b: u32) -> u32 {
+    let x = (a >> 24u32).to_f32() / 255.0; let y = (b >> 24u32).to_f32() / 255.0; let o = 1.0 - (1.0 - x) * (1.0 - y); if o < 0.002 { return 0u32 }
+    let r = 0u32; for s in [0u32, 8u32, 16u32] { let c = (((a >> s) & 255u32).to_f32() * x * (1.0 - y) + ((b >> s) & 255u32).to_f32() * y) / o; r = r | (mn(255.0, c).to_u32() << s) }; r | ((o * 255.0).to_u32() << 24u32)
+}
+/// Pieces of one material, each painted its own way.
+pub struct Pile { pub m: bloodshot.Mesh3D, pub d: Vec<u32> = [] }
+pub fn pile() -> Pile { Pile { m: mesh() } }
+pub fn Pile.lay(mut s: Pile, o: bloodshot.Mesh3D, x: bloodshot.Transform3D, f: (bloodshot.V3, bloodshot.V3) -> u32) { let a = s.m.positions.len(); s.m.push_mesh(o, x); for i in a..s.m.positions.len() { s.d.push(f(s.m.positions[i], s.m.normals[i])) } }
+pub fn Model.pile(mut m: Model, node: str, mat: str, s: Pile) { let c = mesh(); put(mut c, s.m, here()); let d: Vec<u32> = []; for k in s.d { d.push(k) }; m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move c, dye: move d }) }
+/// A squared timber from a to b, w across and h up, edges eased.
+pub fn beam(a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32, r: f32) -> bloodshot.Mesh3D {
+    let d = b.sub(a); let l = d.length(); let z = d.unit(); let x = if ab(z.y) > 0.92 { let k = v(1.0, 0.0, 0.0); k.sub(z.mul(z.x)).unit() } else { v(0.0, 1.0, 0.0).cross(z).unit() }; let y = z.cross(x)
+    let c = mesh(); bar(mut c, v(-w * 0.5, -h * 0.5, 0.0), v(w * 0.5, h * 0.5, l), r); let o = mesh(); put(mut o, c, bloodshot.Transform3D { x: x, y: y, z: z, origin: a }); o
+}
+pub fn boxy(lo: bloodshot.V3, hi: bloodshot.V3, r: f32) -> bloodshot.Mesh3D { let o = mesh(); bar(mut o, lo, hi, r); o }
+pub fn tube(a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32, n: u64, caps: bool) -> bloodshot.Mesh3D { let o = mesh(); o.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: n, cap: caps }); o }
+/// A pipe through points, thickness at each.
+pub fn hose(pts: [bloodshot.V3], r: [f32], sides: u64, steps: u64) -> bloodshot.Mesh3D { let o = mesh(); let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { let q = r[if i < r.len { i } else { r.len - 1 }]; k.push(bloodshot.section3d(pts[i], q, q)) }; o.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, steps); o }
+/// A strap or a spring: w half as wide (along `wide`), t half as thick.
+pub fn strap(pts: [bloodshot.V3], w: f32, t: f32, wide: bloodshot.V3, sides: u64, steps: u64) -> bloodshot.Mesh3D { let o = mesh(); let k: Vec<bloodshot.Sweep3D> = []; for q in pts { k.push(bloodshot.section3d(q, w, t)) }; o.sweep(k.view_of(), wide, sides, steps); o }
+/// The same with every face turned to look the way it is told.
+pub fn facing(m: bloodshot.Mesh3D, crease: f32, dir: (bloodshot.V3) -> bloodshot.V3) -> bloodshot.Mesh3D {
+    let o = mesh(); let i = 0u64
+    while i + 2 < m.indices.len() { let a = m.positions[m.indices[i].to_u64()]; let b = m.positions[m.indices[i + 1].to_u64()]; let c = m.positions[m.indices[i + 2].to_u64()]; if b.sub(a).cross(c.sub(a)).dot(dir(a.add(b).add(c).mul(0.333333))) >= 0.0 { flat3(mut o, a, b, c) } else { flat3(mut o, a, c, b) }; i += 3 }
+    o.creased_normals(crease)
+}
+/// Turned square instead of round. The radius is half the width.
+pub fn square(pr: [bloodshot.Profile3D], n: u32) -> bloodshot.Mesh3D { let q: Vec<bloodshot.Profile3D> = []; let k = 1.0 / cs(3.14159 / n.to_f32()); for i in 0..pr.len { q.push(p(pr[i].radius * k, pr[i].height)) }; let o = mesh(); put(mut o, lathe(q.view_of(), n), turn(v(0.0, 1.0, 0.0), 180.0 / n.to_f32(), v(0.0, 0.0, 0.0))); o }
+/// Where a ray first touches a sculpture.
+pub fn hit<F: bloodshot.SdfField>(f: F, a: bloodshot.V3, dir: bloodshot.V3) -> bloodshot.V3 { let t = 0.0f32; for i in 0..120 { let e = f.dist(a.add(dir.mul(t))); if e < 0.0004 { break }; t += e * 0.8 }; a.add(dir.mul(t)) }
+
+// ------------------------------------------------------------------ paint
+/// Bare boards: no two alike, dirt in the low places.
+pub fn board(s: u64, q: bloodshot.V3, n: bloodshot.V3) -> u32 {
+    let r = rnd(s * 31 + 7); let k = rnd(s * 17 + 3); let a = if r > 0.66 { ink(0xD0AE7C, 0.12 + 0.34 * k) } else if r > 0.33 { ink(0x452C1A, 0.12 + 0.34 * k) } else { ink(0x94887A, 0.14 + 0.30 * k) }
+    let b = over(a, ink(0x24180F, 0.50 * ramp(0.10, 0.85, fuzz(q, 4.3)))); over(b, ink(0xE2C89C, 0.22 * ramp(0.5, 1.0, n.y)))
+}
+/// Painted boards: the paint, thin in places, with wood coming through.
+pub fn painted(rgb: u32, s: u64, q: bloodshot.V3, n: bloodshot.V3) -> u32 { let a = ink(rgb, 0.80 + 0.18 * rnd(s * 13 + 1)); let b = over(a, ink(if rnd(s * 7 + 5) > 0.5 { 0xFFF0D0 } else { 0x20140C }, 0.16 * rnd(s * 5 + 2))); let c = over(b, ink(0x8A6A48, 0.72 * ramp(0.42, 0.80, fuzz(q, 7.7) + 0.35 * fuzz(q, 21.0)))); over(c, ink(0x1E1610, 0.30 * ramp(0.0, 0.9, -fuzz(q, 3.1)))) }
+pub fn mossy(a: u32, q: bloodshot.V3, top: f32) -> u32 { let k = ramp(top, 0.0, q.y); over(over(a, ink(0x3A2C1C, 0.42 * k)), ink(0x5C6E2A, 0.75 * k * ramp(-0.15, 0.55, fuzz(q, 5.1)))) }
+/// Old iron: rust in the hollows, bright where hands go.
+pub fn irony(q: bloodshot.V3, n: bloodshot.V3) -> u32 { over(ink(0x7E4422, 0.70 * ramp(0.05, 0.85, fuzz(q, 8.0))), ink(0x9A9A98, 0.22 * ramp(0.2, 0.9, n.y))) }
+/// Stone: warm and cold blotches, lichen on top, moss at the foot.
+pub fn stony(s: u64, q: bloodshot.V3, n: bloodshot.V3, foot: f32) -> u32 {
+    let k = rnd(s * 11 + 5); let a = if rnd(s * 3 + 1) > 0.5 { ink(0xD8C49A, 0.10 + 0.40 * k) } else { ink(0x5E5A58, 0.10 + 0.36 * k) }; let b = over(a, ink(0x3A332A, 0.36 * ramp(0.05, 0.9, fuzz(q, 3.7)))); let c = over(b, ink(0xC2B04C, 0.50 * ramp(0.52, 0.80, fuzz(q, 9.0)) * ramp(0.1, 0.8, n.y))); mossy(c, q, foot)
+}
+/// Green copper: pale where rain runs, brown where it does not.
+pub fn verdigris(q: bloodshot.V3, n: bloodshot.V3) -> u32 { let s = ramp(-0.2, 0.7, fuzz(v(q.x, q.y * 0.16, q.z), 7.0)); let a = ink(0x5F9C88, 0.92); let b = over(a, ink(0xA9CDB8, 0.45 * s * ramp(-0.2, 0.8, n.y + 0.3))); over(b, ink(0x4A3A26, 0.75 * ramp(0.0, 0.8, -fuzz(q, 5.3)) * ramp(0.7, -0.4, n.y))) }
+
+/// A spoked cart wheel, axle along X. The wood and the iron go on their own piles.
+pub fn wheel(mut wood: Pile, mut iron: Pile, c: bloodshot.V3, r: f32, w: f32, spokes: u64, rgb: u32, seg: u32, a0: f32) {
+    let x = up_to(c, v(1.0, 0.0, 0.0)); let h = w * 0.5; let t = r * 0.11 + 0.015
+    let f = |q: bloodshot.V3, n: bloodshot.V3| { let e = painted(rgb, 3u64, q, n); over(e, ink(0x4A3826, 0.60 * ramp(0.35, 0.0, q.y))) }
+    wood.lay(lathe([p(r - t, -h * 0.8), p(r - 0.012, -h), p(r - 0.012, h), p(r - t, h * 0.8), p(r - t, -h * 0.8)], seg), x, f)
+    iron.lay(lathe([p(r - 0.014, -h * 1.06), p(r, -h * 1.06), p(r, h * 1.06), p(r - 0.014, h * 1.06)], seg), x, irony)
+    for i in 0..spokes { let a = a0 + i.to_f32() * 6.28318 / spokes.to_f32(); let d = v(0.0, cs(a), sn(a)); let s = mesh(); s.push_tube(c.add(d.mul(r * 0.10)), c.add(d.mul(r - t * 0.8)), bloodshot.TubeOptions { r0: w * 0.30, r1: w * 0.20, segments: 6, cap: false }); wood.lay(s, here(), f) }
+    let g = r * 0.15; wood.lay(lathe([p(g * 0.62, -h * 2.0), p(g * 0.80, -h * 1.9), p(g, -h * 0.9), p(g * 1.12, 0.0), p(g, h * 0.9), p(g * 0.80, h * 1.9), p(g * 0.62, h * 2.0)], 12u32), x, f)
+    for s in [-1.0f32, 1.0f32] { iron.lay(lathe([p(0.0, h * 2.5), p(g * 0.36, h * 2.45), p(g * 0.46, h * 1.98), p(g * 0.84, h * 1.90), p(g * 0.88, h * 1.62)], 10u32), up_to(c, v(s, 0.0, 0.0)), irony) }
+}
+/// Lettering wrapped round a cylinder of this radius, facing +Z, at this height.
+pub fn round_text(words: str, h: f32, deep: f32, y: f32, r: (f32) -> f32) -> bloodshot.Mesh3D { let d = dice(text(words, h, deep, 0.0), 0.14); for i in 0..d.positions.len() { let q = d.positions[i]; let k = r(y + q.y); let a = q.x / k; let e = d.normals[i]; d.positions[i] = v(sn(a) * (k + q.z), y + q.y, cs(a) * (k + q.z)); d.normals[i] = v(cs(a) * e.x + sn(a) * e.z, e.y, cs(a) * e.z - sn(a) * e.x) }; d }
+/// Half a sphere-ish thing for heaps: the bottom is left off.
+pub fn dome(r: f32, k: f32, n: u32) -> bloodshot.Mesh3D { lathe([p(r * 0.72, -r * 0.62 * k), p(r, 0.0), p(r * 0.80, r * 0.58 * k), p(r * 0.36, r * 0.92 * k), p(0.0, r * 0.88 * k)], n) }
+/// A flower: five petals and an eye, looking along n.
+pub fn posy(mut petals: Pile, mut eyes: Pile, c: bloodshot.V3, n: bloodshot.V3, r: f32, rgb: u32, s: u64) {
+    let x = up_to(c, n); let o = mesh(); for i in 0..5 { let a = i.to_f32() * 1.2566 + rnd(s) * 3.0; let q = polar(r, r * 0.34, a); flat3(mut o, v(0.0, 0.0, 0.0), polar(r * 0.62, r * 0.20, a - 0.52), q); flat3(mut o, v(0.0, 0.0, 0.0), q, polar(r * 0.62, r * 0.20, a + 0.52)) }
+    petals.lay(facing(o, 60.0, |q| v(0.0, 1.0, 0.0)), x, |q, m| over(ink(rgb, 0.92), ink(0xFFFFFF, 0.25 * rnd(s + 4)))); eyes.lay(lathe([p(0.0, r * 0.26), p(r * 0.20, r * 0.16), p(r * 0.24, 0.0)], 5u32), x, |q, m| ink(0xF2C24A, 0.9))
+}
+/// A bunch of leaves round a place, pointing out and up.
+pub fn sprig(mut leaves: Pile, c: bloodshot.V3, r: f32, n: u64, l: f32, s: u64) {
+    for i in 0..n { let d = ball(i, n).add(wild(s + i).mul(0.35)).unit(); let b = c.add(d.mul(r * 0.4)); let g = v(0.0, 1.0, 0.0); let ac = d.cross(g.add(v(0.1, 0.0, 0.05))).unit(); let u = mesh(); let w = mesh(); let k = l * (0.7 + 0.6 * rnd(s + i * 3)); leaf(mut u, mut w, b, d, ac, d.add(v(0.0, 0.5, 0.0)).unit(), k, k * 0.55, 0.15); put(mut u, w, here()); let e = rnd(s + i * 5); leaves.lay(u, here(), |q, m| if e > 0.6 { ink(0xA8B850, 0.45) } else { ink(0x2A4420, 0.55 * e) }) }
+}

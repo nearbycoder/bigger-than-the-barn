@@ -1,0 +1,181 @@
+/// The paint box for the game's tiling materials. A tile is painted at S x S (colour as sRGB-like values, height in free units, roughness),
+/// everything wraps round, and `finish` shrinks it to 512, evens it out, and works out normals and occlusion from the height.
+/// U runs right, V runs down the picture here (the top of the picture is up the wall or up the roof).
+namespace bloodshot.bttb_textures
+
+pub const S: u64 = 1536
+pub const D: u64 = 512
+pub const Q: u64 = 3
+
+@derive(Copy) pub struct Px { pub r: f32 = 0.5, pub g: f32 = 0.5, pub b: f32 = 0.5, pub h: f32 = 0.0, pub o: f32 = 0.8 }
+pub struct Tile { pub p: Vec<Px> = [] }
+/// relief: how high one unit of height is, as a share of the tile's width. even: how much slow light-dark drift is taken out. grey: how far the mean colour is pulled to neutral. dirt: how much occlusion is painted into the colour.
+@derive(Copy) pub struct Look { pub relief: f32 = 0.03, pub even: f32 = 0.6, pub grey: f32 = 1.0, pub dirt: f32 = 0.35, pub contrast: f32 = 1.0, pub bump: f32 = 1.0 }
+
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn fl(x: f32) -> f32 { std.f32.floor(x) }
+pub fn fr(x: f32) -> f32 { x - std.f32.floor(x) }
+pub fn sq(x: f32) -> f32 { std.f32.sqrt(if x > 0.0 { x } else { 0.0 }) }
+pub fn pw(x: f32, e: f32) -> f32 { std.f32.pow(if x > 0.0 { x } else { 0.0 }, e) }
+pub fn ex(x: f32) -> f32 { std.f32.exp(x) }
+pub fn mn(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+pub fn mx(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+pub fn c1(x: f32) -> f32 { mx(0.0, mn(1.0, x)) }
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn ss(a: f32, b: f32, x: f32) -> f32 { let t = c1((x - a) / (b - a)); t * t * (3.0 - 2.0 * t) }
+pub const TAU: f32 = 6.2831853
+
+pub fn wr(i: i32, p: i32) -> i32 { let r = i % p; if r < 0i32 { r + p } else { r } }
+pub fn hs(x: i32, y: i32, s: u32) -> u32 {
+    let h = x.to_u32().wrapping_mul(0x9E3779B1u32) ^ y.to_u32().wrapping_mul(0x85EBCA77u32) ^ s.wrapping_mul(0xC2B2AE3Du32) ^ 0x27D4EB2Fu32
+    h = (h ^ (h >> 15u32)).wrapping_mul(0x2C1B3C6Du32); h = (h ^ (h >> 12u32)).wrapping_mul(0x297A2D39u32); h = (h ^ (h >> 15u32)).wrapping_mul(0x9E3779B1u32); h ^ (h >> 16u32)
+}
+pub fn un(h: u32) -> f32 { (h >> 8u32).to_f32() / 16777216.0 }
+/// A number in 0..1 that belongs to a pair of whole numbers.
+pub fn rn(x: i32, y: i32, s: u32) -> f32 { un(hs(x, y, s)) }
+pub fn rk(i: u64, s: u32) -> f32 { un(hs(i.to_i32(), 7i32, s)) }
+
+priv fn gd(h: u32, x: f32, y: f32) -> f32 { ((h & 255u32).to_f32() / 127.5 - 1.0) * x + (((h >> 8u32) & 255u32).to_f32() / 127.5 - 1.0) * y }
+/// Gradient noise that repeats after px, py cells. About -1..1.
+pub fn gn(u: f32, v: f32, px: i32, py: i32, s: u32) -> f32 {
+    let x = u * px.to_f32(); let y = v * py.to_f32(); let fx = fl(x); let fy = fl(y); let a = x - fx; let b = y - fy
+    let x0 = wr(fx.to_i32(), px); let y0 = wr(fy.to_i32(), py); let x1 = if x0 + 1i32 == px { 0i32 } else { x0 + 1i32 }; let y1 = if y0 + 1i32 == py { 0i32 } else { y0 + 1i32 }
+    let sa = a * a * a * (a * (a * 6.0 - 15.0) + 10.0); let sb = b * b * b * (b * (b * 6.0 - 15.0) + 10.0)
+    let p = mix(gd(hs(x0, y0, s), a, b), gd(hs(x1, y0, s), a - 1.0, b), sa); let q = mix(gd(hs(x0, y1, s), a, b - 1.0), gd(hs(x1, y1, s), a - 1.0, b - 1.0), sa)
+    mix(p, q, sb) * 1.5
+}
+pub fn fb(u: f32, v: f32, px: i32, py: i32, n: u32, s: u32) -> f32 {
+    let a = 1.0f32; let t = 0.0f32; let w = 0.0f32; let x = px; let y = py
+    for i in 0u32..n { t += a * gn(u, v, x, y, s + i * 101u32); w += a; a *= 0.5; x *= 2i32; y *= 2i32 }
+    t / w * 1.35
+}
+/// Ridges: 1 on the crest lines, falling to 0.
+pub fn rg(u: f32, v: f32, px: i32, py: i32, n: u32, s: u32) -> f32 {
+    let a = 1.0f32; let t = 0.0f32; let w = 0.0f32; let x = px; let y = py
+    for i in 0u32..n { let k = 1.0 - mn(1.0, ab(gn(u, v, x, y, s + i * 101u32)) * 1.6); t += a * k * k; w += a; a *= 0.5; x *= 2i32; y *= 2i32 }
+    t / w
+}
+/// A cell: distance to its middle, to the next middle, to its border; where we are from the middle (in cells); its own number.
+@derive(Copy) pub struct Cell { pub f1: f32 = 9.0, pub f2: f32 = 9.0, pub e: f32 = 9.0, pub x: f32 = 0.0, pub y: f32 = 0.0, pub id: u32 = 0u32, pub id2: u32 = 0u32 }
+/// jit: how far the middles stray from the grid. wt: how different the cells are in size.
+pub fn vo(u: f32, v: f32, px: i32, py: i32, jit: f32, wt: f32, s: u32) -> Cell {
+    let x = u * px.to_f32(); let y = v * py.to_f32(); let fx = fl(x); let fy = fl(y); let ix = fx.to_i32(); let iy = fy.to_i32()
+    let c = Cell {}; let bw = 0.0f32; let best = 99.0f32; let second = 99.0f32
+    for j in -2i32..3i32 { for i in -2i32..3i32 {
+        let h = hs(wr(ix + i, px), wr(iy + j, py), s); let q = h.wrapping_mul(0x9E3779B1u32); let q2 = q.wrapping_mul(0x85EBCA77u32) ^ (q >> 13u32)
+        let dx = x - (fx + i.to_f32() + 0.5 + (un(h) - 0.5) * jit); let dy = y - (fy + j.to_f32() + 0.5 + (un(q) - 0.5) * jit)
+        let w = un(q2) * wt; let d = dx * dx + dy * dy - w
+        if d < best { second = best; c.id2 = c.id; best = d; c.x = dx; c.y = dy; c.id = h; bw = w } else if d < second { second = d; c.id2 = h }
+    } }
+    c.f1 = sq(best + bw); c.f2 = sq(second + bw)
+    for j in -2i32..3i32 { for i in -2i32..3i32 {
+        let h = hs(wr(ix + i, px), wr(iy + j, py), s); if h == c.id { continue }
+        let q = h.wrapping_mul(0x9E3779B1u32); let q2 = q.wrapping_mul(0x85EBCA77u32) ^ (q >> 13u32)
+        let dx = x - (fx + i.to_f32() + 0.5 + (un(h) - 0.5) * jit); let dy = y - (fy + j.to_f32() + 0.5 + (un(q) - 0.5) * jit)
+        let d = dx * dx + dy * dy - un(q2) * wt; let gx = dx - c.x; let gy = dy - c.y; let l = sq(gx * gx + gy * gy)
+        if l > 0.0001 { c.e = mn(c.e, (d - best) / (2.0 * l)) }
+    } }
+    c
+}
+/// The k-th random number of a cell or a stamp.
+pub fn of(id: u32, k: u32) -> f32 { un(hs((id >> 2u32).to_i32(), k.to_i32(), 77u32)) }
+
+pub fn rgb(c: u32, h: f32, o: f32) -> Px { Px { r: ((c >> 16u32) & 255u32).to_f32() / 255.0, g: ((c >> 8u32) & 255u32).to_f32() / 255.0, b: (c & 255u32).to_f32() / 255.0, h, o } }
+pub fn Px.to(a: Px, b: Px, t: f32) -> Px { Px { r: mix(a.r, b.r, t), g: mix(a.g, b.g, t), b: mix(a.b, b.b, t), h: mix(a.h, b.h, t), o: mix(a.o, b.o, t) } }
+/// The colour goes towards b, the height stays.
+pub fn Px.dye(a: Px, c: u32, t: f32) -> Px { let b = rgb(c, a.h, a.o); a.to(b, t) }
+pub fn Px.lit(a: Px, k: f32) -> Px { Px { r: a.r * k, g: a.g * k, b: a.b * k, h: a.h, o: a.o } }
+pub fn Px.up(a: Px, h: f32) -> Px { Px { r: a.r, g: a.g, b: a.b, h: a.h + h, o: a.o } }
+pub fn Px.set(a: Px, h: f32, o: f32) -> Px { Px { r: a.r, g: a.g, b: a.b, h, o } }
+
+pub fn paint(f: (f32, f32) -> Px) -> Tile {
+    let t = Tile { p: Vec.with_capacity<Px>(S * S) }; let k = 1.0 / S.to_f32()
+    for y in 0..S { for x in 0..S { t.p.push(f((x.to_f32() + 0.5) * k, (y.to_f32() + 0.5) * k)) } }
+    t
+}
+/// Paints over what is there, everywhere.
+pub fn Tile.over(mut t: Tile, f: (f32, f32, Px) -> Px) {
+    let k = 1.0 / S.to_f32()
+    for y in 0..S { for x in 0..S { let i = y * S + x; t.p[i] = f((x.to_f32() + 0.5) * k, (y.to_f32() + 0.5) * k, t.p[i]) } }
+}
+/// One mark of the brush. Middle, turn (radians, clockwise in the picture), half length, half width; f gets -1..1 along and across and what is there now.
+@derive(Copy) pub struct At { pub u: f32, pub v: f32, pub a: f32 = 0.0, pub l: f32, pub w: f32 }
+pub fn Tile.mark(mut t: Tile, m: At, f: (f32, f32, Px) -> Px) {
+    let n = S.to_f32(); let c = cs(m.a); let s = sn(m.a); let ex_ = (ab(c) * m.l + ab(s) * m.w) * n; let ey = (ab(s) * m.l + ab(c) * m.w) * n; let cx = m.u * n; let cy = m.v * n
+    let x0 = fl(cx - ex_).to_i32(); let x1 = fl(cx + ex_).to_i32() + 1i32; let y0 = fl(cy - ey).to_i32(); let y1 = fl(cy + ey).to_i32() + 1i32; let il = 1.0 / (m.l * n); let iw = 1.0 / (m.w * n); let si = S.to_i32()
+    for y in y0..y1 {
+        let dy = y.to_f32() + 0.5 - cy; let row = wr(y, si).to_u64() * S
+        for x in x0..x1 {
+            let dx = x.to_f32() + 0.5 - cx; let a = (dx * c + dy * s) * il; if a < -1.0 || a > 1.0 { continue }
+            let b = (dy * c - dx * s) * iw; if b < -1.0 || b > 1.0 { continue }
+            let i = row + wr(x, si).to_u64(); t.p[i] = f(a, b, t.p[i])
+        }
+    }
+}
+/// Whichever is higher.
+pub fn top(was: Px, p: Px) -> Px { if p.h > was.h { p } else { was } }
+
+pub fn lin(x: f32) -> f32 { if x < 0.04045 { x / 12.92 } else { pw((x + 0.055) / 1.055, 2.4) } }
+pub fn gam(x: f32) -> f32 { if x < 0.0031308 { x * 12.92 } else { 1.055 * pw(x, 1.0 / 2.4) - 0.055 } }
+pub fn by(x: f32) -> u8 { (c1(x) * 255.0 + 0.5).to_u8() }
+
+pub fn small(t: Tile, f: (Px) -> f32) -> bloodshot.Field2D {
+    let o = Vec.with_capacity<f32>(D * D); let k = 1.0 / (Q * Q).to_f32()
+    for y in 0..D { for x in 0..D { let a = 0.0f32; for j in 0..Q { for i in 0..Q { a += f(t.p[(y * Q + j) * S + x * Q + i]) } }; o.push(a * k) } }
+    bloodshot.Field2D { w: D.to_u32(), h: D.to_u32(), data: move o }
+}
+pub fn mean(f: bloodshot.Field2D) -> f32 { let a = 0.0f64; for x in f.data { a += x.to_f64() }; (a / f.data.len().to_f64()).to_f32() }
+/// The values below and above which this share of the texels lie.
+pub fn span(f: bloodshot.Field2D, q: f32) -> (f32, f32) {
+    let lo = 1.0e9f32; let hi = -1.0e9f32; for x in f.data { lo = mn(lo, x); hi = mx(hi, x) }
+    if hi - lo < 1.0e-6 { return (lo, lo + 1.0) }
+    let bins = Vec.filled<u32>(4096, 0u32); for x in f.data { bins[((x - lo) / (hi - lo) * 4095.0).to_u64()] += 1u32 }
+    let want = (q * f.data.len().to_f32()).to_u32(); let a = 0u64; let c = 0u32; while a < 4095 && c + bins[a] <= want { c += bins[a]; a += 1 }
+    let b = 4095u64; c = 0u32; while b > 0 && c + bins[b] <= want { c += bins[b]; b -= 1 }
+    (lo + (hi - lo) * a.to_f32() / 4095.0, lo + (hi - lo) * (b + 1).to_f32() / 4095.0)
+}
+/// How much sky each texel sees: sixteen ways round, up to 40 texels out. px: texels per unit of height.
+pub fn sky(h: bloodshot.Field2D, px: f32) -> Vec<f32> {
+    let o = Vec.with_capacity<f32>(D * D); let far = [1.0f32, 2.0, 3.0, 5.0, 8.0, 12.0, 18.0, 27.0, 40.0]; let n = D.to_i32()
+    let dirs: Vec<(f32, f32)> = []; for k in 0..16 { let a = (k.to_f32() + 0.25) / 16.0 * TAU; dirs.push((cs(a), sn(a))) }
+    for y in 0..D { for x in 0..D {
+        let me = h.data[y * D + x]; let sum = 0.0f32
+        for d in dirs { let up = 0.0f32; for r in far {
+            let i = wr(y.to_i32() + fl(d.1 * r + 0.5).to_i32(), n).to_u64() * D + wr(x.to_i32() + fl(d.0 * r + 0.5).to_i32(), n).to_u64()
+            let q = (h.data[i] - me) * px / r; if q > up { up = q }
+        }; sum += 1.0 / (1.0 + up * up) }
+        o.push(sum / 16.0)
+    } }
+    o
+}
+/// Writes <dir>/<name>.surface and .bump: 512 x 512 RGBA bytes, top row first.
+pub fn Tile.finish(t: Tile, dir: str, name: str, look: Look) needs { std.sys.Fs, std.sys.Stdio } {
+    let r = small(t, |p| lin(c1(p.r))); let g = small(t, |p| lin(c1(p.g))); let b = small(t, |p| lin(c1(p.b))); let h = small(t, |p| p.h); let o = small(t, |p| p.o)
+    let px = look.relief * D.to_f32(); let see = sky(h, px); let n = D * D
+    let l = bloodshot.Field2D.zeros(D.to_u32(), D.to_u32())
+    for i in 0..n { let k = mix(1.0, see[i], look.dirt); r.data[i] *= k; g.data[i] *= k; b.data[i] *= k; l.data[i] = 0.2126 * r.data[i] + 0.7152 * g.data[i] + 0.0722 * b.data[i] }
+    // Take out the slow drift, so that nobody sees the tile repeat from far away.
+    let slow = l.blur_gaussian(44.0, bloodshot.Wrap2D.Repeat); let ml = mean(l)
+    for i in 0..n { let k = pw(ml / mx(slow.data[i], 0.001), look.even); r.data[i] *= k; g.data[i] *= k; b.data[i] *= k; l.data[i] *= k }
+    // The mean colour becomes mid grey: the game multiplies by the material's own colour. Contrast is about the mean.
+    ml = mean(l); let mr = mix(ml, mean(r), look.grey); let mg = mix(ml, mean(g), look.grey); let mb = mix(ml, mean(b), look.grey)
+    for i in 0..n { let k = pw(l.data[i] / ml, look.contrast - 1.0); r.data[i] *= k / mr; g.data[i] *= k / mg; b.data[i] *= k / mb }
+    let gain = 0.214f32
+    // Bright texels are eased off below white, then the gain is set again so the mean stays put.
+    for pass in 0..4 {
+        let a = 0.0f64; for i in 0..n { a += (0.2126 * ease(r.data[i] * gain) + 0.7152 * ease(g.data[i] * gain) + 0.0722 * ease(b.data[i] * gain)).to_f64() }
+        gain *= 0.214 / (a / n.to_f64()).to_f32()
+    }
+    let (lo, hi) = span(h, 0.002); let s = h.to_slope(px * look.bump, bloodshot.Wrap2D.Repeat)
+    let one = Vec.with_capacity<u8>(n * 4); let two = Vec.with_capacity<u8>(n * 4)
+    for i in 0..n {
+        one.push(by(gam(ease(r.data[i] * gain)))); one.push(by(gam(ease(g.data[i] * gain)))); one.push(by(gam(ease(b.data[i] * gain)))); one.push(by((h.data[i] - lo) / (hi - lo)))
+        let x = -s.dx[i]; let y = s.dy[i]; let k = 1.0 / sq(1.0 + x * x + y * y)
+        two.push(by(x * k * 0.5 + 0.5)); two.push(by(y * k * 0.5 + 0.5)); two.push(by(see[i])); two.push(by(o.data[i]))
+    }
+    save("$dir/$name.surface", move one); save("$dir/$name.bump", move two)
+}
+priv fn ease(x: f32) -> f32 { if x < 0.55 { x } else { 0.55 + 0.4 * (1.0 - ex(-(x - 0.55) / 0.4)) } }
+pub fn save(path: str, move b: Vec<u8>) needs { std.sys.Fs, std.sys.Stdio } { try { std.sys.Fs.write(path, b)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") } }

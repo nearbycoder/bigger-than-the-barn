@@ -1,0 +1,4 @@
+# Shader contract
+`Shaders/Common.hlsl` (globals, sky, haze, sun shadow; atmosphere agent) and `Shaders/Surface.hlsl` (patterns, light; surface agent) already work in a simple form: include them, call their functions, let their owners make them beautiful.
+Shaders: `Bttb/World` + `Bttb/Prop` (instanced) + `Bttb/Dragon` (surface agent) · `Bttb/Ground`, `Bttb/Water`, `Bttb/Grass` (land agent) · `Bttb/Sky`, `Hidden/Bttb/Fog`, `Hidden/Bttb/Post` (atmosphere agent) · `Bttb/Fx*` (fx agent). All forward, `"LightMode"="UniversalForward"`, with ShadowCaster, DepthOnly and DepthNormals passes where solid. Pragmas for shadows: `#pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE` and `#pragma multi_compile_fragment _ _SHADOWS_SOFT`. Keep variants few: build time matters.
+Global textures and vectors are set with `Shader.SetGlobal*` by `Render/Look.cs`; `_BMirrorTex` and `_BWater.y` by `Render/Mirror.cs` (land agent).

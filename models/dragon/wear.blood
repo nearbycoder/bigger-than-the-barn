@@ -1,0 +1,11 @@
+namespace bloodshot.FAMILY
+pub fn colander() -> Model { Model { name: "colander" } }
+pub fn goggles() -> Model { Model { name: "goggles" } }
+pub fn scarf() -> Model { Model { name: "scarf" } }
+pub fn bags() -> Model { Model { name: "bags" } }
+pub fn collar() -> Model { Model { name: "collar" } }
+pub fn cape() -> Model { Model { name: "cape" } }
+pub fn tailvane() -> Model { Model { name: "tailvane" } }
+pub fn crownhat() -> Model { Model { name: "crownhat" } }
+pub fn taillamp() -> Model { Model { name: "taillamp" } }
+pub fn plates() -> Model { Model { name: "plates" } }

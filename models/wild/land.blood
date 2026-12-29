@@ -1,0 +1,137 @@
+/// Mountains, clouds and woods, all of them portable.
+namespace bloodshot.FAMILY
+
+priv fn crag_rock() -> Rocks {
+    let k = Rocks { rough: 0.55, scale: 3.2, crack: 1.0, block: v(5.6, 7.5, 5.6), join: 0.9, foot: 0.0, band: 0.5 }
+    k.lump(v(0.0, 7.0, 0.0), v(17.0, 11.0, 15.5), v(0.0, 0.2, 0.0), false, 3u64); k.lump(v(-1.5, 22.0, -0.5), v(12.0, 17.0, 11.5), v(-0.04, 0.9, 0.02), false, 8u64); k.lump(v(0.5, 37.0, -0.5), v(9.4, 13.0, 9.4), v(0.10, 1.7, 0.0), false, 12u64)
+    k.lump(v(3.4, 49.0, 0.0), v(12.0, 8.6, 11.0), v(0.10, 0.4, 0.05), false, 21u64); k.lump(v(-2.6, 53.0, -2.6), v(6.4, 9.0, 6.0), v(-0.06, 0.0, -0.05), false, 33u64)
+    k.lump(v(12.5, 15.0, 6.5), v(7.2, 16.0, 7.0), v(-0.10, 0.5, -0.06), false, 41u64); k.lump(v(-13.0, 11.0, 7.0), v(6.6, 13.0, 6.6), v(0.10, 1.2, -0.06), false, 52u64); k.lump(v(-10.5, 23.0, -7.5), v(6.4, 19.0, 6.6), v(0.12, 0.3, 0.10), false, 63u64); k.lump(v(9.5, 25.0, -8.0), v(6.2, 14.0, 6.2), v(-0.12, 2.0, 0.08), false, 71u64)
+    k.lump(v(2.0, 6.0, 15.0), v(8.0, 7.0, 6.0), v(0.0, 0.7, -0.12), false, 82u64); k.lump(v(-19.0, 3.0, 2.0), v(5.0, 5.5, 5.0), v(0.0, 0.1, 0.0), false, 91u64); k.lump(v(18.5, 3.0, -4.0), v(5.5, 6.5, 5.5), v(-0.1, 0.8, 0.0), false, 95u64); k.lump(v(17.0, 2.0, 13.5), v(3.4, 3.6, 3.4), v(0.0, 0.3, 0.0), false, 99u64); k.lump(v(-10.0, 2.0, 16.5), v(3.8, 3.6, 3.4), v(0.0, 0.3, 0.0), false, 103u64); k.lump(v(4.0, 4.0, -16.0), v(8.0, 7.0, 5.5), v(0.0, 1.7, 0.1), false, 107u64)
+    k
+}
+/// A tower of rock, sixty metres, with a hat of grass and trees that got there first.
+pub fn crag(lod: u32) -> Model {
+    let m = Model { name: "crag" }; let f = crag_rock(); let s = carve(f, v(-27.0, -1.5, -25.0), v(27.0, 66.0, 24.0), 0.75, 11000u64)
+    let (g, r) = split(s, |c, n| n.y > 0.62 + 0.14 * fuzz(c, 0.5) && c.y > 4.0); m.dyed("body", "turf", move g, |q, n| turf_(q, n, 0.9)); m.dyed("body", "rock", move r, |q, n| if n.y > 0.45 && q.y > 5.0 { ink(0x7C8A3E, 0.5) } else { stone(q, n, 0.30) })
+    let o = thinned(m, lod); let w = Wood {}; let y = |x: f32, z: f32, t: f32| drop(f, x, z, t)
+    w.round(v(6.5, y(6.5, 1.5, 66.0), 1.5), 11.0, 1.25, lod, 7u64, 0x9FB23A); w.fir(v(-1.5, y(-1.5, 2.8, 66.0), 2.8), 7.5, v(0.05, 0.0, 0.05), lod, 3u64); w.fir(v(12.5, y(12.5, 7.0, 40.0), 7.0), 9.0, v(0.06, 0.0, 0.05), lod, 4u64); w.fir(v(10.0, y(10.0, 9.5, 40.0), 9.5), 6.0, v(0.0, 0.0, 0.10), lod, 5u64)
+    w.fir(v(-13.5, y(-13.5, 8.5, 40.0), 8.5), 8.0, v(-0.08, 0.0, 0.06), lod, 6u64); w.fir(v(-12.0, y(-12.0, -8.5, 50.0), -8.5), 8.5, v(-0.08, 0.0, -0.05), lod, 8u64); w.round(v(10.5, y(10.5, -9.0, 45.0), -9.0), 7.5, 1.1, lod, 9u64, 0xC9A03A); w.fir(v(3.0, y(3.0, 17.0, 30.0), 17.0), 7.0, v(0.0, 0.0, 0.08), lod, 11u64)
+    for (x, z, t, r) in [(9.5f32, 5.0f32, 66.0f32, 1.6f32), (3.0, 7.0, 66.0, 1.4), (1.5, -5.0, 66.0, 1.5), (-15.5, 5.5, 40.0, 1.5), (15.0, 4.5, 40.0, 1.3), (0.0, 16.0, 30.0, 1.6), (18.5, -4.0, 20.0, 1.7), (-19.0, 3.0, 20.0, 1.6), (5.0, -16.0, 20.0, 1.8)] { w.shrub(v(x, y(x, z, t), z), r, lod, (x * 3.0 + 90.0).to_u64(), 0xA9B84A) }
+    if lod == 0u32 { let b = mesh(); for i in 0..70 { let a = rnd(i * 3) * 6.283; let r = 3.0 + 18.0 * rnd(i * 3 + 1); let x = sn(a) * r; let z = cs(a) * r; let h = y(x, z, 64.0); if h > 5.0 { blades(mut b, v(x, h - 0.1, z), v(0.0, 1.0, 0.0), 4u64, 1.5, 0.5, i) } }; o.dyed("body", "blades", move b, |q, n| ink(0xC6C060, 0.35)); let iv = mesh(); for i in 0..16 { let a = -0.6 + i.to_f32() * 0.22; let x = 3.5 + sn(a) * 10.6; let z = cs(a) * 10.0; let h = y(x, z, 64.0); if h > 40.0 { blades(mut iv, v(x, h, z), v(sn(a) * 0.4, -1.0, cs(a) * 0.4), 4u64, 3.0, 0.7, i + 200) } }; o.dyed("body", "leaves", move iv, |q, n| ink(0x7E9A34, 0.4)) }
+    o.wood(w); o
+}
+
+// ------------------------------------------------------------------ the cloud
+pub struct Puffs { pub c: Vec<bloodshot.V3> = [], pub r: Vec<f32> = [] }
+impl bloodshot.SdfField for Puffs { fn dist(f: Puffs, q: bloodshot.V3) -> f32 { let d = 1.0e6f32; for i in 0..f.c.len() { let e = q.sub(f.c[i]).length() - f.r[i]; if e < d + 1.2 { d = un(d, e, 1.1) } }; let wave = 1.6 + 0.9 * sn(q.x * 0.22 + 0.7 * sn(q.z * 0.2)) + 0.7 * cs(q.z * 0.27); cut(d + 0.22 * fuzz(q, 0.55), wave - q.y, 4.0) } }
+/// A fat one. You can carry it, though it takes some explaining.
+pub fn cloud() -> Model {
+    let m = Model { name: "cloud" }; let f = Puffs {}
+    for (x, y, z, r) in [(0.0f32, 19.0f32, 0.0f32, 18.0f32), (-20.0, 14.5, 3.0, 14.5), (19.5, 15.5, -2.0, 15.5), (-33.0, 9.5, 0.0, 10.0), (34.0, 10.0, 1.0, 9.8), (8.0, 31.0, -3.0, 13.5), (-9.0, 27.0, 2.0, 12.0), (10.0, 10.5, 13.5, 11.0), (-11.0, 10.0, 13.0, 10.0), (0.0, 11.0, -13.0, 11.5), (25.0, 8.5, 11.0, 8.0), (-25.0, 8.5, -8.0, 9.0)] {
+        let b = f.c.len(); f.c.push(v(x, y, z)); f.r.push(r); for i in 0..15 { let d = ball(i, 15).add(wild(b * 7 + i).mul(0.30)).unit(); if d.y < -0.35 { continue }; let k = r * (0.30 + 0.20 * rnd(b * 5 + i)); let c = v(x, y, z).add(d.mul(r * 0.84)); f.c.push(c); f.r.push(k); if r > 11.5 && i % 2 == 0 { let e = d.add(wild(b * 11 + i).mul(0.6)).unit(); f.c.push(c.add(e.mul(k * 0.85))); f.r.push(k * 0.48) } } }
+    let s = carve(f, v(-48.0, -1.0, -30.0), v(48.0, 49.0, 30.0), 0.80, 12000u64)
+    m.dyed("body", "white", move s, |q, n| { let k = n.y * 0.65 + (q.y - 16.0) / 42.0 + 0.12 * fuzz(q, 0.3); if k > 0.25 { ink(0xFFF3DC, 0.85 * ramp(0.2, 0.75, k)) } else if k > -0.15 { ink(0xE9C3BE, 0.55 * ramp(0.25, -0.15, k)) } else { ink(0x8E93BC, 0.55 + 0.35 * ramp(-0.15, -0.8, k)) } }); m
+}
+
+// ------------------------------------------------------------------ the grove
+@derive(Copy)
+pub struct Clod { pub r: f32, pub top: f32, pub deep: f32 }
+impl bloodshot.SdfField for Clod { fn dist(f: Clod, q: bloodshot.V3) -> f32 {
+    let a = std.f32.atan2(q.x, q.z); let r = v(q.x, 0.0, q.z).length(); let edge = f.r * (1.0 + 0.045 * sn(a * 3.0 + 1.0) + 0.03 * sn(a * 7.0 + 2.0)); let t = mn(1.0, r / edge); let floor = f.top - f.deep * std.f32.sqrt(mx(0.0, 1.0 - t * t * 0.985)) * (0.86 + 0.14 * sn(a * 2.0 + 0.5)) + 1.3 * fuzz(q, 0.33)
+    let d = mx(r - edge, (floor - q.y) * 0.75); let g = blocks(q, v(4.2, 3.0, 4.2), 9u64); d += 0.55 * (0.45 - ramp(0.0, 0.5, g)) + 0.30 * fuzz(q, 1.1); cut(d, (q.y - grove_h(q.x, q.z)) * 0.9, 0.5) } }
+priv fn grove_h(x: f32, z: f32) -> f32 { let r2 = x * x + z * z; 15.0 + 1.5 * (1.0 - r2 / 900.0) + 0.7 * sn(x * 0.17 + 1.0) * cs(z * 0.15) }
+/// A round piece of forest, pulled up like a turnip.
+pub fn grove(lod: u32) -> Model {
+    let m = Model { name: "grove" }; let f = Clod { r: 29.5, top: 15.0, deep: 12.2 }; let s = carve(f, v(-33.0, 0.5, -33.0), v(33.0, 20.0, 33.0), 0.75, 7500u64); let (g, d) = split(s, |c, n| n.y > 0.55 && c.y > 12.5)
+    m.dyed("body", "turf", move g, |q, n| { let r = v(q.x, 0.0, q.z).length(); if r < 27.0 && fuzz(q, 0.4) > 0.0 { ink(0x5A4A22, 0.45) } else { turf_(q, n, 1.0) } }); m.dyed("body", "soil", move d, |q, n| { let y = q.y + 0.9 * fuzz(q, 0.35); if y > 12.6 { ink(0x2E1E12, 0.65) } else if y > 9.0 { ink(0x9A6236, 0.45 + 0.15 * fuzz(q, 1.2)) } else if y > 6.4 { ink(0xB98A52, 0.42) } else { ink(0x4A3222, 0.5) } })
+    let st = Pile {}; for i in 0..34 { let a = i.to_f32() * 2.4; let y = 4.6 + 8.2 * rnd(i + 5); let u = (15.0 - y) / 12.2; let r = 29.0 * std.f32.sqrt(mx(0.02, 1.0 - u * u)) + 0.1; let k = 0.7 + 1.1 * rnd(i + 9) * rnd(i + 3); st.put(cobble_(k, i), at(sn(a) * r, y, cs(a) * r), |q, n| stone(q.add(v(a, 0.0, 0.0)), n, 0.8)) }; m.pile("body", "rock", st)
+    let o = thinned(m, lod); let w = Wood {}
+    if lod < 2u32 { let rt = mesh(); let n = if lod == 0u32 { 34u64 } else { 14u64 }; for i in 0..n { let a = i.to_f32() * 2.39996; let r = 4.0 + 21.5 * std.f32.sqrt(i.to_f32() / n.to_f32()); let u = r / 29.5; let y = 15.0 - 12.0 * std.f32.sqrt(1.0 - u * u); let l = mn(y - 0.02, 3.0 + 5.5 * rnd(i + 4)); let e = v(sn(a), 0.0, cs(a)); let z = v(cs(a), 0.0, -sn(a)).mul(1.8 * (rnd(i + 11) - 0.5)); let k = 0.24 + 0.36 * rnd(i + 21); pipe2(mut rt, [e.mul(r - 1.0).add(v(0.0, y + 2.2, 0.0)), e.mul(r + 0.4).add(v(0.0, y - l * 0.25, 0.0)), e.mul(r + 1.2).add(z).add(v(0.0, y - l * 0.62, 0.0)), e.mul(r + 0.3).add(z.mul(2.0)).add(v(0.0, y - l, 0.0))], [k * 1.4, k, k * 0.6, k * 0.12], if lod == 0u32 { 5u64 } else { 3u64 }) }; o.dyed("body", "bark", move rt, |q, n| ink(0xB58A5C, 0.35 + 0.35 * ramp(8.0, 0.0, q.y))) }
+    let tones: [u32; 8] = [0x9DB23A, 0x7FA038, 0xB4B840, 0xD0A236, 0x88A83C, 0xC47A2E, 0xA2B440, 0x6E9438]
+    for i in 0..44 { let a = i.to_f32() * 2.39996 + 0.4; let r = 26.8 * std.f32.sqrt((i.to_f32() + 0.6) / 44.0); let x = sn(a) * r + 1.5 * (rnd(i + 70) - 0.5); let z = cs(a) * r + 1.5 * (rnd(i + 90) - 0.5); if v(x - 3.0, 0.0, z - 16.0).length() < 6.4 || (ab(x - 4.5) < 2.6 && z > 14.0) { continue }; let y = grove_h(x, z) - 0.2; let big = 1.0 - 0.22 * r / 27.0
+        if i % 3 == 1 { w.fir(v(x, y, z), (15.5 + 4.0 * rnd(i + 6)) * big, v(0.03 * (rnd(i) - 0.5), 0.0, 0.03 * (rnd(i + 1) - 0.5)), lod, i) } else { w.round(v(x, y, z), (12.5 + 3.5 * rnd(i + 8)) * big, 1.12, lod, i, tones[i % 8]) } }
+    for i in 0..15 { let a = i.to_f32() * 0.42 + 0.2; let r = 27.2 + 0.8 * rnd(i); let x = sn(a) * r; let z = cs(a) * r; if ab(x - 5.0) < 4.0 && z > 0.0 { continue }; w.shrub(v(x, grove_h(x, z) - 0.3, z), 1.3 + 0.8 * rnd(i + 31), lod, i, 0xA2B044) }
+    if lod == 0u32 {
+        let b = mesh(); for i in 0..84 { let a = i.to_f32() * 0.0748; let e = v(sn(a), 0.0, cs(a)); let r = 29.6 * (1.0 + 0.045 * sn(a * 3.0 + 1.0) + 0.03 * sn(a * 7.0 + 2.0)) - 0.5; blades(mut b, v(e.x * r, 14.9, e.z * r), v(e.x * 0.9, if i % 3 == 0 { 0.6 } else { -0.5 }, e.z * 0.9), 3u64, 1.9, 0.6, i) }; o.dyed("body", "blades", move b, |q, n| ink(0xB9BC54, 0.4))
+        o.dyed("body", "sand", draped([v(4.0, 0.0, 30.5), v(5.0, 0.0, 25.0), v(3.0, 0.0, 19.0), v(4.5, 0.0, 14.0), v(1.0, 0.0, 9.0)], [1.7, 1.5, 2.0, 1.4, 0.8], 14u64, 0.45, |x, z| grove_h(x, z) - 0.02), |q, n| ink(0x8A6A44, 0.35 + 0.2 * fuzz(q, 1.5)))
+        let st = mesh(); cone(mut st, v(-0.6, 15.6, 18.6), v(-0.6, 17.6, 18.6), 1.25, 1.0, 9u64); o.dyed("body", "bark", move st, |q, n| ink(0xD8B078, if n.y > 0.8 { 0.85 } else { 0.1 })); let lg = mesh(); cone(mut lg, v(6.2, 17.0, 17.0), v(9.4, 16.9, 21.4), 0.75, 0.62, 8u64); o.dyed("body", "bark", move lg, |q, n| ink(0xD8B078, if ab(n.z) > 0.72 && ab(n.y) < 0.2 { 0.8 } else { 0.05 }))
+        let red = Pile {}; let stem = mesh(); for i in 0..9 { let a = i.to_f32() * 0.698; let x = 3.0 + sn(a) * 2.9 - 1.5; let z = 21.0 + cs(a) * 2.0; let y = grove_h(x, z); cone(mut stem, v(x, y - 0.1, z), v(x, y + 0.7, z), 0.16, 0.12, 5u64); let c = mesh(); cone(mut c, v(0.0, 0.0, 0.0), v(0.0, 0.42, 0.0), 0.52, 0.16, 7u64); red.put(c, at(x, y + 0.6, z), |q, n| if n.y < -0.5 { ink(0xE8D8B8, 0.8) } else { ink(0xD8402C, 0.3) }) }; o.pile("body", "red", red); o.add("body", "white", move stem)
+    }
+    o.wood(w); o
+}
+
+// ------------------------------------------------------------------ the hill
+pub fn hill_h(x: f32, z: f32) -> f32 {
+    let a = std.f32.atan2(x, z); let r = v(x, 0.0, z).length() / (46.5 * (1.0 + 0.03 * sn(a * 3.0) + 0.015 * sn(a * 5.0 + 1.0))); let e = v(x + 3.0, 0.0, z + 6.0); let g = e.length() / 40.0
+    let dome = 22.5 * std.f32.exp(-g * g * 1.65); let sh = v(x - 20.0, 0.0, z + 10.0).length() / 17.0; let s2 = 7.0 * std.f32.exp(-sh * sh); let s3 = v(x + 24.0, 0.0, z - 12.0).length() / 14.0; let y = 1.4 + dome + s2 + 4.0 * std.f32.exp(-s3 * s3) + 0.45 * fuzz(v(x, 0.0, z), 0.22)
+    let terr = 0.42 * sn(y * 1.9 + 0.5 * sn(a * 4.0)) * ramp(4.0, 9.0, y) * ramp(22.0, 17.0, y); let edge = ramp(1.0, 0.90, r); 1.2 + (y - 1.2) * (0.25 + 0.75 * edge) + terr
+}
+priv fn onhill(x: f32, z: f32, up: f32) -> bloodshot.V3 { v(x, hill_h(x, z) + up, z) }
+/// A hill with one tree on it and a gate to say that somebody owns it.
+pub fn hill(lod: u32) -> Model {
+    let m = Model { name: "hill" }; let rim = |a: f32| 46.5 * (1.0 + 0.03 * sn(a * 3.0) + 0.015 * sn(a * 5.0 + 1.0) + 0.012 * sn(a * 17.0))
+    let top = sheet(76u64, 26u64, false, 80.0, |a, b| { let g = a * 6.283185; let r = rim(g) * std.f32.pow(b, 0.82); let x = sn(g) * r; let z = cs(g) * r; v(x, hill_h(x, z), z) })
+    let (tu, none) = split(top, |c, n| true); m.dyed("body", "turf", move tu, |q, n| { let sl = ramp(0.95, 0.72, n.y); let c = turf_(q, n, 0.42); if sl > 0.5 { ink(0x8A8238, 0.35 * sl) } else { c } }); let _k = none.positions.len()
+    let side = sheet(76u64, 5u64, false, 60.0, |a, b| { let g = a * 6.283185; let r0 = rim(g); let x = sn(g) * r0; let z = cs(g) * r0; let y0 = hill_h(x, z); if b < 0.7 { let t = b / 0.6; let r = r0 - 0.35 * t + 0.5 * fuzz(v(x, t * 3.0, z), 0.9) * (if b > 0.05 { 1.0 } else { 0.0 }); v(sn(g) * r, mx(0.0, y0 * (1.0 - t)), cs(g) * r) } else { let t = (b - 0.6) / 0.4; let r = r0 * (1.0 - t) ; v(sn(g) * r, 0.0, cs(g) * r) } }); m.dyed("body", "soil", bend(side, 60.0, |q| q), |q, n| ink(if q.y > 0.8 { 0x35241A } else { 0x8A5C38 }, 0.4 + 0.2 * fuzz(q, 0.8)))
+    let k = Rocks { rough: 0.16, scale: 1.1, crack: 0.30, block: v(2.0, 1.5, 2.0), join: 0.3, foot: 0.3 }; for (x, z, r, h, s) in [(24.0f32, 4.0f32, 3.6f32, 3.4f32, 5u64), (27.5, 1.5, 2.6, 2.4, 9), (21.5, 7.0, 2.0, 1.7, 14), (-14.0, -18.0, 3.8, 3.6, 21), (-18.0, -15.5, 2.4, 2.2, 23), (12.0, -26.0, 3.2, 3.0, 31), (-31.0, 21.0, 2.4, 2.0, 37)] { k.lump(onhill(x, z, h * 0.35), v(r, h, r * 0.85), v(0.08, s.to_f32(), -0.10), false, s) }
+    let rk = carve(k, v(-36.0, 0.0, -32.0), v(33.0, 25.0, 26.0), 0.42, 3200u64); m.dyed("body", "rock", move rk, |q, n| if n.y > 0.7 && fuzz(q, 1.1) > 0.0 { ink(0x73843A, 0.65) } else { stone(q, n, 0.6) })
+    // the wall, which goes over the hill because the hill was in the way, with a gap for the gate
+    let path = [v(9.0, 0.0, 47.0), v(6.5, 0.0, 36.0), v(9.5, 0.0, 26.0), v(7.0, 0.0, 17.0), v(-2.0, 0.0, 11.0), v(-9.0, 0.0, 5.0), v(-5.0, 0.0, -2.0), v(0.5, 0.0, -4.5)]
+    m.dyed("body", "sand", draped(path, [2.0, 1.8, 1.7, 1.5, 1.4, 1.3, 1.2, 1.0], 48u64, 0.16, |x, z| hill_h(x, z)), |q, n| ink(0x8E6A42, 0.40 + 0.2 * fuzz(q, 1.0)))
+    let wall = Pile {}; for (a, b, n) in [([v(-41.0, 0.0, 19.0), v(-28.0, 0.0, 23.5), v(-14.0, 0.0, 27.5), v(-4.0, 0.0, 28.5), v(5.0, 0.0, 28.0)], 1u64, 27u64), ([v(13.2, 0.0, 27.4), v(22.0, 0.0, 25.0), v(33.0, 0.0, 17.0), v(42.0, 0.0, 8.0), v(44.0, 0.0, 6.0)], 2, 22)] {
+        for i in 0..n { let t0 = i.to_f32() / n.to_f32(); let t1 = (i + 1).to_f32() / n.to_f32(); let p0 = along(a, t0); let p1 = along(a, t1); let d = v(p1.x - p0.x, 0.0, p1.z - p0.z); let l = d.length(); let yaw = std.f32.atan2(d.x, d.z) * 57.29578; let y0 = hill_h(p0.x, p0.z); let y1 = hill_h(p1.x, p1.z); let bx = mesh(); let gone = b == 1u64 && (i == 7 || i == 8); let tall = if gone { 0.8f32 } else { 2.0 + 0.25 * rnd(i + b * 40) }
+            bar(mut bx, v(-0.62, -0.5, 0.0), v(0.62, tall, l + 0.05), 0.0); let e = dice(bx, 1.3); wall.put(bend(e, 45.0, |q| { let u = q.z / l; let nar = 1.0 - 0.20 * mx(0.0, q.y) / 2.0; v(q.x * nar + 0.10 * fuzz(q.add(p0), 2.0), q.y + (y1 - y0) * u, q.z) }), turn(v(0.0, 1.0, 0.0), yaw, v(p0.x, y0, p0.z)), |q, n_| if q.y < 0.3 { ink(0x4A5A2A, 0.55) } else { ink(if rnd(i + 3) > 0.5 { 0xC2B08E } else { 0x7E7468 }, 0.32) })
+            if !gone { for c in 0..3 { let s = i * 3 + c + b * 100; let r = mesh(); bar(mut r, v(-0.66, 0.0, 0.06), v(0.66, 0.40 + 0.25 * rnd(s), l / 3.0 - 0.03), 0.10); wall.put(r, turn(v(0.0, 1.0, 0.0), yaw + 7.0 * (rnd(s + 5) - 0.5), v(p0.x, y0 + tall - 0.12, p0.z).add(d.mul(c.to_f32() / 3.0)).add(v(0.0, (y1 - y0) * c.to_f32() / 3.0, 0.0))), |q, n_| ink(if rnd(s) > 0.6 { 0xD6C6A2 } else if rnd(s) > 0.3 { 0x8C8274 } else { 0x7C8248 }, 0.45)) } } } }
+    m.pile("body", "fieldstone", wall)
+    if lod < 2u32 { let g = mesh(); let gy = hill_h(9.2, 27.8); for x in [5.9f32, 12.3] { let py = hill_h(x, 27.8); bar(mut g, v(x - 0.36, py - 0.6, 27.44), v(x + 0.36, py + 3.3, 28.16), 0.07); cone(mut g, v(x, py + 3.3, 27.8), v(x, py + 3.75, 27.8), 0.46, 0.05, 4u64) }; m.dyed("body", "wood_y", move g, |q, n| ink(0xB9A98C, 0.35 + 0.2 * fuzz(q, 2.0)))
+        let r = mesh(); for i in 0..5 { let y = 0.45 + i.to_f32() * 0.56; bar(mut r, v(0.0, y, -0.08), v(5.7, y + 0.26, 0.08), 0.03) }; for x in [0.0f32, 2.75, 5.44] { bar(mut r, v(x, 0.35, -0.12), v(x + 0.28, 3.0, 0.12), 0.03) }; strut(mut r, v(0.25, 0.5, 0.0), v(5.4, 2.8, 0.0), 0.10, 0.26); let gate = mesh(); put(mut gate, r, turn(v(0.0, 1.0, 0.0), -38.0, v(6.3, gy, 27.8))); m.dyed("body", "paint_x", move gate, |q, n| ink(0xC9B690, 0.35 + 0.25 * fuzz(q, 1.3))) }
+    let o = thinned(m, lod); let w = Wood {}; w.round(onhill(-3.0, -7.0, -0.4), 25.0, 1.32, lod, 4u64, 0xA9B43C); if lod == 0u32 { w.round(onhill(-3.4, -7.2, 1.6), 23.0, 1.25, lod, 40u64, 0xB8B040) }
+    for (x, z, r) in [(-24.0f32, 13.0f32, 1.9f32), (-20.0, 26.5, 1.6), (17.0, 27.6, 1.5), (30.0, 21.0, 1.9), (22.0, -9.0, 2.2), (26.0, -13.0, 1.7), (-28.0, -14.0, 2.0), (3.0, -34.0, 2.2), (-38.0, 4.0, 1.7), (36.0, -14.0, 2.0)] { w.shrub(onhill(x, z, 0.0), r, lod, (x + 80.0).to_u64(), 0x9CAE40) }
+    if lod == 0u32 { let b = mesh(); for i in 0..90 { let g = i.to_f32() * 2.4; let r = 45.0 * std.f32.sqrt(rnd(i + 5)); blades(mut b, onhill(sn(g) * r, cs(g) * r, -0.1), v(0.0, 1.0, 0.0), 4u64, 1.3, 0.6, i) }; for i in 0..70 { let a = i.to_f32() * 0.08976; let r = rim(a) - 0.4; blades(mut b, onhill(sn(a) * r, cs(a) * r, -0.1), v(sn(a), if i % 2 == 0 { 0.5 } else { -0.3 }, cs(a)), 2u64, 1.5, 0.6, i + 300) }; o.dyed("body", "blades", move b, |q, n| ink(0xC4BC5C, 0.4))
+        let fl = Pile {}; for i in 0..150 { let c = i % 6; let cx = [-16.0f32, 18.0, -30.0, 30.0, 0.0, 14.0]; let cz = [20.0f32, 14.0, 4.0, -4.0, 20.0, -16.0]; let x = cx[c] + 6.0 * (rnd(i * 5) - 0.5) * (1.0 + rnd(i)); let z = cz[c] + 6.0 * (rnd(i * 5 + 1) - 0.5) * (1.0 + rnd(i + 2)); let p = onhill(x, z, 0.30 + 0.3 * rnd(i)); let q = mesh(); let s = 0.26; let u = v(0.0, 1.0, 0.0); smooth3(mut q, v(-s, 0.0, -s), v(-s, 0.05, s), v(s, 0.0, s), u, u, u); smooth3(mut q, v(-s, 0.0, -s), v(s, 0.0, s), v(s, 0.05, -s), u, u, u); fl.put(q, turn(v(0.0, 1.0, 0.0), rnd(i) * 90.0, p), |a, n| ink([0xF6EBD0u32, 0xF2C53A, 0xD8482E, 0xF6EBD0, 0xF2C53A, 0x7C6CC0][c], 0.95)) }; o.pile("body", "petal", fl) }
+    o.wood(w); o
+}
+
+// ------------------------------------------------------------------ the snowcap
+@derive(Copy)
+pub struct Peak { pub a: f32 }
+priv fn peak_h(q: bloodshot.V3) -> f32 {
+    let s = v(0.0, 80.0, -2.0); let h = -50.0f32
+    for (a, b, k) in [(s, v(18.0, 53.0, 8.0), 1.55f32), (v(18.0, 53.0, 8.0), v(34.0, 34.0, 12.0), 1.35), (v(34.0, 34.0, 12.0), v(56.0, 4.0, 22.0), 1.15), (s, v(-15.0, 57.0, 12.0), 1.6), (v(-15.0, 57.0, 12.0), v(-26.0, 32.0, 28.0), 1.35), (v(-26.0, 32.0, 28.0), v(-36.0, 4.0, 46.0), 1.15), (s, v(-20.0, 50.0, -12.0), 1.5), (v(-20.0, 50.0, -12.0), v(-57.0, 5.0, -16.0), 1.2), (s, v(6.0, 50.0, -22.0), 1.5), (v(6.0, 50.0, -22.0), v(12.0, 4.0, -57.0), 1.2),
+        (v(18.0, 53.0, 8.0), v(15.0, 24.0, 34.0), 1.4), (v(15.0, 24.0, 34.0), v(12.0, 4.0, 55.0), 1.1), (v(33.0, 47.0, -12.0), v(18.0, 40.0, -4.0), 1.5), (v(33.0, 47.0, -12.0), v(54.0, 5.0, -26.0), 1.3), (v(33.0, 47.0, -12.0), v(34.0, 30.0, 6.0), 1.4), (v(-34.0, 40.0, 6.0), v(-20.0, 42.0, -4.0), 1.5), (v(-34.0, 40.0, 6.0), v(-56.0, 5.0, 12.0), 1.3), (v(-8.0, 40.0, 16.0), v(-10.0, 6.0, 46.0), 1.4), (v(-24.0, 30.0, -26.0), v(-30.0, 4.0, -48.0), 1.3), (v(33.0, 47.0, -12.0), v(34.0, 6.0, -44.0), 1.4)] {
+        let e = v(b.x - a.x, 0.0, b.z - a.z); let w = v(q.x - a.x, 0.0, q.z - a.z); let t = mx(0.0, mn(1.0, w.dot(e) / e.dot(e))); let d = w.sub(e.mul(t)).length() + 0.9 * fuzz(q, 0.30); h = -un(-h, -(a.y + (b.y - a.y) * t - k * d), 1.2) }
+    h
+}
+impl bloodshot.SdfField for Peak { fn dist(f: Peak, q: bloodshot.V3) -> f32 { let h = peak_h(q); let r = v(q.x, 0.0, q.z).length(); let step = 2.0 * sn(h * 0.62 + 1.6 * fuzz(q, 0.10)) + 0.9 * sn(h * 1.5 + 2.0 * fuzz(q, 0.2)); let g = blocks(q, v(9.0, 7.0, 9.0), 3u64); let d = (q.y - h - step * ramp(74.0, 60.0, q.y)) * 0.52 + 1.0 * (0.5 - ramp(0.0, 0.5, g)) * ramp(78.0, 66.0, q.y) + 0.35 * fuzz(q, 0.8); d = cut(d, r - 59.0 + 1.6 * fuzz(q, 0.35), 0.6); mx(d, 0.0 - q.y) * f.a } }
+/// The top of a mountain, taken off like the top of an egg.
+pub fn snowcap() -> Model {
+    let m = Model { name: "snowcap" }; let s = carve(Peak { a: 1.0 }, v(-61.5, -1.5, -61.5), v(61.5, 84.0, 61.5), 1.30, 15000u64)
+    let (sn_, r) = split(s, |c, n| n.y > 0.47 + 0.16 * fuzz(c, 0.18) - 0.0020 * c.y && c.y > 9.0 + 9.0 * fuzz(c, 0.09))
+    m.dyed("body", "snow", move sn_, |q, n| if n.x < -0.1 || n.z < -0.2 { ink(0x9FB6DC, 0.45 * ramp(-0.05, -0.7, mn(n.x, n.z)) + 0.05) } else { ink(0xFFF0D8, 0.5 * ramp(0.0, 0.7, n.z + n.x * 0.4)) }); m.dyed("body", "rock", move r, |q, n| if q.y < 1.0 { ink(0x4A3A30, 0.4) } else if n.y > 0.75 && q.y < 24.0 { ink(0x6E7A40, 0.5) } else { stone(q, n, 0.14) }); m
+}
+
+// ------------------------------------------------------------------ the moon in the lake
+priv fn moon_edge(z: f32) -> (f32, f32) { let t = mx(0.0, 1.0 - z * z); let w = std.f32.sqrt(t); let k = 0.35 + 0.65 * ab(z); (19.2 * w * (1.0 + 0.055 * k * sn(z * 21.0)), 1.5 * k * sn(z * 14.0 + 0.6) + 0.7 * k * sn(z * 33.0)) }
+/// The moon's reflection, lifted off the lake by one edge. It has not stopped wobbling.
+pub fn lakemoon() -> Model {
+    let m = Model { name: "lakemoon" }; let wave = |x: f32, z: f32| 0.75 + 0.42 * sn(z * 1.05 + 0.5 * sn(x * 0.16)) + 0.16 * sn(x * 0.42 + z * 0.3)
+    let body = mesh(); let piece = |x0: f32, z0: f32, w: f32, l: f32, seed: f32, nu: u64, nv: u64, big: bool| -> bloodshot.Mesh3D { let o = mesh(); for side in [1.0f32, -1.0] { put(mut o, sheet(nu, nv, false, 80.0, |a, b| { let u = (if side > 0.0 { a } else { 1.0 - a }) * 2.0 - 1.0; let t = b * 2.0 - 1.0; let (hw, off) = if big { moon_edge(t) } else { (w * std.f32.pow(mx(0.0, 1.0 - t * t), 0.7), 0.5 * sn(t * 3.0 + seed)) }; let x = x0 + off + u * hw; let z = z0 + t * l; let e = mx(ab(u), ab(t)); let th = 0.34 * std.f32.sqrt(mx(0.0, 1.0 - e * e * e * e)); v(x, wave(x, z) + side * th, z) }), at(0.0, 0.0, 0.0)) }; o }
+    put(mut body, piece(0.0, -1.8, 0.0, 19.0, 0.0, 20u64, 46u64, true), at(0.0, 0.0, 0.0)); for (x, z, w, l, s) in [(-1.0f32, 18.4f32, 7.4f32, 0.55f32, 1.0f32), (2.2, 20.0, 4.6, 0.42, 2.0), (-2.6, 21.2, 2.6, 0.30, 3.0), (16.5, 9.5, 2.6, 0.36, 4.0), (-17.4, 7.0, 2.3, 0.34, 5.0), (-15.0, 11.5, 2.0, 0.30, 7.0), (18.6, -9.0, 1.5, 0.28, 6.0)] { put(mut body, piece(x, z, w, l, s, 8u64, 4u64, false), at(0.0, 0.0, 0.0)) }
+    let crater = |q: bloodshot.V3| -> f32 { let k = 0.0f32; for (x, z, r) in [(-6.0f32, -8.0f32, 5.2f32), (3.5, -10.5, 3.4), (7.5, -2.0, 4.6), (-3.0, 0.5, 3.0), (-9.5, 3.5, 2.8), (3.0, 6.5, 3.8), (-3.5, 10.0, 2.2)] { let e = v(q.x - x + 0.7 * sn(q.z * 1.3), 0.0, (q.z - z) * 1.15).length() / r; k = mx(k, ramp(1.0, 0.72, e)) }; k }
+    m.dyed("body", "glow", move body, |q, n| { let c = crater(q); let w = sn(q.z * 1.05 + 0.5 * sn(q.x * 0.16)); if c > 0.05 { ink(0x8FA2BC, 0.80 * c + 0.15) } else if w < -0.2 { ink(0xB4C6E2, 0.92) } else { ink(0xF1F4F6, 0.94) } })
+    let dr = mesh(); for i in 0..9 { let a = i.to_f32() * 0.70 + 0.3; let k = 0.22 + 0.25 * rnd(i + 4); put(mut dr, bloodshot.Mesh3D.icosphere(k, 1u32), at(sn(a) * (20.4 + 0.9 * rnd(i)), 0.45 + 0.5 * rnd(i + 9), cs(a) * (19.6 + 0.9 * rnd(i + 2)) - 1.0)) }; m.dyed("body", "silver", move dr, |q, n| ink(0xC8DAF2, 0.4)); m
+}
+
+// ------------------------------------------------------------------ the ring
+priv fn ring_rock() -> Rocks {
+    let k = Rocks { rough: 0.055, scale: 0.55, crack: 0.07, block: v(1.5, 1.9, 1.5), join: 0.05, foot: 0.0 }
+    for i in 0..12 { let a = i.to_f32() * 0.5236 + 0.13; let e = v(sn(a), 0.0, cs(a)); let r = 11.0f32; let h = 4.9 + 0.35 * (rnd(i + 3) - 0.5); if i == 7 { k.lump(v(e.x * 9.8, 0.62, e.z * 9.8), v(2.5, 0.80, 1.05), v(0.0, a + 0.7, 0.0), true, i + 1); continue }; if i == 4 { k.lump(e.mul(r).add(v(0.0, 1.1, 0.0)), v(1.05, 1.5, 0.70), v(0.05, a, 0.1), true, i + 1); continue }
+        let paired = i == 0 || i == 1 || i == 2 || i == 5 || i == 6 || i == 9 || i == 10; let hh = if paired { 4.9f32 } else { h + 0.5 }; let le = wild(i + 60).mul(if paired { 0.02 } else { 0.10 }); k.lump(e.mul(r).add(v(0.0, hh * 0.5, 0.0)), v(1.12 + 0.18 * rnd(i), hh * 0.5 + 0.25, 0.72 + 0.12 * rnd(i + 9)), v(le.x, a, le.z), true, i + 1) }
+    for (i, s) in [(0u64, 41u64), (1, 42), (5, 43), (9, 44)] { let a = (i.to_f32() + 0.5) * 0.5236 + 0.13; let tilt = if i == 9 { 0.0f32 } else { 0.0 }; k.lump(v(sn(a) * 10.75, 5.50 + tilt, cs(a) * 10.75), v(3.35, 0.72, 0.86), v(0.0, a, 0.0), true, s) }
+    k.lump(v(0.3, 0.55, -0.4), v(2.3, 0.62, 1.35), v(0.0, 0.3, 0.0), true, 71u64); k.lump(v(-1.0, 0.2, -0.3), v(0.6, 0.5, 0.9), v(0.0, 0.2, 0.0), true, 72u64); k.lump(v(-3.4, 3.0, -4.0), v(1.15, 3.6, 0.8), v(0.04, 0.7, 0.05), true, 75u64); k.lump(v(4.2, 2.8, -3.2), v(1.1, 3.3, 0.8), v(-0.05, -0.6, 0.06), true, 77u64); k
+}
+/// Older than the village, and nobody has ever counted it twice and got the same number.
+pub fn stonering() -> Model {
+    let m = Model { name: "stonering" }; let f = ring_rock(); let s = carve(f, v(-13.4, -0.4, -13.4), v(13.4, 7.2, 13.4), 0.17, 13000u64); let (g, r) = split(s, |c, n| n.y > 0.72 && fuzz(c, 1.3) > -0.05 || (c.y < 0.5 && fuzz(c, 2.0) > 0.15)); m.dyed("body", "moss", move g, |q, n| ink(0xB4AC48, 0.40 * ramp(-0.2, 0.8, fuzz(q, 2.2)))); m.dyed("body", "rock", move r, |q, n| if q.y < 0.9 { ink(0x566038, 0.60 * ramp(0.95, 0.2, q.y)) } else { stone(q, n, 1.1) })
+    let b = mesh(); for i in 0..12 { let a = i.to_f32() * 0.5236 + 0.13; for j in 0..5 { let t = -1.4 + j.to_f32() * 0.7; for s2 in [-0.85f32, 0.9] { let e = 11.0 + s2; blades(mut b, v(sn(a) * e + cs(a) * t, -0.04, cs(a) * e - sn(a) * t), v(sn(a) * 0.3 * s2, 1.0, cs(a) * 0.3 * s2), 3u64, 0.75, 0.22, i * 10 + j + (s2 * 2.0 + 3.0).to_u64()) } } }; for i in 0..14 { let a = i.to_f32() * 0.4488; blades(mut b, v(0.3 + sn(a) * 2.5, -0.04, -0.4 + cs(a) * 1.6), v(0.0, 1.0, 0.0), 3u64, 0.6, 0.2, i + 900) }; m.dyed("body", "blades", move b, |q, n| ink(0xC6C060, 0.5 * ramp(0.1, 0.8, q.y))); m
+}
