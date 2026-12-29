@@ -46,13 +46,19 @@ namespace Bttb
 
         public static void Boot()
         {
-            if (WorldMat) return; Refs.Bind(); const string lit = "Universal Render Pipeline/Lit";
+            if (WorldMat && Sun) { Settle(); return; } Refs.Bind(); const string lit = "Universal Render Pipeline/Lit";
             WorldMat = Refs.Mat("Bttb/World", lit); PropMat = Refs.Mat("Bttb/Prop", lit); DragonMat = Refs.Mat("Bttb/Dragon", lit); WaterMat = Refs.Mat("Bttb/Water"); GroundMat = Refs.Mat("Bttb/Ground", lit); SkyMat = Refs.Mat("Bttb/Sky", "Skybox/Procedural");
             var g = new GameObject("Sun"); Sun = g.AddComponent<Light>(); Sun.type = LightType.Directional; Sun.color = Color.white; Sun.intensity = 1; Sun.shadows = LightShadows.Soft; Sun.shadowStrength = 1; if (Application.isPlaying) DontDestroyOnLoad(g);
-            RenderSettings.skybox = SkyMat; RenderSettings.sun = Sun; RenderSettings.fog = false; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.reflectionIntensity = 0;
-            FirstTier(); MakeVolume(); Mood("windowsills", 0); Push(0);
+            Settle(); FirstTier(); MakeVolume(); Mood("windowsills", 0); Push(0);
         }
-        void Awake() { if (!WorldMat) Boot(); if (G.Set != null) G.Set.Changed += Reread; }
+        /// <summary>What belongs to the scene and not to us: a scene that is loaded again comes with its own.</summary>
+        static void Settle()
+        {
+            RenderSettings.skybox = SkyMat; RenderSettings.sun = Sun; RenderSettings.fog = false; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.reflectionIntensity = 0;
+        }
+        /// <summary>The editor may keep this class between two plays while everything it made is gone.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Fresh() { WorldMat = PropMat = DragonMat = WaterMat = GroundMat = SkyMat = null; Sun = null; profile = null; mainCam = null; mood = null; mix = 1; lastHour = -1; Hour = 6.7f; storm = stormTo = flash = shelter = Shelter = Dazzle = 0; breath = Breath = 1; held = false; shadowStep = -999; noiseWidth = 0; TierChanged = null; ceiling = 3; slow = good = stuck = 0; watched = 0; rest = 4; for (int i = 0; i < On.Length; i++) On[i] = true; }
+        void Awake() { if (!WorldMat || !Sun) Boot(); if (G.Set != null) G.Set.Changed += Reread; }
         void OnDestroy() { if (G.Set != null) G.Set.Changed -= Reread; }
 
         void LateUpdate()

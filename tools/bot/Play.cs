@@ -66,14 +66,14 @@ sealed class Play
         if (cand.Count == 0) { R.Dry++; Pass(6 * p.Slow, false); return load; }
         // the few best starting points: which makes the best round trip?
         int first = -1; double most = -1; for (int j = 0; j < 5; j++) { if (tops[j] < 0) continue; double sum = 0, time = 0; Land.P at = me; int n = 0, i = tops[j]; near.Clear(); while (i >= 0 && n < Math.Min(slots, 6)) { sum += worth[L[i].K.Index]; time += grab + Far(L[i], at) / v; at = new Land.P(L[i].X, L[i].Z); near.Add(i); n++; i = n < Math.Min(slots, 6) ? Next(at, v, grab, near) : -1; } if (!lob) time += Land.Dist(at, den) / v; double s = sum / time * (1 + (rng.NextDouble() - .5) * p.Pick); if (s > most) { most = s; first = tops[j]; } }
-        double out0 = t; /* nobody stays out for ever with something in their claws */ int streak = 0, tries = 0, pick = first, misses = 0; double heavy = 0; near.Clear(); int real = 0;
+        double out0 = t; /* nobody stays out for ever with something in their claws */ int streak = 0, tries = 0, pick = first, misses = 0, dry = 0 /* swoops are aimed for you (Dragon.Swoop), so nobody fails four times running */; double heavy = 0; near.Clear(); int real = 0;
         while (real < slots && tries++ < slots * 3 + 3 && pick >= 0 && (real == 0 || t - out0 < 140))
         {
             var th = L[pick]; var k = th.K; Pass((Far(th, me) / v + grab * (S.P.Again && streak > 0 ? .8 : 1) + (k.H > lift ? (.55 + 1.1 * Math.Max(0, k.H / lift - 1)) * Math.Sqrt(Tk) : 0)) * p.Slow, false); me = new Land.P(th.X, th.Z); R.Grabs++;
-            if (rng.NextDouble() > p.Hit) { streak = 0; if (++misses % 2 == 0) near.Add(pick); else continue; }
+            if (dry < 3 && rng.NextDouble() > p.Hit) { dry++; streak = 0; if (++misses % 2 == 0) near.Add(pick); else continue; }
             else
             {
-                streak++; real++; near.Add(pick); back[pick] = t + BackAfter(k); if (R.FirstGrab < 0) R.FirstGrab = t; heavy += Math.Pow(Math.Min(1, k.H / lift), 2); bool cook = k.Cooks && (S.P.HotClaws || S.P.Fire > 1 && rng.NextDouble() < p.Hit * .7 || S.P.Fire == 1 && rng.NextDouble() < p.Hit * .25); load.Add(new Loot { Kind = k, Cooked = cook, Streak = streak, Swallowed = S.P.Belly && real == slots });
+                dry = 0; streak++; real++; near.Add(pick); back[pick] = t + BackAfter(k); if (R.FirstGrab < 0) R.FirstGrab = t; heavy += Math.Pow(Math.Min(1, k.H / lift), 2); bool cook = k.Cooks && (S.P.HotClaws || S.P.Fire > 1 && rng.NextDouble() < p.Hit * .7 || S.P.Fire == 1 && rng.NextDouble() < p.Hit * .25); load.Add(new Loot { Kind = k, Cooked = cook, Streak = streak, Swallowed = S.P.Belly && real == slots });
                 if (S.P.Echo && rng.NextDouble() < p.Hit) { load.Add(new Loot { Kind = k, Echo = true, Cooked = cook, Streak = streak }); if (!S.Has("echo")) Pass(grab * .5 * p.Slow, false); }
                 if (S.P.TailGrab) { int e = Closest(me, S.Size * 1.5 + k.H * .5 + .3, near, lift); if (e >= 0) { near.Add(e); back[e] = t + BackAfter(L[e].K); load.Add(new Loot { Kind = L[e].K, Streak = streak }); } }
                 if (S.P.StormGrab && real < slots) { Pass(.8, false); int e; while (real < slots && (e = Closest(me, S.Size * 3.2 + 2, near, lift)) >= 0) { near.Add(e); back[e] = t + BackAfter(L[e].K); load.Add(new Loot { Kind = L[e].K, Streak = ++streak }); real++; } }

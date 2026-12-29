@@ -14,7 +14,7 @@ namespace Kit.Bttb
     {
         /// <summary>Set by Look each frame.</summary>
         public static bool Fog = true, Rays = true;
-        public Shader FogShade, RayShade; Material fog, rays; Walk pass; static readonly int Ray = Shader.PropertyToID("_BRay");
+        public Shader FogShade, RayShade; Material fog, rays; Walk pass; bool sought; static readonly int Ray = Shader.PropertyToID("_BRay");
 
         /// <summary>Called by the project setup for each tier.</summary>
         public void OnKitSetup(string tier) { FogShade = Shader.Find("Hidden/Bttb/Fog"); RayShade = Shader.Find("Hidden/Bttb/Post"); SetActive(tier != "Low"); }
@@ -23,7 +23,7 @@ namespace Kit.Bttb
         public override void AddRenderPasses(ScriptableRenderer r, ref RenderingData d)
         {
             if ((!Fog && !Rays) || pass == null || !d.cameraData.postProcessEnabled || d.cameraData.cameraType != CameraType.Game || !SystemInfo.IsFormatSupported(GraphicsFormat.R16G16B16A16_SFloat, GraphicsFormatUsage.Render)) return;
-            if (!FogShade) FogShade = global::Bttb.Refs.Find("Hidden/Bttb/Fog"); if (!RayShade) RayShade = global::Bttb.Refs.Find("Hidden/Bttb/Post"); if (!fog && FogShade) fog = CoreUtils.CreateEngineMaterial(FogShade); if (!rays && RayShade) rays = CoreUtils.CreateEngineMaterial(RayShade);
+            if (!sought) { sought = true; /* once: a missing shader must not be looked for in every frame */ if (!FogShade) FogShade = global::Bttb.Refs.Find("Hidden/Bttb/Fog"); if (!RayShade) RayShade = global::Bttb.Refs.Find("Hidden/Bttb/Post"); } if (!fog && FogShade) fog = CoreUtils.CreateEngineMaterial(FogShade); if (!rays && RayShade) rays = CoreUtils.CreateEngineMaterial(RayShade);
             pass.Fog = Fog ? fog : null; pass.Rays = null;
             if (Rays && rays)
             {

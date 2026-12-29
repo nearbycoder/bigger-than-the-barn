@@ -19,10 +19,12 @@ namespace Bttb
         {
             var g = new GameObject("Mirror"); g.transform.SetParent(parent, false); c = g.AddComponent<Camera>(); Cam = c; c.enabled = false; c.depth = -20; c.allowHDR = true; c.allowMSAA = false; c.clearFlags = CameraClearFlags.Skybox; c.cullingMask = ~(1 << Water.Layer | 1 << 5); c.useOcclusionCulling = false;
             var u = c.GetUniversalAdditionalCameraData(); u.renderPostProcessing = false; u.renderShadows = false; u.antialiasing = AntialiasingMode.None; u.requiresDepthOption = CameraOverrideOption.Off; u.requiresColorOption = CameraOverrideOption.Off;
-            var list = UniversalRenderPipeline.asset ? UniversalRenderPipeline.asset.rendererDataList.Length : 0; if (list > 1) u.SetRenderer(1); Shader.SetGlobalVector(On, Vector4.zero); Shader.SetGlobalTexture(Tex, Texture2D.grayTexture);
+            var list = UniversalRenderPipeline.asset ? UniversalRenderPipeline.asset.rendererDataList.Length : 0; if (list > 1) u.SetRenderer(1); Shader.SetGlobalVector(On, Vector4.zero); Shader.SetGlobalTexture(Tex, Texture2D.grayTexture); RenderPipelineManager.endCameraRendering += Drawn;
             int per = Mathf.RoundToInt(Tile / Valley.Cell); for (int j = 0; j < Valley.Side - 1; j += per) for (int i = 0; i < Valley.Side - 1; i += per) { bool w = false; for (int b = 0; b <= per && !w; b += 2) for (int a = 0; a <= per && !w; a += 2) w = Valley.Sample(i + a, j + b) < -.05f; if (w) wet.Add(new Vector2(-Valley.Half + i * Valley.Cell + Tile * .5f, -Valley.Half + j * Valley.Cell + Tile * .5f)); }
         }
-        public void Dispose() { if (rt) { rt.Release(); Object.Destroy(rt); } if (c) Object.Destroy(c.gameObject); if (Cam == c) Cam = null; Live = false; }
+        /// <summary>The blurred copies are made by hand: whether a pipeline makes them by itself is anybody's guess, and without them ruffled water would mirror black.</summary>
+        void Drawn(ScriptableRenderContext _, Camera q) { if (q == c && rt && rt.IsCreated()) rt.GenerateMips(); }
+        public void Dispose() { RenderPipelineManager.endCameraRendering -= Drawn; if (rt) { rt.Release(); Object.Destroy(rt); } if (c) Object.Destroy(c.gameObject); if (Cam == c) Cam = null; Live = false; }
         /// <summary>Metres to the nearest water the eye can see, or -1.</summary>
         float Nearest(Camera eye)
         {
@@ -40,8 +42,8 @@ namespace Bttb
             float part = Look.Tier switch { 1 => .34f, 2 => .5f, _ => .75f }; int w = Mathf.Clamp((int)(eye.pixelWidth * part), 64, 2048), h = Mathf.Clamp((int)(eye.pixelHeight * part), 64, 2048);
             if (!rt || rt.width != w || rt.height != h || !rt.IsCreated())
             {
-                if (rt) { c.targetTexture = null; rt.Release(); Object.Destroy(rt); } var f = SystemInfo.IsFormatSupported(UnityEngine.Experimental.Rendering.GraphicsFormat.B10G11R11_UFloatPack32, UnityEngine.Experimental.Rendering.GraphicsFormatUsage.Render) ? RenderTextureFormat.RGB111110Float : RenderTextureFormat.ARGBHalf;
-                rt = new RenderTexture(w, h, 24, f) { name = "Mirror", useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; rt.Create(); c.targetTexture = rt; Shader.SetGlobalTexture(Tex, rt);
+                if (rt) { c.targetTexture = null; rt.Release(); Object.Destroy(rt); } var f = SystemInfo.IsFormatSupported(UnityEngine.Experimental.Rendering.GraphicsFormat.B10G11R11_UFloatPack32, UnityEngine.Experimental.Rendering.GraphicsFormatUsage.Render) ? RenderTextureFormat.RGB111110Float : SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf) ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.Default;
+                rt = new RenderTexture(w, h, 24, f) { name = "Mirror", useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; rt.Create(); c.targetTexture = rt; Shader.SetGlobalTexture(Tex, rt);
             }
             static Vector3 M(Vector3 v) => new(v.x, -v.y, v.z); var t = c.transform; t.SetPositionAndRotation(new Vector3(p.x, -p.y, p.z), Quaternion.LookRotation(M(eye.transform.forward), M(eye.transform.up))); c.fieldOfView = eye.fieldOfView; c.aspect = eye.aspect; c.nearClipPlane = eye.nearClipPlane; c.farClipPlane = eye.farClipPlane; c.ResetProjectionMatrix();
             var m = c.worldToCameraMatrix; Vector3 n = m.MultiplyVector(Vector3.up).normalized, o = m.MultiplyPoint(new Vector3(p.x, -.03f - .002f * S, p.z)); c.projectionMatrix = c.CalculateObliqueMatrix(new Vector4(n.x, n.y, n.z, -Vector3.Dot(o, n)));

@@ -10,7 +10,7 @@ namespace Bttb
     public sealed partial class Props
     {
         /// <summary>True from the start until the first view is as fine as it wants to be. The picture is whole meanwhile, only coarse: a good moment to stay dark.</summary>
-        public static bool Filling { get; private set; } = true;
+        public static bool Filling { get; private set; }
         /// <summary>How much of what has been asked for so far is unpacked, 0..1. For a loading line.</summary>
         public static float Filled => !Filling ? 1 : asked == 0 ? 0 : Mathf.Clamp01(given / (float)asked);
         static int asked, given; static float fillT; Kind warm; float warmAt; readonly List<int> around = new(256);

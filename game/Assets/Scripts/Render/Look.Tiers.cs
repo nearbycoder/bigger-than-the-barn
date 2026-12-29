@@ -41,10 +41,11 @@ namespace Bttb
 
         // Watching: windows of two seconds. A window counts as slow when a fifth of its frames missed the goal, so one hitch is nothing. Down after two slow windows in a row; up only while the game is young,
         // only after a long clean run, and never again to a tier that has already failed.
-        static int ceiling = 3, slow, good, frames, missed; static float window, watched, rest = 4;
+        static int ceiling = 3, slow, good, frames, missed, stuck; static float window, watched, rest = 4;
         static void WatchFrames(float dt)
         {
-            if (!Auto || !Application.isFocused || dt <= 0 || dt > .4f || G.Paused) return; watched += dt; if (rest > 0) { rest -= dt; frames = missed = 0; window = 0; return; }
+            if (!Auto || !Application.isFocused || dt <= 0 || G.Paused) return; if (Props.Filling) { rest = Mathf.Max(rest, 3); return; } bool hitch = dt > .4f; dt = Mathf.Min(dt, .4f); watched += dt; if (rest > 0) { rest -= dt; frames = missed = stuck = 0; window = 0; return; }
+            if (hitch) { if (++stuck >= 6 && Tier > 0) { ceiling = Tier - 1; stuck = slow = good = 0; rest = 5; Apply(Tier - 1); } return; } stuck = 0; // one long frame is a hitch, six in a row are a machine out of its depth
             float goal = G.Phone ? 1 / 27f : 1 / 48f; frames++; window += dt; if (dt > goal) missed++; if (window < 2 || frames < 8) return; bool bad = missed > frames * .2f, easy = missed <= frames * .02f && window / frames < 1 / 57f; window = 0; frames = missed = 0;
             slow = bad ? slow + 1 : 0; good = easy ? good + 1 : 0; if (slow >= 2 && Tier > 0) { ceiling = Tier - 1; slow = good = 0; rest = 5; Apply(Tier - 1); }
             else if (good >= 7 && watched < 150 && Tier < Mathf.Min(ceiling, G.Phone ? 1 : Application.platform == RuntimePlatform.WebGLPlayer ? 2 : 3)) { slow = good = 0; rest = 5; Apply(Tier + 1); }
