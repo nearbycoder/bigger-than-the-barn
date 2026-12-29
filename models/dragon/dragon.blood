@@ -214,7 +214,7 @@ priv fn eyes(mut m: Model, lv: u32) {
     // a spark of light, set in the glass
     for (x, y, k) in [(-0.34f32, 0.46f32, 0.170f32), (0.30, -0.42, 0.075)] { let c = f.add(r.mul(x)).add(u.mul(y)).unit(); let a = r.sub(c.mul(r.dot(c))).unit(); let b = c.cross(a); s.grid(if lv == 0u32 { 10u64 } else { 6u64 }, 2, true, 0.0, |t: f32, z: f32| { let w = 0.03 + 0.97 * z; hd(EC.add(c.add(a.mul(cs(t * two) * k * w)).add(b.mul(sn(t * two) * k * w)).unit().mul(ER * 1.016))) }, |t: f32, w: f32| ink(0xFFFFFF, 1.0)) }
     let l = skin(); let tilt = LID.unit(); let ff = f; let uu = ff.cross(tilt)
-    l.grid([16u64, 10, 5][lv.to_u64()], [9u64, 5, 3][lv.to_u64()], false, 0.0, |a: f32, w: f32| { let p = (a - 0.5) * 2.80; let t = 0.86 + 1.66 * w; let rr = ER + 0.0004 + 0.0030 * ramp(0.0, 0.10, w) - 0.0010 * ramp(0.10, 0.35, w); hd(EC.add(ff.mul(cs(p) * cs(t)).add(uu.mul(cs(p) * sn(t))).add(tilt.mul(sn(p))).mul(rr))) }, |a: f32, w: f32| if w < 0.15 { ink(0x181018, 0.60) } else { ink(0x101420, 0.22) })
+    l.grid([16u64, 10, 5][lv.to_u64()], [9u64, 5, 3][lv.to_u64()], false, 0.0, |a: f32, w: f32| { let p = (a - 0.5) * 2.80; let t = 0.83 + 2.15 * w; let rr = ER + 0.0004 + 0.0030 * ramp(0.0, 0.10, w) - 0.0010 * ramp(0.10, 0.35, w); hd(EC.add(ff.mul(cs(p) * cs(t)).add(uu.mul(cs(p) * sn(t))).add(tilt.mul(sn(p))).mul(rr))) }, |a: f32, w: f32| if w < 0.15 { ink(0x181018, 0.60) } else { ink(0x101420, 0.22) })
     m.skin("eye_r", "eye", s.other()); m.skin("lid_r", "scales", l.other()); m.skin("eye_l", "eye", move s); m.skin("lid_l", "scales", move l)
 }
 pub fn mix1(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
