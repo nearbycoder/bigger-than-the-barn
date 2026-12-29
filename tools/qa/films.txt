@@ -1,0 +1,11 @@
+until ready; ui 0; music 0; tier 3;
+rec start f0 60; wait 4; rec stop;
+new; wait .3; rec start f1 60; play 6; rec stop;
+act 1; size .5; goto farmyard 40; play 2; rec start f2 60; play 5; rec stop;
+act 2; goto farmyard 40; play 3; rec start f3 60; play 7; rec stop;
+act 3; goto town 30; play 3; rec start f4 60; play 8; rec stop;
+act 4; goto castle 330; play 3; rec start f5 60; play 8; rec stop;
+act 4; size 44; goto barn 20 1; wait .3; rec start f6 60; swoop 1.4; play 9; rec stop;
+act 5; hour 7; goto mother 340; play 2; rec start f7 60; play 6; rec stop;
+act 6; wait 3; play 3; rec start f9 60; play 6; rec stop;
+quit

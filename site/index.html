@@ -57,7 +57,7 @@
     <p class="note" data-note="o"></p>
     <p class="big">You start on a windowsill, among cutlery taller than you are. Fly at something. If you can lift it, it is yours.</p>
     <!-- trailer:start -->
-
+    <figure class="film"><video controls playsinline preload="none" poster="img/trailer.webp" width="1920" height="1080" aria-label="Trailer: a small dragon steals a spoon, then a hen, then larger things."><source src="media/trailer.mp4" type="video/mp4"></video><figcaption>All of it is the real game. No dragons were larger than shown.</figcaption></figure>
     <!-- trailer:end -->
   </div>
   <img class="giant-spoon" src="img/cut/spoon.webp" width="724" height="1300" alt="" loading="lazy">
@@ -117,7 +117,35 @@
 </section>
 
 <!-- graphics:start -->
-
+<section class="light" id="light" aria-labelledby="h-light">
+  <div class="col">
+    <h2 id="h-light">Take the light away and see what it was doing</h2>
+    <p class="big">Both sides are the real game, from the same spot, a moment apart. Drag the line. You can do the same in the game, under Graphics lab.</p>
+    <div class="ba">
+      <img class="on-img" src="img/graphics/06-on.webp" width="1600" height="900" alt="The valley in the game, with every effect on." loading="lazy">
+      <img class="off" src="img/graphics/06-off.webp" width="1600" height="900" alt="" loading="lazy">
+      <span class="tag on" aria-hidden="true">With</span><span class="tag no" aria-hidden="true">Without</span>
+      <span class="knob" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1a10" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span>
+      <input type="range" min="0" max="100" value="50" step="1" aria-label="How much of the picture keeps Light through wings">
+    </div>
+    <fieldset class="tricks"><legend>Which effect to take away</legend>
+      <label><input type="radio" name="trick" value="01" data-name="Procedural noise" data-say="Nothing in the valley is one flat colour. Paint fades, stone blotches, no two boards agree.">Procedural noise</label>
+      <label><input type="radio" name="trick" value="02" data-name="Normal mapping" data-say="Grain, scales and stitches catch the light without being there.">Normal mapping</label>
+      <label><input type="radio" name="trick" value="03" data-name="Roughness map" data-say="Handled places shine and forgotten places do not.">Roughness map</label>
+      <label><input type="radio" name="trick" value="04" data-name="Ambient occlusion" data-say="It gets darker where a duster would not reach.">Ambient occlusion</label>
+      <label><input type="radio" name="trick" value="05" data-name="Soft shadows" data-say="The further a shadow falls, the softer its edge. Yours gets very large.">Soft shadows</label>
+      <label><input type="radio" name="trick" value="06" data-name="Light through wings" data-say="Fly between somebody and the sun and they can count your bones." checked>Light through wings</label>
+      <label><input type="radio" name="trick" value="07" data-name="Planar reflection" data-say="The lake shows the whole valley the right way up, wrong way up.">Planar reflection</label>
+      <label><input type="radio" name="trick" value="08" data-name="Water caustics" data-say="Bright nets of light on the bed of the shallows.">Water caustics</label>
+      <label><input type="radio" name="trick" value="09" data-name="Fresnel rim light" data-say="A thin bright edge, so you can always find yourself.">Fresnel rim light</label>
+      <label><input type="radio" name="trick" value="10" data-name="Volumetric fog" data-say="Mornings arrive in layers. Church first, then houses.">Volumetric fog</label>
+      <label><input type="radio" name="trick" value="11" data-name="Emissive bloom" data-say="Windows, embers and lanterns glow. Nothing else does.">Emissive bloom</label>
+      <label><input type="radio" name="trick" value="12" data-name="Filmic tone mapping" data-say="The sun can be in the picture without burning a hole in it.">Filmic tone mapping</label>
+    </fieldset>
+    <p class="tricksay" role="status">Fly between somebody and the sun and they can count your bones.</p>
+  </div>
+  <p class="fromhere fh4"><img src="img/cut/barn.webp" width="600" height="459" alt="" loading="lazy"><span>The barn, from here.</span></p>
+</section>
 <!-- graphics:end -->
 
 <section class="home" id="download" aria-labelledby="h-download">

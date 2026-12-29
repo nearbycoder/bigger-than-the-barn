@@ -23,7 +23,7 @@ fs.writeFileSync(S + '/cut.js', '// Made by site/build.mjs: size of each cut-out
 
 // ---- key art
 const hero = `${K}/hero.png`, tall = `${K}/herotall.png`, icon = `${K}/icon.png`, one = (src, out, w, h, q) => { if (newer(src, out)) magick(src, '-resize', `${w}x${h}^`, '-gravity', 'center', '-extent', `${w}x${h}`, '-strip', '-quality', q, out); };
-if (has(hero)) { for (const [w, h] of [[1280, 720], [1920, 1080], [2560, 1440]]) one(hero, `${S}/img/hero-${w}.webp`, w, h, 80); one(hero, `${S}/img/hero-1280.jpg`, 1280, 720, 82); one(hero, R + '/press/card.jpg', 1600, 900, 90); const sh = has(`${K}/share.png`) ? `${K}/share.png` : hero; one(sh, S + '/img/share.jpg', 1200, 630, 84); }
+if (has(hero)) { for (const [w, h] of [[1280, 720], [1920, 1080], [2560, 1440]]) one(hero, `${S}/img/hero-${w}.webp`, w, h, 80); one(hero, `${S}/img/hero-1280.jpg`, 1280, 720, 82); one(has(`${K}/card.png`) ? `${K}/card.png` : hero, R + '/press/card.jpg', 1600, 900, 90); const sh = has(`${K}/share.png`) ? `${K}/share.png` : hero; one(sh, S + '/img/share.jpg', 1200, 630, 84); }
 if (has(tall)) for (const [w, h] of [[900, 1600], [1440, 2560]]) one(tall, `${S}/img/hero-tall-${w}.webp`, w, h, 78);
 if (has(icon)) { one(icon, S + '/img/favicon.png', 64, 64, 95); one(icon, S + '/img/touch-icon.png', 180, 180, 95); one(icon, S + '/img/icon-192.png', 192, 192, 95); one(icon, S + '/img/icon-512.png', 512, 512, 95); one(icon, R + '/press/logo.png', 1024, 1024, 95); }
 

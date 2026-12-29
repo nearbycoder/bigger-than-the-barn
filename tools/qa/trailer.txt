@@ -1,0 +1,11 @@
+# film | from | length | words          about 38 seconds
+f1 | 0.2 | 3.6 | You are the size of a chicken.
+f2 | 1.5 | 3.2 | -
+f3 | 0.0 | 3.4 | Everything you steal makes you bigger.
+f3 | 4.2 | 2.6 | -
+f4 | 0.2 | 5.0 | So steal bigger things.
+f5 | 0.8 | 4.6 | -
+f6 | 3.0 | 4.0 | -
+f7 | 1.0 | 3.4 | How big is that?
+f9 | 0.5 | 3.4 | -
+card | build/keyart/hero.png | 4.4 | -

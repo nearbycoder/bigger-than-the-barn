@@ -41,7 +41,7 @@ namespace Bttb
         {
             titleT += dt; const float leg = 14; int n = Mathf.FloorToInt(titleT / leg); if (Den.Aspect < 1 != titleTall) { titleTall = !titleTall; titleLeg = -1; } if (n != (int)titleLeg && cur == null)
             {   // back and forth in front of him. The dragon sits right of the middle; the title has the left
-                bool cut = titleLeg < 0; titleLeg = n; float s = G.S; var side = Vector3.Cross(Vector3.up, titleOut); float wide = Mathf.InverseLerp(.75f, 1.35f, Den.Aspect), tall = 1 - wide; /* on an upright screen he sits under the button instead */ var look = titleP + Vector3.up * (.13f + .34f * tall) * s + side * .30f * s * wide; float k = (titleSill ? 1 : 1.35f) * (1 + .55f * tall);
+                bool cut = titleLeg < 0; titleLeg = n; float s = G.S; var side = Vector3.Cross(Vector3.up, titleOut); float wide = Mathf.InverseLerp(.75f, 1.35f, Den.Aspect), tall = 1 - wide; /* on an upright screen he sits under the button instead */ var look = titleP + Vector3.up * (.13f + .44f * tall) * s + side * .30f * s * wide; float k = (titleSill ? 1 : 1.35f) * (1 + .55f * tall);
                 Vector3 a = titleP + titleOut * 1.36f * s * k + side * 1.0f * s + Vector3.up * .55f * s, b = titleP + titleOut * 1.56f * s * k - side * .25f * s + Vector3.up * .34f * s; if (!titleSill) { a = Over(a, .3f * s); b = Over(b, .22f * s); } if (cut) CamTo(a, look, 42, 0); CamTo(n % 2 == 0 ? b : a, look, 42, leg);
             }
             if (cur == null) { float w = titleT % 9; if (w < 5.4f && G.Cam && G.Cam.C) LookTo(G.Cam.C.transform.position); else if (titleSill && firstSpoon >= 0 && G.Props && G.Props.Here(firstSpoon)) LookTo(G.Props.PosOf(firstSpoon) + Vector3.up * .04f); else LookAway(); }
