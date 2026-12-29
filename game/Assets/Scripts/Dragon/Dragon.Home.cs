@@ -19,7 +19,7 @@ namespace Bttb
         {
             push = default; for (int i = 0; i < 3; i++)
             {
-                float s = caves[i], far = 10 * s + r; if (r > 4 * s || dens[i].Id == null) continue; var at = dens[i].Pos; var o = p - at; if (o.sqrMagnitude > far * far) continue; var turn = Quaternion.Euler(0, -dens[i].Yaw, 0); var l = turn * o / s - eggMid; if (l.z > 1.2f && Mathf.Abs(l.x) < 3.8f && l.y < 3.8f) continue; // the mouth
+                float s = caves[i], far = 10 * s + r; if (r > 4 * s || G.S > 5.3f * s || dens[i].Id == null) continue; /* who has outgrown the cave still has to get home: the rock no longer counts */ var at = dens[i].Pos; var o = p - at; if (o.sqrMagnitude > far * far) continue; var turn = Quaternion.Euler(0, -dens[i].Yaw, 0); var l = turn * o / s - eggMid; if (l.z > 1.2f && Mathf.Abs(l.x) < 3.8f && l.y < 3.8f) continue; // the mouth
                 float len = Mathf.Max(l.magnitude, .01f), skin = len / Mathf.Max(Egg(l), .001f); bool inside = Egg(turn * (from - at) / s - eggMid) < .74f; float over = inside ? len + r / s - skin * .66f : skin + r / s - len; if (over <= 0) continue; push = Quaternion.Euler(0, dens[i].Yaw, 0) * (l * ((inside ? -over : over) / len)) * s; return true;
             }
             return false;
