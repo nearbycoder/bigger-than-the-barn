@@ -11,14 +11,21 @@ pub fn Site.put(mut s: Site, mat: str, o: bloodshot.Mesh3D, x: bloodshot.Transfo
     for i in a..s.m.parts[k].mesh.positions.len() { let c = f(s.m.parts[k].mesh.positions[i], s.m.parts[k].mesh.normals[i]); s.m.parts[k].dye.push(c) }
 }
 pub fn Site.here(mut s: Site, mat: str, o: bloodshot.Mesh3D, f: (bloodshot.V3, bloodshot.V3) -> u32) { s.put(mat, o, at(0.0, 0.0, 0.0), f) }
+/// Bands that go round a corner overlap there: on every other wall they are a hair bigger, so the two never lie in one plane and flicker.
+pub fn odd_(f: Fr) -> f32 { if std.f32.abs(f.n.x) > 0.5 { 0.008 } else { 0.0 } }
+/// What it stands on, seen when somebody flies off with it: a dark sheet that faces down.
+pub fn Site.base(mut s: Site, x0: f32, z0: f32, x1: f32, z1: f32, y: f32) { if s.lod > 1 { return }; let o = mesh(); quad(mut o, v(x0, y, z0), v(x1, y, z0), v(x1, y, z1), v(x0, y, z1)); s.here("wood_x", o, |q, n| ink(0x2E2218, 0.7)) }
+/// The same, round.
+pub fn Site.base_round(mut s: Site, n: u64, r: f32, y: f32) { if s.lod > 1 { return }; let o = mesh(); for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32(); let b = (i + 1).to_f32() * 6.28318 / n.to_f32(); flat3(mut o, v(0.0, y, 0.0), polar(r, y, b), polar(r, y, a)) }; s.here("wood_x", o, |q, n| ink(0x2E2218, 0.7)) }
 /// Leans and sags the finished thing.
 pub fn Site.warp(mut s: Site, f: (bloodshot.V3) -> bloodshot.V3) { for k in 0..s.m.parts.len() { for i in 0..s.m.parts[k].mesh.positions.len() { let q = s.m.parts[k].mesh.positions[i]; let w = f(q); s.m.parts[k].mesh.positions[i] = v(w.x, mx(0.0, w.y), w.z) } } }
 pub fn tris(m: Model) -> u64 { let n = 0u64; for q in m.parts { n += q.mesh.indices.len() / 3 }; n }
 /// Hands the model over, no heavier than it may be at this distance.
 pub fn Site.done(move s: Site, l1: u64, l2: u64) -> Model {
-    let most = if s.lod == 1 { l1 } else { l2 }; let n = tris(s.m)
-    if s.lod > 0 && n > most { return s.m.lighter(most.to_f32() / n.to_f32(), "") }
-    s.m
+    let most = if s.lod == 1 { l1 } else { l2 }; let g = s.m.gather(); let m = g.shown(["sails", "bell"]); let n = tris(m)
+    // thinned first and pruned after: a shell that is still closed does not tear
+    if s.lod > 0 && n > most { return g.lighter(most.to_f32() / n.to_f32(), "").shown(["sails", "bell"]) }
+    m
 }
 
 // ------------------------------------------------------------------ paint
@@ -128,7 +135,7 @@ priv fn fill(mut x: Vec<f32>, most: f32) {
     let n = x.len(); for i in 0..n { for j in 0..(n - 1) { if x[j] > x[j + 1] { let t = x[j]; x[j] = x[j + 1]; x[j + 1] = t } } }
     let o: Vec<f32> = []; for i in 0..(n - 1) { let k = ((x[i + 1] - x[i]) / most).to_u64() + 1; for j in 0..k { o.push(x[i] + (x[i + 1] - x[i]) * j.to_f32() / k.to_f32()) } }; o.push(x[n - 1]); x.clear(); for q in o { x.push(q) }
 }
-/// Shingles, tiles or lapped boards on any surface. pos(u, t): u to the right as seen from outside, t up the slope. Far away it is one sheet.
+/// Shingles, tiles or lapped boards on any surface. Only the outermost have sides: between two of them is a finger's width and darkness. pos(u, t): u to the right as seen from outside, t up the slope. Far away it is one sheet.
 pub fn Site.shingles(mut s: Site, mat: str, rows: u64, width: f32, lift: f32, seed: u64, pos: (f32, f32) -> bloodshot.V3, dye: (u64, bloodshot.V3, bloodshot.V3) -> u32) {
     let nu = if s.lod == 0 { 10u64 } else { 8u64 }; let nv = if s.lod == 2 { 5u64 } else if s.lod == 1 { 6u64 } else { rows / 2 + 1 }; let far = s.lod == 2; let un0 = mesh(); for j in 0..nv { for i in 0..nu { let u0 = i.to_f32() / nu.to_f32(); let u1 = (i + 1).to_f32() / nu.to_f32(); let v0 = j.to_f32() / nv.to_f32(); let v1 = (j + 1).to_f32() / nv.to_f32(); let a = pos(u0, v0); let b = pos(u1, v0); let c = pos(u1, v1); let d = pos(u0, v1); if !far { let k = b.sub(a).add(c.sub(d)).cross(d.sub(a).add(c.sub(b))); if k.length() > 0.000001 { let e = k.unit().mul(-lift * 1.1 - 0.03); a = a.add(e); b = b.add(e); c = c.add(e); d = d.add(e) } }; quad(mut un0, a, b, c, d); if !far && s.inside { quad(mut un0, b, a, d, c) } } }; let under = un0.creased_normals(40.0); if far { let k = s.slot(mat); s.m.parts[k].mesh.push_mesh(under, at(0.0, 0.0, 0.0)); for e in 0..under.positions.len() { let q = under.positions[e]; let c = dye((q.x * 1.3 + 50.0).to_u64() * 31 + (q.y * 1.7 + 50.0).to_u64() * 17 + (q.z * 1.3 + 50.0).to_u64(), q, under.normals[e]); s.m.parts[k].dye.push(c) }; return }
     s.here(mat, under, |q, n| ink(0x1C140E, 0.72)); let rr = if s.lod == 0 { rows } else { rows * 6 / 10 + 1 }; let ww = if s.lod == 0 { width } else { width * 2.0 }; let id = seed
@@ -139,7 +146,7 @@ pub fn Site.shingles(mut s: Site, mat: str, rows: u64, width: f32, lift: f32, se
             id += 1u64; let e = if i + 1 == n { 1.0f32 } else { (i.to_f32() + 1.0 + shift + 0.35 * (rnd(id * 3) - 0.5)) / (n.to_f32()) }; e = mn(1.0, e); let u0 = u; let u1 = e; u = e; if u1 - u0 < 0.0005 { continue }; let g = mn(0.012 / l, (u1 - u0) * 0.1); let dt = 0.20 / rr.to_f32() * (rnd(id * 17) - 0.35); if j == 0 { dt = 0.0 - std.f32.abs(dt) * 0.3 }
             let a = pos(u0 + g, mx(0.0, t0 + dt)); let b = pos(u1 - g, mx(0.0, t0 + dt)); if t0 + dt < 0.0 { let k = (0.0 - t0 - dt) / 0.02; a = a.add(a.sub(pos(u0 + g, 0.02)).mul(k)); b = b.add(b.sub(pos(u1 - g, 0.02)).mul(k)) }; let c = pos(u1 - g, t1); let d = pos(u0 + g, t1); let nn = b.sub(a).cross(d.sub(a)); if nn.length() < 0.000001 { nn = c.sub(a).cross(d.sub(a)) }; if nn.length() < 0.0000001 { continue }; nn = nn.unit()
             let h0 = lift * (0.8 + 0.7 * rnd(id * 7)); let h1 = lift * (0.8 + 0.7 * rnd(id * 23)); let p0 = a.add(nn.mul(h0)); let p1 = b.add(nn.mul(h1)); let p2 = c.add(nn.mul(0.012)); let p3 = d.add(nn.mul(0.012)); let b0 = a.sub(nn.mul(0.02)); let b1 = b.sub(nn.mul(0.02))
-            let o = mesh(); quad(mut o, p0, p1, p2, p3); quad(mut o, b0, b1, p1, p0); if s.lod == 0 { flat3(mut o, b0, p0, p3); flat3(mut o, b1, p2, p1) }; let k = s.slot(mat); s.m.parts[k].mesh.push_mesh(o, at(0.0, 0.0, 0.0)); for e in 0..o.positions.len() { let c2 = dye(id, o.positions[e], o.normals[e]); s.m.parts[k].dye.push(c2) }
+            let o = mesh(); quad(mut o, p0, p1, p2, p3); quad(mut o, b0, b1, p1, p0); if s.lod == 0 { if i == 0 { flat3(mut o, b0, p0, p3) }; if i + 1 == n { flat3(mut o, b1, p2, p1) } }; let k = s.slot(mat); s.m.parts[k].mesh.push_mesh(o, at(0.0, 0.0, 0.0)); for e in 0..o.positions.len() { let c2 = dye(id, o.positions[e], o.normals[e]); s.m.parts[k].dye.push(c2) }
         }
     }
 }
@@ -189,7 +196,7 @@ pub fn Site.ladder(mut s: Site, a: bloodshot.V3, b: bloodshot.V3, side: bloodsho
 }
 /// Sacks, barrels: what lies about.
 pub fn Site.barrel(mut s: Site, c: bloodshot.V3, r: f32, h: f32, seed: u64) {
-    let n = if s.lod == 0 { 14u64 } else { 6u64 }; s.put("wood_y", staves(n, if s.lod == 0 { 5u64 } else { 2u64 }, 0.012, |t| (r * (0.84 + 0.16 * sn(t * 3.14159)), h * t)), at(c.x, c.y, c.z), |q, n2| over(oak(seed + ((std.f32.atan2(q.x - c.x, q.z - c.z) + 3.2) / 6.28318 * n.to_f32()).to_u64()), aged(q, n2, 0.1))); s.put("wood_x", lathe([p(0.0, h * 0.95), p(r * 0.82, h * 0.95)], 12u32), at(c.x, c.y, c.z), |q, n2| ink(0x5A4028, 0.4)); if s.lod == 2 { return }
+    let n = if s.lod == 0 { 14u64 } else { 6u64 }; s.put("wood_y", staves(n, if s.lod == 0 { 5u64 } else { 2u64 }, 0.012, |t| (r * (0.84 + 0.16 * sn(t * 3.14159)), h * t)), at(c.x, c.y, c.z), |q, n2| over(oak(seed + ((std.f32.atan2(q.x - c.x, q.z - c.z) + 3.2) / 6.28318 * n.to_f32()).to_u64()), aged(q, n2, 0.1))); s.put("wood_x", lathe_raw([p(r * 0.835, h * 0.998), p(r * 0.86, h * 0.95), p(0.0, h * 0.95)], 14u32), at(c.x, c.y, c.z), |q, n2| ink(0x5A4028, 0.4)); if s.lod == 2 { return }
     for t in [0.10f32, 0.30, 0.70, 0.90] { let q = r * (0.845 + 0.16 * sn(t * 3.14159)); s.put("iron", lathe([p(q, h * t - 0.03), p(q + 0.015, h * t - 0.028), p(q + 0.015, h * t + 0.028), p(q, h * t + 0.03)], 14u32), at(c.x, c.y, c.z), |q2, n2| ink(0x7A4A2A, 0.35 * ramp(0.0, 0.7, fuzz(q2, 4.0)))) }
 }
 pub fn Site.sack(mut s: Site, c: bloodshot.V3, r: f32, h: f32, yaw: f32, seed: u64) {

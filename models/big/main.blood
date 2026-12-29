@@ -7,6 +7,6 @@ priv fn one(n: str, lod: u64) -> Option<Model> {
 }
 /// name, name_l1, name_l2: the far ones are built again with fewer, bigger pieces.
 priv fn make(name: str) -> Option<Model> {
-    for n in ALL { for l in 0..3 { let full = if l == 0 { "$n" } else { "${n}_l$l" }; if name == full { match one(n, l) { .Some { value } => { let m = value; m.name = "$full"; return .Some(m) }, .None => { return .None } } } } }; .None
+    for n in ALL { for l in 0..3 { let full = if l == 0 { "$n" } else { "${n}_l$l" }; if name == full { match one(n, l) { .Some { value } => { let m = value; m.name = "$full"; return .Some(m.gather().knit()) }, .None => { return .None } } } } }; .None
 }
 pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }
