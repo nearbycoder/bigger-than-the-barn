@@ -84,7 +84,7 @@ pub fn Wood.round(mut w: Wood, p: bloodshot.V3, h: f32, wide: f32, lod: u32, see
     let big = h > 17.0; let sk = c.shell(if lod == 0u32 { if big { 3u32 } else { 2u32 } } else if lod == 1u32 { if big { 2u32 } else { 1u32 } } else { if h > 14.0 || h < 8.0 { 1u32 } else { 0u32 } }); let core = if lod == 0u32 && !big { sk.decimated(bloodshot.DecimateSpec { target_tris: 150u32, crease_deg: 180.0 }) } else { move sk }
     let (lo, hi) = if tone & 0xFFu32 > 0x38u32 { (0x1B3312u32, 0x22400Fu32) } else { (0x3A2A10u32, 0x4A3412u32) }
     w.leaf.put(core, at(p.x, p.y, p.z), |q, m_| tint(c, q, m_, 6.0 * s, 3.0 * s, tone, lo, if lod == 0u32 { -0.34 } else if lod == 1u32 { -0.16 } else { -0.06 }, 1.7 / s))
-    let ns = if big { pick(lod, 330, 60, 10) } else { pick(lod, 46, 14, 0) }; if ns == 0 { return }; let l = mesh(); let z = s * (if lod == 0u32 { if big { 0.95 } else { 1.65 } } else if lod == 1u32 { if big { 1.7 } else { 2.0 } } else { 3.0 }); c.sprays(mut l, ns, if lod == 2u32 { 1u64 } else { 3u64 }, z, z * 0.42, 0.48, 0.5, seed * 31 + 7); let sun = mixc(tone, 0xF0E070, 0.30)
+    let ns = if big { pick(lod, 330, 60, 0) } else { pick(lod, 46, 14, 0) }; if ns == 0 { return }; let l = mesh(); let z = s * (if lod == 0u32 { if big { 0.95 } else { 1.65 } } else if lod == 1u32 { if big { 1.7 } else { 2.0 } } else { 3.0 }); c.sprays(mut l, ns, if lod == 2u32 { 1u64 } else { 3u64 }, z, z * 0.42, 0.48, 0.5, seed * 31 + 7); let sun = mixc(tone, 0xF0E070, 0.30)
     w.leaf.put(l, at(p.x, p.y, p.z), |q, m_| tint(c, q, m_, 6.0 * s, 3.0 * s, sun, hi, 0.06, 1.7 / s))
 }
 /// A pine h metres tall: skirts of points and hollows, hung one over the other.

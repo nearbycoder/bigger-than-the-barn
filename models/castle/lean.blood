@@ -75,6 +75,8 @@ priv fn Model.keep(m: Model, yes: Vec<Vec<bool>>) -> Model { let o = Model { nam
 pub fn Model.pared(m: Model, name: str, lv: u64) -> Model {
     if lv == 0 { return m.tight(name) }; let see = m.seen(if lv == 1 { 640u64 } else { 320u64 }, if lv == 1 { 60u64 } else { 50u64 }); let yes: Vec<Vec<bool>> = []; for a in see { let l: Vec<bool> = []; for x in a { l.push(x > 0u32) }; yes.push(move l) }; m.keep(yes).tight(name)
 }
+/// Small things the eye looks for first: panes with light in them, eyes.
+priv fn dear(mat: str) -> bool { mat == "glow" || mat == "glass" || mat == "eye" || mat == "pupil" || mat == "black" }
 priv fn Scrap.twin(a: Scrap) -> Scrap { let g = mesh(); put(mut g, a.mesh, at(0.0, 0.0, 0.0)); let to: Vec<u32> = []; for x in a.tone { to.push(x) }; let li: Vec<bloodshot.V3> = []; for x in a.lit { li.push(x) }; Scrap { mesh: move g, part: a.part, size: a.size, thin: a.thin, leaf: a.leaf, tone: move to, lit: move li } }
 /// A copy for further away with about `want` triangles. Each loose piece is thinned on its own and never bent further than the eye can tell (e metres, raised up to `top`), so nothing tears; what is hidden goes; then the pieces that show least go, but never more than a share `lose` of what is seen, and never one large enough to shape the outline. Of leaves and straws one in a few stays, made bigger, so the mass and the colour remain.
 pub fn Model.afar(m: Model, name: str, want: u64, e0: f32, top: f32, lose: f32, lv: u64) -> Model {
@@ -98,11 +100,11 @@ pub fn Model.afar(m: Model, name: str, want: u64, e0: f32, top: f32, lose: f32, 
     // away with the hidden faces, then with the pieces that matter least
     let see = m.pieces(kept).seen(if lv == 1 { 340u64 } else { 200u64 }, if lv == 1 { 54u64 } else { 44u64 }); let shows: Vec<f32> = []; let tris: Vec<u64> = []; let total = 0.0f32
     for i in 0..kept.len() { let w = 0.0f32; let l: Vec<u32> = []; for t in 0..(kept[i].mesh.indices.len() / 3) { if see[i][t] > 0u32 { w += see[i][t].to_f32(); for j in 0..3 { l.push(kept[i].mesh.indices[t * 3 + j]) } } }; tris.push(l.len() / 3); kept[i].mesh.indices = move l; shows.push(w); if w < 900.0 * 44.0 || m.parts[kept[i].part].node == "body" { total += w } }
-    let bar = 0.0f32; for step in 0..40 { let b = total * 0.00002 * std.f32.pow(1.28, step.to_f32()); let gone = 0.0f32; let left = 0u64; for i in 0..kept.len() { if shows[i] < b && kept[i].size < 0.10 * span { gone += shows[i] } else { left += tris[i] } }; if gone > total * lose { break }; bar = b; if left <= want { break } }
+    let bar = 0.0f32; for step in 0..40 { let b = total * 0.00002 * std.f32.pow(1.28, step.to_f32()); let gone = 0.0f32; let left = 0u64; for i in 0..kept.len() { if shows[i] < b && kept[i].size < 0.10 * span && !dear(m.parts[kept[i].part].mat) { gone += shows[i] } else { left += tris[i] } }; if gone > total * lose { break }; bar = b; if left <= want { break } }
     let o = Model { name: name.clone() }
     for i in 0..m.parts.len() {
         let g = mesh(); let d: Vec<u32> = []; let dyed = m.parts[i].dye.len() == m.parts[i].mesh.positions.len() && m.parts[i].dye.len() > 0; let tree = bloodshot.KdTree3D.build(m.parts[i].mesh.positions.view_of())
-        for k in 0..kept.len() { if kept[k].part != i || tris[k] == 0 || (shows[k] < bar && kept[k].size < 0.10 * span) { continue }; let f = g.positions.len()
+        for k in 0..kept.len() { if kept[k].part != i || tris[k] == 0 || (shows[k] < bar && kept[k].size < 0.10 * span && !dear(m.parts[i].mat)) { continue }; let f = g.positions.len()
             if kept[k].leaf { put(mut g, kept[k].mesh, at(0.0, 0.0, 0.0)); for j in 0..kept[k].lit.len() { g.normals[f + j] = kept[k].lit[j]; if dyed { d.push(kept[k].tone[j]) } }; continue }
             let c = kept[k].mesh.creased_normals(40.0); put(mut g, c, at(0.0, 0.0, 0.0)); if dyed { for j in f..g.positions.len() { let (a, far) = tree.nearest(g.positions[j]); d.push(if far >= 0.0 && a.to_u64() < m.parts[i].dye.len() { m.parts[i].dye[a.to_u64()] } else { 0u32 }) } } }
         if g.indices.len() > 0 { o.parts.push(Part { node: m.parts[i].node.clone(), mat: m.parts[i].mat.clone(), mesh: move g, dye: move d }) }
@@ -116,7 +118,9 @@ pub fn Model.step(m: Model, name: str, lv: u64) -> Model {
     if lv == 0 { return m.tight(name) }; let n = 0u64; for q in m.parts { n += q.mesh.indices.len() / 3 }; let w = (n.to_f32() * (if lv == 1 { 0.28 } else { 0.08 })).to_u64(); let few = if lv == 1 { 420u64 } else { 170 }; if w < few { w = few }; m.stepto(name, lv, if w > n { n } else { w })
 }
 /// The same with the number of triangles given.
-pub fn Model.stepto(m: Model, name: str, lv: u64, want: u64) -> Model {
+pub fn Model.stepto(m: Model, name: str, lv: u64, want: u64) -> Model { m.rough(name, lv, want, 1.0) }
+/// And with shapes allowed to bend k times as far: soft, round things can take it.
+pub fn Model.rough(m: Model, name: str, lv: u64, want: u64, k: f32) -> Model {
     let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9); for q in m.parts { if q.mesh.positions.len() == 0 { continue }; let (a, b) = leanbox(q.mesh); lo = v(mn(lo.x, a.x), mn(lo.y, a.y), mn(lo.z, a.z)); hi = v(mx(hi.x, b.x), mx(hi.y, b.y), mx(hi.z, b.z)) }
-    let d = hi.sub(lo).length(); if lv == 1 { m.afar(name, want, d * 0.0018, d * 0.0044, 0.02, 1) } else { m.afar(name, want, d * 0.0045, d * 0.0100, 0.05, 2) }
+    let d = hi.sub(lo).length(); if lv == 1 { m.afar(name, want, d * 0.0018 * k, d * 0.0044 * k, 0.02, 1) } else { m.afar(name, want, d * 0.0045 * k, d * 0.0100 * k, 0.05, 2) }
 }
