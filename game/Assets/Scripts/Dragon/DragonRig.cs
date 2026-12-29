@@ -53,9 +53,9 @@ namespace Bttb
         {
             var b = Body; float S = Mathf.Max(.01f, transform.lossyScale.x); b.S = S; var rot = transform.rotation; float bank = 0; if (d) { bank = d.Bank; rot *= Quaternion.Euler(0, 0, bank); if (d.State == Dragon.Mode.Tumble) { rot = d.Rot; bank = 0; } skel.localRotation = d.State == Dragon.Mode.Tumble ? Quaternion.identity : Quaternion.Euler(0, 0, bank); } else skel.localRotation = Quaternion.identity; b.Bank = bank; skel.localScale = new Vector3(b.Norm, b.Norm, b.Norm);
             // how it turned and was pushed since last time, in its own space
-            var pos = transform.position; if (fresh || dt <= 0) { if (fresh) { lastRot = rot; lastPos = pos; lastVel = push = Vector3.zero; } fresh = false; b.Turned = Vector2.zero; b.Push = Vector3.zero; if (dt <= 0) goto look; }
-            var turn = (Quaternion.Inverse(lastRot) * rot).eulerAngles; float tx = Mathf.DeltaAngle(0, turn.x), ty = Mathf.DeltaAngle(0, turn.y); if (Mathf.Abs(tx) + Mathf.Abs(ty) > 70) tx = ty = 0; b.Turned = new Vector2(tx, ty); var v = (pos - lastPos) / (dt * S); var inv = Quaternion.Inverse(rot); if (v.sqrMagnitude > 60 * 60) { v = Vector3.zero; lastVel = v; }
-            var acc = inv * ((v - lastVel) / dt); push = Vector3.Lerp(push, Vector3.ClampMagnitude(acc, 60), 1 - Mathf.Exp(-14 * dt)); b.Push = push; lastVel = v; lastPos = pos; lastRot = rot; var own = inv * v;
+            var pos = transform.position; Vector3 own = Vector3.zero; float ty = 0; if (fresh || dt <= 0) { if (fresh) { lastRot = rot; lastPos = pos; lastVel = push = Vector3.zero; } fresh = false; b.Turned = Vector2.zero; b.Push = Vector3.zero; if (dt <= 0) goto look; }
+            var turn = (Quaternion.Inverse(lastRot) * rot).eulerAngles; float tx = Mathf.DeltaAngle(0, turn.x); ty = Mathf.DeltaAngle(0, turn.y); if (Mathf.Abs(tx) + Mathf.Abs(ty) > 70) tx = ty = 0; b.Turned = new Vector2(tx, ty); var v = (pos - lastPos) / (dt * S); var inv = Quaternion.Inverse(rot); if (v.sqrMagnitude > 60 * 60) { v = Vector3.zero; lastVel = v; }
+            var acc = inv * ((v - lastVel) / dt); push = Vector3.Lerp(push, Vector3.ClampMagnitude(acc, 60), 1 - Mathf.Exp(-14 * dt)); b.Push = push; lastVel = v; lastPos = pos; lastRot = rot; own = inv * v;
             look:
             b.Fire = false; b.Skim = false; b.Boost = false; b.Reach = 0; b.Hold = 0; b.WalkSpeed = 0; b.Calm = false; Vector3 want = default; bool wants = false;
             if (d)

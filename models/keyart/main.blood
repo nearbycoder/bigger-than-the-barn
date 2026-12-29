@@ -1,0 +1,83 @@
+/// Key art. One still, path traced from the game's own models. Everything about the picture (pose, place, finish, light, lens) is
+/// written by models/keyart/shot.py into one small binary file; this film only exposes it.  KEYART=<file.shot> ./target/bttb_keyart --still out.png --at f0 --size 1280x720
+namespace bloodshot.bttb_keyart
+
+priv struct Finish { mat: bloodshot.Material3D, mesh: bloodshot.MeshId, first: u64, count: u64 }
+@derive(Copy)
+priv struct Lamp { kind: u32, p: bloodshot.V3, aim: bloodshot.V3, w: f32, h: f32, rgb: bloodshot.V3 }
+pub struct Shot { priv head: Vec<f32>, priv things: Vec<Finish>, priv places: Vec<bloodshot.Transform3D>, priv lamps: Vec<Lamp>, priv card: bloodshot.MeshId, priv sky: bloodshot.Map3D }
+
+/// Reads numbers off the front of the file.
+priv struct Tape { data: Vec<u8>, at: u64 }
+priv fn Tape.u(mut t: Tape) -> u32 { let x = std.bytes.load_u32_le(t.data.view_of(), t.at); t.at += 4; x }
+priv fn Tape.f(mut t: Tape) -> f32 { std.f32.from_bits(t.u()) }
+priv fn Tape.v(mut t: Tape) -> bloodshot.V3 { let x = t.f(); let y = t.f(); let z = t.f(); bloodshot.v3(x, y, z) }
+
+priv fn load(move bytes: Vec<u8>, mut g: bloodshot.Geometry3D) -> Shot fails { bloodshot.Error } {
+    let t = Tape { data: move bytes, at: 0u64 }
+    let head: Vec<f32> = []; for i in 0..64 { head.push(t.f()) }
+    let lamps: Vec<Lamp> = []; let n = t.u()
+    for i in 0..n { let kind = t.u(); let p = t.v(); let aim = t.v(); let w = t.f(); let h = t.f(); let rgb = t.v(); lamps.push(Lamp { kind, p, aim, w, h, rgb }) }
+    let things: Vec<Finish> = []; let places: Vec<bloodshot.Transform3D> = []; let m = t.u()
+    for i in 0..m {
+        let rough = t.f(); let metal = t.f(); let through = t.f(); let deep = t.f(); let glow = t.v(); let coat = t.f(); let bump = t.f(); let mottle = t.f(); let scale = t.f(); let sheen = t.f()
+        let nv = t.u(); let mesh = bloodshot.Mesh3D {}; let paint: Vec<bloodshot.Paint3D> = []
+        for k in 0..nv { let p = t.v(); let q = t.v(); let c = t.v(); mesh.positions.push(p); mesh.normals.push(q); mesh.uvs.push(bloodshot.UV3D { u: p.x, v: p.z }); paint.push(bloodshot.Paint3D { tint: c, source: p }) }
+        let ni = t.u(); for k in 0..ni { mesh.indices.push(t.u()) }
+        let id = g.painted_mesh(move mesh, paint.view_of())?
+        let first = places.len(); let np = t.u()
+        for k in 0..np { let x = t.v(); let y = t.v(); let z = t.v(); let o = t.v(); places.push(bloodshot.Transform3D { x, y, z, origin: o }) }
+        let mat = bloodshot.Material3D {
+            albedo: bloodshot.v3(1.0, 1.0, 1.0), roughness: rough, metallic: metal, diffuse_transmission: through, subsurface: deep, emission: glow
+            clearcoat: coat, coat_roughness: 0.12
+            weather: bloodshot.Weathering { mottle, roughness_breakup: mottle * 0.6, micro_bump: bump, scale }
+        }
+        things.push(Finish { mat, mesh: id, first, count: np.to_u64() })
+    }
+    let card = g.add(bloodshot.Mesh3D.panel()); let sky = bloodshot.Map3D {}
+    if head[10] > 0.0 {
+        let dome = bloodshot.bake_physical_sky(2048u32, 1024u32, bloodshot.PhysicalSkyOptions {
+            sun_elevation_deg: head[11], sun_azimuth_deg: head[12], turbidity: head[13], dust_density: head[14], exposure: head[10], ground_albedo: bloodshot.v3(0.30, 0.24, 0.14)
+            clouds: bloodshot.CloudLayerOptions { coverage: head[15], density: head[16], scale: head[17], cirrus: head[18], seed: 11u32 }
+        })
+        sky = dome.upload_env_hdr(mut g)?
+    }
+    Shot { head: move head, things: move things, places: move places, lamps: move lamps, card, sky }
+}
+
+impl bloodshot.Painter for Shot {
+    fn draw(r: Shot, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("picture", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let h = r.head.view_of()
+            let cam = bloodshot.Camera3D.photograph(bloodshot.v3(h[0], h[1], h[2]), bloodshot.v3(h[3], h[4], h[5]), h[9], h[6], h[7], h[8])
+            let s = bloodshot.Trace3D {
+                spp: h[20].to_u32(), bounces: h[21].to_u32(), denoise_passes: h[22].to_u32(), coverage_filter: 0.6, exposure: h[19], sample_key: .Some(7u64), firefly_limit: 8.0
+                environment: bloodshot.v3(h[23], h[24], h[25]), zenith: bloodshot.v3(h[26], h[27], h[28])
+                hdri: bloodshot.Environment3D { image: r.sky, linear_filter: true, strength: 1.0 }
+                fog: bloodshot.Fog { density: h[30], height_falloff: h[31], base_y: h[32], start_m: h[33], max_opacity: h[34], color: bloodshot.v3(h[35], h[36], h[37]), sun_inscatter: h[38], anisotropy: h[39] }
+            }
+            stage.scene3d.begin(cam, s)
+            for q in r.things { for k in 0..q.count { stage.scene3d.instance(q.mesh, r.places[q.first + k], q.mat) } }
+            let up = bloodshot.v3(0.0, 1.0, 0.0)
+            for q in r.lamps {
+                if q.kind == 0u32 { stage.scene3d.directional(r.card, q.aim, q.w, q.rgb) }
+                else if q.kind == 1u32 { stage.scene3d.area_light(r.card, q.p, q.aim, up, q.w, q.h, q.rgb) }
+                else { stage.scene3d.point_light(r.card, bloodshot.PointLight3D { position: q.p, intensity: q.rgb, softening2: q.w * q.w, radius: q.w }) }
+            }
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: h[40], bloom_threshold: h[41], bloom_intensity: h[42], bloom_radius_px: h[43], vignette: h[44] })
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let .Some(path) = std.sys.Env.var("KEYART") else { std.sys.Stdio.eprintln("KEYART=<file.shot>"); return 2u8 }
+        try {
+            let bytes = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => fail bloodshot.err(bloodshot.ErrorKind.Io, "cannot read the shot") }
+            let g = bloodshot.Geometry3D {}
+            let shot = load(move bytes, mut g)?
+            let seq = bloodshot.Seq.new(); let _ = seq.beat("Still"); seq.seek(bloodshot.ms(100))
+            bloodshot.run_cli(bloodshot.Scene<Shot> { title: "Key art", duration_ns: bloodshot.ms(100), rig: move shot, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: [] })
+        } catch { e => { std.sys.Stdio.eprintln("key art: ${e.detail}"); 1u8 } }
+    }
+}
