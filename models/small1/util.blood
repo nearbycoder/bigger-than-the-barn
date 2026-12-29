@@ -54,6 +54,9 @@ pub fn facing(n: bloodshot.V3, a: f32, o: bloodshot.V3) -> bloodshot.Transform3D
 pub fn stretched(dir: bloodshot.V3, up: bloodshot.V3, k: f32, o: bloodshot.V3) -> bloodshot.Transform3D { let x = dir.unit(); let z = x.cross(up).unit(); let y = z.cross(x).unit(); bloodshot.Transform3D { x: x.mul(k), y, z, origin: o } }
 pub fn blob(mut m: bloodshot.Mesh3D, c: bloodshot.V3, r: bloodshot.V3, n: u32) { let b = bloodshot.Mesh3D.icosphere(1.0, n); for i in 0..b.positions.len() { let q = b.positions[i]; b.positions[i] = v(c.x + q.x * r.x, c.y + q.y * r.y, c.z + q.z * r.z); b.normals[i] = v(q.x / r.x, q.y / r.y, q.z / r.z).unit() }; put(mut m, b, at(0.0, 0.0, 0.0)) }
 
+/// The half of a small ball that shows when it sits in a wall.
+pub fn bead(mut m: bloodshot.Mesh3D, c: bloodshot.V3, n: bloodshot.V3, r: f32, k: u32) { put(mut m, lathe([p(r * 0.94, -r * 0.34), p(r * 0.98, r * 0.2), p(r * 0.68, r * 0.73), p(0.0, r)], k), facing(n, 0.0, c)) }
+
 // ------------------------------------------------------------------ age
 pub fn grime(q: bloodshot.V3) -> f32 { ramp(-0.15, 0.95, fuzz(q, 0.85) + 0.55 * fuzz(q.add(v(3.0, 1.0, 7.0)), 2.6)) }
 pub fn old_silver(q: bloodshot.V3) -> u32 { let g = grime(q); if g > 0.02 { ink(0x54432E, 0.72 * g) } else { ink(0xFFFBF0, 0.35) } }

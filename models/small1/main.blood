@@ -7,6 +7,8 @@ priv fn draw(name: str) -> Option<Model> {
     if name == "coins" { return .Some(coins(0u64)) }; if name == "coins_l1" { return .Some(coins(1u64)) }; if name == "coins_l2" { return .Some(coins(2u64)) }; if name == "goblet" { return .Some(goblet()) }; if name == "crown" { return .Some(crown()) }
     .None
 }
-priv fn make(name: str) -> Option<Model> { match draw(name) { .Some { value } => .Some(shrink(value)), .None => .None } }
+/// Everything is packed on its way out: same corners once, same materials together. The far ones are only thinned: thinned shells lie on themselves, and pruning would eat a side.
+priv fn make(name: str) -> Option<Model> { match draw(name) { .Some { value } => .Some(shrink(value.gather()).shown(["flame"]).knit()), .None => if name.ends_with("_l1") { light(name, "_l1", 0.30) } else if name.ends_with("_l2") { light(name, "_l2", 0.08) } else { .None } } }
+priv fn light(name: str, tag: str, share: f32) -> Option<Model> { for n in ALL { if name == "$n$tag" { match draw(n) { .Some { value } => { return .Some(shrink(value.gather()).lighter(if n == "lantern" && share > 0.2 { 0.5 } else { share }, tag).knit()) }, .None => {} } } }; .None }
 priv const ALL: [str; 15] = ["spoon", "teacup", "teapot", "pan", "candle", "key", "watch", "spectacles", "lantern", "eggcup", "thimble", "coin", "coins", "goblet", "crown"]
 pub fn main() -> u8 { provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } { workshop(ALL, make) } }
