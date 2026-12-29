@@ -6,7 +6,9 @@ priv fn build(name: str, lod: u64) -> Option<Model> {
     .None
 }
 priv fn make(name: str) -> Option<Model> {
-    for n in ALL { for l in 0..3 { let tag = if l == 0 { "" } else if l == 1 { "_l1" } else { "_l2" }; if name == "$n$tag" { match build(n, l) { .Some { value } => { let m = Model { name: "$n$tag" }; for q in value.parts { let c = mesh(); put(mut c, q.mesh, zero()); let d: Vec<u32> = []; for k in q.dye { d.push(k) }; m.parts.push(Part { node: q.node.clone(), mat: q.mat.clone(), mesh: move c, dye: move d }) }; return .Some(m) }, .None => return .None } } } }
+    // from far off a house is its own middle copy thinned, so walls, roof and windows keep their colours
+    for n in ALL { if n != "bridge" && name == "${n}_l2" { match build(n, 1) { .Some { value } => return .Some(value.stepto(name, 2, 1500)), .None => return .None } } }
+    for n in ALL { for l in 0..3 { let tag = if l == 0 { "" } else if l == 1 { "_l1" } else { "_l2" }; if name == "$n$tag" { match build(n, l) { .Some { value } => return .Some(value.pared(name, l)), .None => return .None } } } }
     .None
 }
 priv const ALL: [str; 10] = ["farmhouse", "cottage", "townhouse_a", "townhouse_b", "townhouse_c", "inn", "mill", "bridge", "shed", "outhouse"]
