@@ -14,7 +14,7 @@ namespace Bttb
     public sealed partial class Pilot
     {
         bool brain; string doing = ""; float clumsy; Vector2? byHand; string pulse; float pulseT; bool wasSwoop, wasFlap; readonly List<int> seen = new(); readonly Dictionary<int, float> shun = new();
-        string only; int prize = -1; float lookT, tryT, prizeT, denT, denStep, circle, awayT, lastHome, swoopT, okT, choiceT, roarT, best, bestT, noPrizeT, giveT, homeT; int denTry, homeTry, taps, untaken; string tapped; bool swooping, homing; Vector3 awayTo;
+        string only; float trace, traceAt; int prize = -1; float lookT, tryT, prizeT, denT, denStep, circle, awayT, lastHome, swoopT, okT, choiceT, roarT, best, bestT, noPrizeT, giveT, homeT; int denTry, homeTry, taps, untaken; string tapped; bool swooping, homing; Vector3 awayTo;
         static float Dt => Time.deltaTime; static Dragon D => G.Dragon; static float S => Mathf.Max(.05f, G.S);
 
         // ---- steps: play, playto, soak, one button
@@ -58,6 +58,7 @@ namespace Bttb
             if (G.Den.Inside || D.State == Dragon.Mode.Den) { InDen(ref i); Watchful(); return; }
             denT = 0; denTry = 0; if (G.Story.Busy || !G.Playing) { doing = "in a scene: " + G.Story.SceneName; if (Every(ref okT, 2.5f)) i.OkDown = true; if (!G.Playing) { Watchful(); return; } }
             if (G.Sim.D.Act == 6) GiveBack(ref i); else Rob(ref i); Watchful();
+            if (trace > 0 && Time.time > traceAt) { traceAt = Time.time + trace; var k = prize >= 0 ? G.Props.KindOf(prize) : null; Debug.Log($"TRACE {Time.time:0} size {G.Sim.Size:0.0} {doing} | prize {k?.Id ?? "-"} {(prize >= 0 ? (G.Props.MidOf(prize) - D.Pos).magnitude : 0):0} m for {prizeT:0} s | at {D.Pos} v {D.Vel.magnitude:0} {D.State} load {D.Load.Count} target {(D.Target >= 0 ? G.Props.KindOf(D.Target)?.Id : "-")} {D.TargetReach} missed {misses}"); }
         }
         static bool Every(ref float t, float s) { if (t > 0) return false; t = s; return true; }
 
@@ -88,7 +89,7 @@ namespace Bttb
         }
         int Best()
         {
-            for (float r = Mathf.Max(D.Range, S * 24); r < 5000; r *= 2.6f)
+            for (float r = Mathf.Min(1900, Mathf.Max(D.Range, S * 24)); r < 5000; r *= 2.6f) /* he may be longer than 200 m: always look at least once */
             {
                 G.Props.Loot(D.Pos, r, seen); int pick = -1; float top = 0; for (int k = 0; k < seen.Count; k++) { int p = seen[k]; var q = G.Props.KindOf(p); if (q == null || !G.Props.Here(p) || !G.Sim.CanLift(q, .5)) continue; if (shun.TryGetValue(p, out var t)) { if (t > Time.time) continue; shun.Remove(p); } var at = G.Props.MidOf(p); if (new Vector2(at.x, at.z).magnitude > 1900) continue; float v = Value(p) * (p == prize ? 1.3f : 1); if (v > top) { top = v; pick = p; } } if (pick >= 0) return pick;
             } return -1;

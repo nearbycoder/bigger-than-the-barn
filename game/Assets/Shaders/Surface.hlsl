@@ -128,7 +128,7 @@ BSurf BObject(BPoint i, float3 dx, float3 dy, float3 wx, float3 wy)
     half glow = i.col.a; [branch] if (glow > .05)
     {
         half night = _BSkyP.w, id = frac(sin(floor(i.os.x * .9 + .5) * 12.99 + floor(i.os.y * .55) * 78.2 + floor(i.os.z * .9 + .5) * 37.7 + i.seed * 41) * 43758.5); float t = _BScale.z; bool pane = glow > .4 && glow < .58; half fl = 1 + .06 * sin(t * 7.1 + id * 40) + .05 * sin(t * 11.7 + id * 90) + .04 * sin(t * 2.3 + id * 17);
-        if (pane) { half awake = smoothstep(id * .75, id * .75 + .2, night + .10); glow *= lerp(.52, 1.12, awake) * sqrt(max(fl, 0)); half2 g = abs(frac(i.os.xy * 2.2) - .5); alb = lerp(alb, alb * half3(1, .72, .42), saturate(big.r * .9 + mid.r * .5 - .35)); } else { fl = 1 + (fl - 1) * 2.4; glow *= sqrt(max(fl, .1)); alb = lerp(alb, half3(1, .82, .42), saturate(ao - .35) * .4); } n = i.n;
+        if (pane) { half awake = smoothstep(id * .75, id * .75 + .2, night + .10); glow *= lerp(.52, .84, awake) * sqrt(max(fl, 0)); alb = lerp(alb, alb * alb * half3(1.05, .80, .55), awake * .85); /* lamplight, not a searchlight */ half2 g = abs(frac(i.os.xy * 2.2) - .5); alb = lerp(alb, alb * half3(1, .72, .42), saturate(big.r * .9 + mid.r * .5 - .35)); } else { fl = 1 + (fl - 1) * 2.4; glow *= sqrt(max(fl, .1)); alb = lerp(alb, half3(1, .82, .42), saturate(ao - .35) * .4); } n = i.n;
     }
     s.albedo = saturate(alb); s.normal = n; s.smooth = BCalm(smooth, n); s.metal = i.mat.w; s.ao = ao; s.through = thr; s.glow = glow; s.rim = .16; return s;
 }

@@ -38,6 +38,7 @@ Commands end with `;`. The kit's own words work too: `until x>=3 60`, `expect x=
 | `soak 30` | plays for 30 real minutes and compares memory and object counts |
 | `speed 20` | 1 to 20. Fixed small steps and fewer pictures, so flying and physics stay true |
 | `only barn`, `only off` | the pilot goes for this thing and nothing else, for films |
+| `trace 5` | says every 5 s in the log what the pilot is after |
 | `clumsy 1` | a worse player: late turns, missed marks |
 | `off` | lets go of the controls |
 
