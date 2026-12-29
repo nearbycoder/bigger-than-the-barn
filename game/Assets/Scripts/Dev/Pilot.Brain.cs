@@ -51,7 +51,7 @@ namespace Bttb
 
         void Live(ref Inp i)
         {
-            okT -= Dt; choiceT -= Dt; if (G.Paused) { doing = "paused"; i.BackDown = Every(ref okT, 1); return; }
+            okT -= Dt; choiceT -= Dt; swoopT = D.State == Dragon.Mode.Swoop ? swoopT + Dt : 0; if (G.Paused) { doing = "paused"; i.BackDown = Every(ref okT, 1); return; }
             // somebody is asking something
             if (choiceT <= 0) { choiceT = .8f; if (Press(null)) { doing = "answering"; return; } }
             if (G.Title) { doing = "on the title"; if (Every(ref okT, 1.5f)) G.Story.Begin(); Watchful(); return; }
@@ -67,7 +67,7 @@ namespace Bttb
         {
             var P = G.Sim.P; int slots = Mathf.Max(1, P.Slots); bool full = !D.Room, loaded = D.Load.Count > 0; lookT -= Dt; tryT -= Dt; awayT -= Dt; roarT -= Dt;
             if (G.Sim.CanWake && !loaded) { WakeMum(ref i); return; } bool errand = G.Sim.ShedReady || Affordable() != null; if (full || loaded && (noPrizeT > 5 || Time.time - lastHome > 100 + 25 * D.Slowness && D.SinceGrab > 6) || homing && (loaded || errand && homeT > 0) || !loaded && errand && Time.time - lastHome > 25) { if (!homing) { homing = true; homeT = 90 * D.Slowness; homeTry = 0; } Home(ref i, errand || G.Sim.ShedReady); return; }
-            homing = false; if (D.State == Dragon.Mode.Swoop) { doing = "swooping"; i.Swoop = true; swooping = true; return; }
+            homing = false; if (D.State == Dragon.Mode.Swoop) { doing = "swooping"; i.Swoop = Held; swooping = true; return; }
             if (swooping) { swooping = false; if (D.SinceGrab > 1 && prize >= 0) { if (++misses > 1) { Shun(prize, 45); misses = 0; } } else misses = 0; prize = -1; }
             if (D.SinceGrab < .5f * D.Slowness && D.SinceGrab >= 0) { doing = "climbing away"; Steer(ref i, D.Pos + Flat(D.Vel).normalized * S * 10 + Vector3.up * S * 5); return; }
             if (prize < 0 || lookT <= 0 || !G.Props.Here(prize)) { lookT = .7f; int was = prize, one = only != null ? G.Props.Find(only, D.Pos) : -1; prize = one >= 0 ? one : Best(); if (prize != was) prizeT = 0; }
@@ -81,7 +81,8 @@ namespace Bttb
             if (awayT > 0) { Steer(ref i, awayTo); return; } if (d < S * 5 + D.Cruise * .8f && off > 75) { awayT = 1.6f * D.Slowness; awayTo = D.Pos + Flat(D.Vel).normalized * (S * 14 + D.Cruise * 2) + Vector3.up * S * 2; Steer(ref i, awayTo); return; }
             Steer(ref i, at + Vector3.up * (Mathf.Min(G.Props.RadiusOf(prize), S * 2) + Mathf.Clamp(d * .22f, S * .8f, S * 9)));
         }
-        int misses; void Shun(int p, float s) { if (p >= 0) shun[p] = Time.time + s; }
+        /// <summary>A dive that has found nothing is let go of, as a hand would: held for ever he flies straight on for ever.</summary>
+        bool Held => swoopT < 1.8f + 1.2f * D.Slowness; int misses; void Shun(int p, float s) { if (p >= 0) shun[p] = Time.time + s; }
         /// <summary>What a thing is worth going for: money and growth against the way there.</summary>
         float Value(int p, bool way = true)
         {
@@ -108,7 +109,7 @@ namespace Bttb
         // ---- home
         void Home(ref Inp i, bool land)
         {
-            homeT -= Dt; doing = land ? "going home to spend" : "taking it home"; var m = G.Den.Mouth; var face = G.Den.Rot * Vector3.forward; float mr = Mathf.Max(G.Den.MouthR, S * .6f), d = (m - D.Pos).magnitude, run = Mathf.Max(S * 9 + D.Cruise * 1.2f, mr * 3); if (D.State == Dragon.Mode.Swoop) { i.Swoop = true; return; }
+            homeT -= Dt; doing = land ? "going home to spend" : "taking it home"; var m = G.Den.Mouth; var face = G.Den.Rot * Vector3.forward; float mr = Mathf.Max(G.Den.MouthR, S * .6f), d = (m - D.Pos).magnitude, run = Mathf.Max(S * 9 + D.Cruise * 1.2f, mr * 3); if (D.State == Dragon.Mode.Swoop) { i.Swoop = Held; return; }
             if (homeT < 0) { homeT = 45 * D.Slowness; if (++homeTry > 2) { doing = "cannot get into the den"; if (homeTry == 3) Stuck("three tries and still not home"); D.Place(m + face * run + Vector3.up * S * 2, Quaternion.LookRotation(-face).eulerAngles.y); } }
             float front = Vector3.Dot(D.Pos - m, face), off = Mathf.Abs(Off(m)); bool lined = front > 0 && off < 50; awayT -= Dt;
             if (lined && d < Mathf.Max(mr * 3 + S * 5, D.Cruise * 1.4f)) { if (land || !G.Sim.P.Lob) i.Swoop = Mathf.Repeat(Time.time, .5f) < .34f; Steer(ref i, m, true); return; }
@@ -137,7 +138,7 @@ namespace Bttb
         // ---- act six: everything goes back
         void GiveBack(ref Inp i)
         {
-            var s = G.Sim; if (D.State == Dragon.Mode.Swoop) { i.Swoop = true; return; } string id = s.GivePlace; var p = Valley.At(id); giveT += Dt; if (D.Load.Count == 0 && Haul.Things.Count == 0) { doing = "fetching the next load to give back"; Home(ref i, true); return; } homeT = 90 * D.Slowness; homeTry = 0;
+            var s = G.Sim; if (D.State == Dragon.Mode.Swoop) { i.Swoop = Held; return; } string id = s.GivePlace; var p = Valley.At(id); giveT += Dt; if (D.Load.Count == 0 && Haul.Things.Count == 0) { doing = "fetching the next load to give back"; Home(ref i, true); return; } homeT = 90 * D.Slowness; homeTry = 0;
             var to = p.Pos; float d = Flat(to - D.Pos).magnitude, near = Mathf.Max(p.Radius * .6f, S * 3); doing = $"giving things back to {id}, {d / S:0} lengths away"; if (d < near + D.Cruise * .8f && Mathf.Abs(Off(to)) < 60) { i.Swoop = Mathf.Repeat(Time.time, 1.4f) < .8f; i.LobDown = Every(ref okT, 4); Steer(ref i, to, true); return; }
             if (d < near * 2 && Mathf.Abs(Off(to)) > 80) { if (awayT <= 0) { awayT = 2 * D.Slowness; awayTo = D.Pos + Flat(D.Vel).normalized * (near + S * 12) + Vector3.up * S * 2; } } awayT -= Dt; Steer(ref i, awayT > 0 ? awayTo : to + Vector3.up * S * 3);
         }

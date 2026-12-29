@@ -1,6 +1,7 @@
 #!/bin/bash
 # Release key and checks for the Android app. tools/build.sh android uses both.
 #   tools/android.sh key <slug>        makes ~/idle8/keys/<slug>/ once and prints KIT_KEYSTORE and KIT_KEYPASS for the shell (used with eval)
+#   tools/android.sh scrub <file.apk> <slug>   takes folder names of this computer out of it and signs it again (tools/apkscrub.py)
 #   tools/android.sh check <file.apk>  signature, 16 KB alignment, ABI, version, permissions, private folder names
 # KEEP ~/idle8/keys: a phone takes an update only when it is signed with the same key.
 . "$(dirname "$0")/os.sh"
@@ -16,6 +17,7 @@ case "${1:-}" in
       echo "new release key in ~/idle8/keys/$S: keep a copy of that folder" >&2
     fi
     printf 'export KIT_KEYSTORE=%q KIT_KEYPASS=%q\n' "$K/release.keystore" "$(cat "$K/release.pass")";;
+  scrub) A="${2:?apk}"; eval "$("$0" key "${3:?slug}")"; export KIT_KEYPASS; python3 -I "$(dirname "$0")/apkscrub.py" "$A" "$B" "$KIT_KEYSTORE" release;;
   check)
     A="${2:?apk}"; [ -f "$A" ] || { echo "no such file: $A"; exit 1; }; bad=0; I=$("$B/aapt2" dump badging "$A" 2>/dev/null)
     echo "$I" | sed -nE "s/^package: name='([^']*)' versionCode='([^']*)' versionName='([^']*)'.*/package      \1\nversion      \3 (code \2)/p"; echo "$I" | sed -nE "s/^(minSdkVersion|targetSdkVersion|sdkVersion):'([^']*)'.*/\1 \2/p"; echo "ABIs        $(echo "$I" | sed -nE 's/^native-code://p')"
