@@ -53,7 +53,7 @@ namespace Bttb
             catch (Exception e) { Debug.LogException(e); Why = "That does not look like a complete save."; return false; }
         }
         /// <summary>Start over. The old game stays on disk beside the new one (.old) until the next reset.</summary>
-        public static void Reset() { try { Wipe(); } catch (Exception e) { Debug.LogException(e); } HasSave = false; AwaySeconds = 0; Take(new SaveData()); Changed?.Invoke(); }
+        public static void Reset() { try { if (!Off) Wipe(); } catch (Exception e) { Debug.LogException(e); } HasSave = false; AwaySeconds = 0; Take(new SaveData()); Changed?.Invoke(); }
 
         // The Sim object stays the same one for the whole run, so nobody loses their Sim.On.
         static void Take(SaveData d) { if (G.Sim == null) G.Sim = new Sim(); G.Sim.D = d; G.Sim.Refresh(); G.S = Mathf.Max(.4f, (float)G.Sim.Size); }

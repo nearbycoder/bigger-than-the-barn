@@ -39,7 +39,7 @@ namespace Bttb
         public enum Kind { Mouse, Keys, Pad, Touch, Pilot } public Kind By;
     }
 
-    public sealed class Settings
+    [System.Serializable] public sealed class Settings
     {
         public float Master = .9f, Music = .7f, Sfx = .9f, TextSize = 1, Shake = 1, Sensitivity = 1; public bool ReducedMotion, NoFlashes, ColourCues = true, InvertY, HoldToSteer, LeftHanded; public int Quality = -1; /* -1 auto, 0 low, 1 medium, 2 high, 3 ultra */
         public static Settings Load() { try { var s = PlayerPrefs.GetString("bttb.settings", ""); if (s != "") return JsonUtility.FromJson<Settings>(s) ?? new Settings(); } catch { } return new Settings(); } public void Save() { PlayerPrefs.SetString("bttb.settings", JsonUtility.ToJson(this)); PlayerPrefs.Save(); Changed?.Invoke(); } public event Action Changed;

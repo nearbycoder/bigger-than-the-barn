@@ -11,7 +11,7 @@ namespace Bttb
         public event System.Action<string> Gave;
 
         // ---- the rock round the three dens. It is no prop, so Props does not know it: an egg with a hole in front is near enough
-        static readonly Vector3 egg = new(7.2f, 6.1f, 6.6f), eggMid = new(0, 2.5f, -.7f); static readonly float[] caves = { .45f, 4, 34 }; static readonly Place[] dens = new Place[3];
+        static readonly Vector3 egg = new(7.2f, 6.1f, 6.6f), eggMid = new(0, 2.5f, -.7f); static readonly float[] caves = { .45f, 4, 34 }; static readonly Valley.Place[] dens = new Valley.Place[3];
         static void FindDens() { for (int i = 0; i < 3; i++) dens[i] = Valley.At("den" + i); }
         static float Egg(Vector3 l) => new Vector3(l.x / egg.x, l.y / egg.y, l.z / egg.z).magnitude;
         /// <summary>Is a ball in the rock round a den, and which way out? from: where it was, or whom it follows; whoever is inside the cave is kept inside.</summary>

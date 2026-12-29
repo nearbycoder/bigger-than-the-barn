@@ -42,10 +42,12 @@ namespace Bttb
         void OnSettings() { float k = Mathf.Clamp(G.Set.TextSize, .8f, 1.5f); if (Mathf.Abs(k - Ui.K) > .01f) { Ui.Resize(k); Fit(true); } }
 
         // ---------------------------------------------------------------- fitting the screen
+        /// <summary>The picture; without a window it is the size of the photographs.</summary>
+        static int ScreenW => Application.isBatchMode ? global::Kit.Test.Capture.Width : Screen.width; static int ScreenH => Application.isBatchMode ? global::Kit.Test.Capture.Height : Screen.height;
         void Fit(bool force = false)
         {
-            if ((dprT -= Time.unscaledDeltaTime) < 0 || force) { dprT = 1; dpr = Dpr(); } var sa = Screen.safeArea; bool t = G.In.By == Inp.Kind.Touch || G.In.By is Inp.Kind.Pilot && G.Phone || G.Phone && G.In.By == Inp.Kind.Mouse; if (!force && Screen.width == sw && Screen.height == sh && sa == safe && t == touch && Mathf.Abs(dpr - lastDpr) < .01f) return;
-            sw = Mathf.Max(1, Screen.width); sh = Mathf.Max(1, Screen.height); safe = sa; touch = t; lastDpr = dpr; float css = Mathf.Min(sw, sh) / Mathf.Max(.5f, dpr), units = css <= 640 ? Mathf.Clamp(css * 1.04f, 330, 660) : Mathf.Lerp(660, 800, (css - 640) / 340); scale = Mathf.Max(.25f, Mathf.Min(sw, sh) / units); panel.scale = scale; W = sw / scale; H = sh / scale; tall = H > W * 1.05f; slim = Mathf.Min(W, H) < 520;
+            if ((dprT -= Time.unscaledDeltaTime) < 0 || force) { dprT = 1; dpr = Dpr(); } var sa = Application.isBatchMode ? new Rect(0, 0, ScreenW, ScreenH) : Screen.safeArea; bool t = G.In.By == Inp.Kind.Touch || G.In.By is Inp.Kind.Pilot && G.Phone || G.Phone && G.In.By == Inp.Kind.Mouse; if (!force && ScreenW == sw && ScreenH == sh && sa == safe && t == touch && Mathf.Abs(dpr - lastDpr) < .01f) return;
+            sw = Mathf.Max(1, ScreenW); sh = Mathf.Max(1, ScreenH); safe = sa; touch = t; lastDpr = dpr; float css = Mathf.Min(sw, sh) / Mathf.Max(.5f, dpr), units = css <= 640 ? Mathf.Clamp(css * 1.04f, 330, 660) : Mathf.Lerp(660, 800, (css - 640) / 340); scale = Mathf.Max(.25f, Mathf.Min(sw, sh) / units); panel.scale = scale; W = sw / scale; H = sh / scale; tall = H > W * 1.05f; slim = Mathf.Min(W, H) < 520;
             float m = slim ? 12 : 22; iL = Mathf.Max(m, sa.xMin / scale + 6); iR = Mathf.Max(m, (sw - sa.xMax) / scale + 6); iB = Mathf.Max(m, sa.yMin / scale + 4); iT = Mathf.Max(m, (sh - sa.yMax) / scale + 4); if (sa.width < 10) iL = iR = iT = iB = m;
             foreach (var e in new[] { safeBox, overBox }) if (e != null) { e.style.left = iL; e.style.right = iR; e.style.top = iT; e.style.bottom = iB; } Arrange(); foreach (var p in pages) p.Hud = this; if (pages.Count > 0) Resized();
         }
