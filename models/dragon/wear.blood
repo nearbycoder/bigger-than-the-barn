@@ -24,7 +24,7 @@ priv fn frame(p: bloodshot.V3, up: bloodshot.V3) -> bloodshot.Transform3D { let 
 
 /// Bone: head.
 pub fn colander() -> Model {
-    let m = Model { name: "colander" }; let s = skin(); let fr = frame(v(0.0, 0.1985, 0.2700), v(0.0, 1.0, -0.20)); let R = 0.0740f32; let H = 0.0560f32
+    let m = Model { name: "colander" }; let s = skin(); let fr = frame(v(0.0, 0.1936, 0.2795), v(0.0, 1.0, -0.20)); let R = 0.0740f32; let H = 0.0560f32
     // the bowl: rows of cells, each with a hole punched in it
     let rows = [0.12f32, 0.28, 0.45, 0.62, 0.79, 0.93]; let cols = [28u64, 24, 20, 14, 8]
     for sd in [1.0f32, -1.0] {
@@ -62,7 +62,7 @@ pub fn goggles() -> Model {
     }
     hose(mut w, [v(-0.0090, 0.1550, 0.3790), v(-0.0050, 0.1605, 0.3790), v(0.0, 0.1622, 0.3785), v(0.0050, 0.1605, 0.3790), v(0.0090, 0.1550, 0.3790)], [0.0021, 0.0023, 0.0024, 0.0023, 0.0021], 7, 3)
     let tape = mesh(); hose(mut tape, [v(0.0782, 0.1494, 0.3420), v(0.0826, 0.1487, 0.3320), v(0.0856, 0.1482, 0.3230)], [0.0032, 0.0038, 0.0031], 8, 2)
-    m.dyed("body", "brass", move w, |q, n| if n.y < 0.0 { ink(0x4A2E12, 0.42) } else { ink(0xFFE9B0, 0.14 + 0.10 * fuzz(q, 200.0)) }); m.dyed("body", "linen", move tape, |q, n| ink(0x9A8A6A, 0.35 + 0.3 * sn(q.z * 1400.0))); m.skin("glass", "glass", move g); m
+    let to = at(0.0, -0.0049, 0.0095); let w2 = mesh(); put(mut w2, w, to); let t2 = mesh(); put(mut t2, tape, to); for i in 0..g.m.positions.len() { g.m.positions[i] = g.m.positions[i].add(v(0.0, -0.0049, 0.0095)) }; m.dyed("body", "brass", move w2, |q, n| if n.y < 0.0 { ink(0x4A2E12, 0.42) } else { ink(0xFFE9B0, 0.14 + 0.10 * fuzz(q, 200.0)) }); m.dyed("body", "linen", move t2, |q, n| ink(0x9A8A6A, 0.35 + 0.3 * sn(q.z * 1400.0))); m.skin("glass", "glass", move g); m
 }
 
 priv fn sock(w: f32, n: f32) -> u32 { let k = w * n; let i = k.to_u32() % 4u32; let f = k - std.f32.floor(k); let edge = if f < 0.04 || f > 0.96 { 0.0 } else { 0.0 }; if i == 0u32 { ink(0xB8322A, 0.90 + edge) } else if i == 1u32 { ink(0xF3E6C4, 0.90) } else if i == 2u32 { ink(0x2F5A86, 0.90) } else { ink(0xF3E6C4, 0.90) } }
@@ -176,7 +176,7 @@ pub fn tailvane() -> Model {
 
 /// Bone: head. It hangs over the left horn.
 pub fn crownhat() -> Model {
-    let m = Model { name: "crownhat" }; let hs = HORN; let c = along(hs, 0.44); let d = along(hs, 0.50).sub(along(hs, 0.38)).unit(); let up = d.mul(0.72).add(v(0.10, 0.70, 0.0)).unit(); let fr = frame(c.sub(v(0.0, 0.0085, 0.0)).sub(up.mul(0.010)), up); let R = 0.0245f32; let o = mesh()
+    let m = Model { name: "crownhat" }; let hs = HORN; let c = hd(along(hs, 0.40)); let d = along(hs, 0.50).sub(along(hs, 0.38)).unit(); let up = d.mul(0.72).add(v(0.10, 0.70, 0.0)).unit(); let fr = frame(c.sub(v(0.0, 0.0085, 0.0)).sub(up.mul(0.010)), up); let R = 0.0245f32; let o = mesh()
     // a band, five points with balls on, all of it hammered
     let nu = 40u64; for sd in [true, false] { let g = skin(); g.grid(nu, 6, !sd, 0.0007, |a: f32, w: f32| { let k = a * 5.0; k = k - std.f32.floor(k); let pk = pw(1.0 - std.f32.abs(k * 2.0 - 1.0), 1.15); let h = 0.0125 + 0.0175 * pk; let r = R * (0.94 + 0.16 * w * h / 0.03); v(sn(a * PI2) * r, h * w, cs(a * PI2) * r) }, |a: f32, w: f32| 0u32); put(mut o, g.m, at(0.0, 0.0, 0.0)) }
     for (y, r) in [(0.0004f32, 0.0019f32), (0.0098, 0.0014)] { let q: Vec<bloodshot.V3> = []; let rr: Vec<f32> = []; for i in 0..25 { let a = PI2 * i.to_f32() / 24.0; let k = R * (0.94 + 0.16 * y / 0.03) + 0.0006; q.push(v(sn(a) * k, y, cs(a) * k)); rr.push(r) }; hose(mut o, q.view_of(), rr.view_of(), 7, 1) }

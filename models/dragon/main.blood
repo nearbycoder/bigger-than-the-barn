@@ -9,6 +9,8 @@ priv fn worn(name: str, tag: str) -> Model { let m = dragon(0); m.name = "fit_$t
 priv const WEAR: [str; 10] = ["colander", "goggles", "scarf", "bags", "collar", "cape", "tailvane", "crownhat", "taillamp", "plates"]
 priv fn make(name: str) -> Option<Model> {
     if name == "dragon" { return .Some(dragon(0)) }; if name == "dragon_l1" { return .Some(dragon(1)) }; if name == "dragon_l2" { return .Some(dragon(2)) }
+    // eyes shut the way the game shuts them, to see that the lids meet the lower ones
+    if name == "fit_shut" { let m = dragon(0); m.name = "fit_shut"; for k in 0..m.parts.len() { let sd = if m.parts[k].node == "lid_l" { 1.0f32 } else if m.parts[k].node == "lid_r" { -1.0 } else { 0.0 }; if sd == 0.0 { continue }; let c = v(0.045 * sd, 0.153, 0.3205); let t = turn(v(LID.x, LID.y * sd, LID.z * sd), 88.0, v(0.0, 0.0, 0.0)); for i in 0..m.parts[k].mesh.positions.len() { m.parts[k].mesh.positions[i] = t.point(m.parts[k].mesh.positions[i].sub(c)).add(c); m.parts[k].mesh.normals[i] = t.vector(m.parts[k].mesh.normals[i]) } }; return .Some(m) }
     if name == "fit_all" { return .Some(worn("all", "all")) }
     for n in WEAR { if name == "fit_$n" { return .Some(worn(n, n)) } }
     if name.starts_with("fit_") { return .Some(Model { name: name.clone() }) }
