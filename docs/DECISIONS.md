@@ -21,7 +21,10 @@
 - **The camera sends no mouse rays** (`eventMask = 0`). Nothing in the game listens to them and they raised errors at extreme sizes.
 - **The ground is dug away under the dens.** The cave brings its own floor; the valley's used to show through as a black disc.
 - **The heap is one skin of coins,** many flat heaps laid over each other, instead of separate piles on a smooth mound.
-- **Medium and far copies of 230 models were made again from the fine model** (`tools/relod.py`), because the old ones had holes. They, a brighter night and the den name that no longer covers the slates on upright screens are in the source, but not yet in the 1.0.0 downloads or the page.
+- **Medium and far copies of 230 models were made again from the fine model** (`tools/relod.py`), because the old ones had holes. They, a brighter night and the den name that no longer covers the slates on upright screens came with 1.0.1.
 - **The Android package is cleaned of folder names and signed again** (`tools/android.sh scrub`), and the .NET files of the desktop builds are cleaned in both encodings.
 - **1.0.0 was not replaced for the last polish.** The fixes that matter were in it already; a file that works is worth more than a newer one nobody has run.
 - **The phone half of the page has ASTC textures by name** (kit 613e3d0). Counted in the browser: every compressed upload is ASTC 6x6, except one small DXT1. The kit's counter says 16 of 18 because it does not count texture arrays.
+- **34 of those copies went back to the old ones for 1.0.1.** `tools/lodcheck.py` counts missing surface from six sides; for 34 the new copy was worse (a torn town-house roof, for one). The other 192 miss 2.1 % on average instead of 12.2 %.
+- **The coin skin is closed at low quality too.** Phones had fewer, thinner heaps and showed half-bare ground. They now have 160 instead of 64, each a little wider.
+- **"Screen position out of view frustum" stays.** It comes up in long web sessions; no visible effect was seen. No certain cause was found, and a guess in the camera code is not worth the risk in a repair release.

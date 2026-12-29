@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Fills the page with what exists: node site/build.mjs [--release dist] [--version 1.0.0]
+// Fills the page with what exists: node site/build.mjs [--release dist] [--version 1.0.1]
 //   build/keyart/*.cut.png + .json   -> site/img/cut/*.webp and site/cut.js (true sizes, for the valley and the shelf)
 //   build/keyart/hero.png, herotall  -> site/img/hero*.webp/jpg, share.jpg, press/card.jpg      build/keyart/icon.png -> favicon, touch icon, app icons
 //   docs/graphics/NN-name-on.jpg/off -> site/img/graphics/*.webp and the before/after part of the page
 //   press/loop.mp4, press/trailer.mp4 or trailer/trailer.mp4 -> site/media     release files (default dist/) -> true sizes in site/downloads.json, the page and press/game.json
 // Safe to run again and again. Anything missing is left out of the page, or keeps what it had.
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
-const S = path.dirname(fileURLToPath(import.meta.url)), R = path.dirname(S), A = process.argv, opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, V = opt('version', '1.0.0'), D = path.resolve(R, opt('release', 'dist')), K = R + '/build/keyart';
+const S = path.dirname(fileURLToPath(import.meta.url)), R = path.dirname(S), A = process.argv, opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, V = opt('version', '1.0.1'), D = path.resolve(R, opt('release', 'dist')), K = R + '/build/keyart';
 const has = f => fs.existsSync(f), magick = (...a) => execFileSync('magick', a.map(String), { stdio: ['ignore', 'inherit', 'inherit'] }), newer = (a, b) => !has(b) || fs.statSync(a).mtimeMs > fs.statSync(b).mtimeMs, mk = d => fs.mkdirSync(d, { recursive: true }), kb = f => Math.round(fs.statSync(f).size / 1024);
 mk(S + '/img/cut'); mk(S + '/img/graphics'); mk(S + '/media'); mk(R + '/press');
 let page = fs.readFileSync(S + '/index.html', 'utf8'); const put = (name, html) => { page = page.replace(new RegExp(`(<!-- ${name}:start -->)[\\s\\S]*?([ \\t]*<!-- ${name}:end -->)`), (m, a, b) => a + '\n' + html.trimEnd() + '\n' + b); }, esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

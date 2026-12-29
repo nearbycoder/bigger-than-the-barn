@@ -12,10 +12,10 @@ You start with spoons off a windowsill. Then the pie, the hen, the cart, the chu
 
 | | File | If it complains |
 | --- | --- | --- |
-| Windows 10 or later | [bigger-than-the-barn-1.0.0-windows.zip](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-windows.zip) | Unzip it all first. **More info**, then **Run anyway** |
-| macOS, Apple silicon | [bigger-than-the-barn-1.0.0-mac.zip](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-mac.zip) | Open it once, then **System Settings**, **Privacy & Security**, **Open Anyway** |
-| Linux, 64-bit | [bigger-than-the-barn-1.0.0-linux.zip](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-linux.zip) | `chmod +x` the program |
-| Android, 64-bit | [bigger-than-the-barn-1.0.0-android.apk](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-android.apk) | Allow your browser to install apps |
+| Windows 10 or later | [bigger-than-the-barn-1.0.1-windows.zip](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-windows.zip) | Unzip it all first. **More info**, then **Run anyway** |
+| macOS, Apple silicon | [bigger-than-the-barn-1.0.1-mac.zip](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-mac.zip) | Open it once, then **System Settings**, **Privacy & Security**, **Open Anyway** |
+| Linux, 64-bit | [bigger-than-the-barn-1.0.1-linux.zip](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-linux.zip) | `chmod +x` the program |
+| Android, 64-bit | [bigger-than-the-barn-1.0.1-android.apk](https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-android.apk) | Allow your browser to install apps |
 
 The builds are not signed with a paid certificate, which is why they get asked questions. `SHA256SUMS.txt` is on the release page. No adverts, no purchases, no account, and nothing is sent anywhere. Progress is saved on your own machine, and can be copied out as text.
 
@@ -51,7 +51,7 @@ tools/check.sh                   # compiles all the code in seconds, without the
 tools/bot.sh                     # the robot plays the rules
 models/build.sh farm hen cow     # rebuilds models (needs a Bloodshot checkout, see docs/MODELS.md)
 tools/build.sh linux             # a playable build
-tools/release.sh 1.0.0           # every platform, packed
+tools/release.sh 1.0.1           # every platform, packed
 node site/build.mjs              # fills the website with pictures and true file sizes
 ```
 

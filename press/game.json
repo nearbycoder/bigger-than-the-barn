@@ -14,23 +14,23 @@
   "play": "https://nearbycoder.github.io/bigger-than-the-barn/play/",
   "site": "https://nearbycoder.github.io/bigger-than-the-barn/",
   "repo": "https://github.com/nearbycoder/bigger-than-the-barn",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "downloads": {
     "windows": {
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-windows.zip",
-      "bytes": 108321445
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-windows.zip",
+      "bytes": 110224285
     },
     "mac": {
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-mac.zip",
-      "bytes": 100682891
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-mac.zip",
+      "bytes": 102611333
     },
     "linux": {
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-linux.zip",
-      "bytes": 111255379
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-linux.zip",
+      "bytes": 113151174
     },
     "android": {
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-android.apk",
-      "bytes": 98540523
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-android.apk",
+      "bytes": 100854763
     }
   }
 }

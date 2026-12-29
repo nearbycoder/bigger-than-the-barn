@@ -1,37 +1,37 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "files": [
     {
       "id": "windows",
       "name": "Windows",
-      "file": "bigger-than-the-barn-1.0.0-windows.zip",
+      "file": "bigger-than-the-barn-1.0.1-windows.zip",
       "note": "64-bit, Windows 10 or later",
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-windows.zip",
-      "bytes": 108321445
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-windows.zip",
+      "bytes": 110224285
     },
     {
       "id": "mac",
       "name": "Mac",
-      "file": "bigger-than-the-barn-1.0.0-mac.zip",
+      "file": "bigger-than-the-barn-1.0.1-mac.zip",
       "note": "Apple silicon, macOS 12 or later",
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-mac.zip",
-      "bytes": 100682891
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-mac.zip",
+      "bytes": 102611333
     },
     {
       "id": "linux",
       "name": "Linux",
-      "file": "bigger-than-the-barn-1.0.0-linux.zip",
+      "file": "bigger-than-the-barn-1.0.1-linux.zip",
       "note": "64-bit, Vulkan or OpenGL",
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-linux.zip",
-      "bytes": 111255379
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-linux.zip",
+      "bytes": 113151174
     },
     {
       "id": "android",
       "name": "Android",
-      "file": "bigger-than-the-barn-1.0.0-android.apk",
+      "file": "bigger-than-the-barn-1.0.1-android.apk",
       "note": "64-bit, Android 8 or later",
-      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.0/bigger-than-the-barn-1.0.0-android.apk",
-      "bytes": 98540523
+      "url": "https://github.com/nearbycoder/bigger-than-the-barn/releases/download/v1.0.1/bigger-than-the-barn-1.0.1-android.apk",
+      "bytes": 100854763
     }
   ]
 }
