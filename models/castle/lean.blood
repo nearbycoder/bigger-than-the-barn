@@ -51,14 +51,15 @@ priv fn scraps(q: Part, at_: u64, mut out: Vec<Scrap>) {
         out.push(Scrap { mesh: move g, part: at_, size: b.sub(a).length(), thin: thin, leaf: leaf, tone: move tone, lit: move lit })
     }
 }
-/// Looks at a model from all round and counts, for every triangle, the points where nothing stands in front of it. Only the body is judged: what turns or opens always counts as seen, and hides nothing.
+/// Looks at a model from all round and counts, for every triangle, the points where nothing stands in front of it. What turns or opens is judged on its own, as if the rest were not there: it hides only itself, so nothing is missing when it moves.
 pub fn Model.seen(m: Model, res: u64, views: u64) -> Vec<Vec<u32>> {
     let out: Vec<Vec<u32>> = []; let lo = v(1.0e9, 1.0e9, 1.0e9); let hi = v(-1.0e9, -1.0e9, -1.0e9)
-    for q in m.parts { out.push(Vec.filled<u32>(q.mesh.indices.len() / 3, if q.node == "body" { 0u32 } else { 1000u32 })); if q.mesh.positions.len() == 0 { continue }; let (a, b) = leanbox(q.mesh); lo = v(mn(lo.x, a.x), mn(lo.y, a.y), mn(lo.z, a.z)); hi = v(mx(hi.x, b.x), mx(hi.y, b.y), mx(hi.z, b.z)) }
+    for q in m.parts { out.push(Vec.filled<u32>(q.mesh.indices.len() / 3, 0u32)); if q.mesh.positions.len() == 0 { continue }; let (a, b) = leanbox(q.mesh); lo = v(mn(lo.x, a.x), mn(lo.y, a.y), mn(lo.z, a.z)); hi = v(mx(hi.x, b.x), mx(hi.y, b.y), mx(hi.z, b.z)) }
     let c = lo.add(hi).mul(0.5); let r = mx(1.0e-6, hi.sub(lo).length() * 0.5); let n = res.to_f32(); let far = 1.0e9f32; let none = 0xFFFFFFFFu32
-    for k in 0..views {
+    let nodes: Vec<str> = []; for q in m.parts { let had = false; for a in nodes { if a == q.node { had = true } }; if !had { nodes.push(q.node.clone()) } }
+    for who in nodes { for k in 0..views {
         let d = ball(k, views); let s = (if std.f32.abs(d.y) > 0.9 { v(1.0, 0.0, 0.0) } else { v(0.0, 1.0, 0.0) }).cross(d).unit(); let u = d.cross(s); let zb = Vec.filled<f32>(res * res, far); let wp = Vec.filled<u32>(res * res, none); let wt = Vec.filled<u32>(res * res, none)
-        for pi in 0..m.parts.len() { if m.parts[pi].node != "body" { continue }
+        for pi in 0..m.parts.len() { if m.parts[pi].node != who { continue }
             let xs: Vec<f32> = []; let ys: Vec<f32> = []; let zs: Vec<f32> = []; for a in m.parts[pi].mesh.positions { let e = a.sub(c); xs.push((e.dot(s) / r * 0.5 + 0.5) * n); ys.push((e.dot(u) / r * 0.5 + 0.5) * n); zs.push(-e.dot(d)) }
             let nt = m.parts[pi].mesh.indices.len() / 3
             for t in 0..nt { let a = m.parts[pi].mesh.indices[t * 3].to_u64(); let b = m.parts[pi].mesh.indices[t * 3 + 1].to_u64(); let e = m.parts[pi].mesh.indices[t * 3 + 2].to_u64(); let x0 = xs[a]; let y0 = ys[a]; let x1 = xs[b]; let y1 = ys[b]; let x2 = xs[e]; let y2 = ys[e]; let ar = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if ar <= 1.0e-5 { continue }
@@ -67,7 +68,7 @@ pub fn Model.seen(m: Model, res: u64, views: u64) -> Vec<Vec<u32>> {
                     if w0 >= tol && w1 >= tol && w2 >= tol { let z = mx(zmin, mn(zmax, (w0 * z0 + w1 * z1 + w2 * z2) / ar)); let g = py * res + px; if z < zb[g] { zb[g] = z; wp[g] = pi.to_u32(); wt[g] = t.to_u32() } }; px += 1 }; py += 1 }
             } }
         for g in 0..(res * res) { if wp[g] != none { let a = wp[g].to_u64(); let b = wt[g].to_u64(); out[a][b] = out[a][b] + 1u32 } }
-    }
+    } }
     out
 }
 priv fn Model.keep(m: Model, yes: Vec<Vec<bool>>) -> Model { let o = Model { name: m.name.clone() }; for i in 0..m.parts.len() { let g = mesh(); put(mut g, m.parts[i].mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for x in m.parts[i].dye { d.push(x) }; let l: Vec<u32> = []; for t in 0..(g.indices.len() / 3) { if yes[i][t] { l.push(g.indices[t * 3]); l.push(g.indices[t * 3 + 1]); l.push(g.indices[t * 3 + 2]) } }; if l.len() == 0 { continue }; g.indices = move l; o.parts.push(Part { node: m.parts[i].node.clone(), mat: m.parts[i].mat.clone(), mesh: move g, dye: move d }) }; o }
@@ -99,7 +100,7 @@ pub fn Model.afar(m: Model, name: str, want: u64, e0: f32, top: f32, lose: f32, 
     }
     // away with the hidden faces, then with the pieces that matter least
     let see = m.pieces(kept).seen(if lv == 1 { 340u64 } else { 200u64 }, if lv == 1 { 54u64 } else { 44u64 }); let shows: Vec<f32> = []; let tris: Vec<u64> = []; let total = 0.0f32
-    for i in 0..kept.len() { let w = 0.0f32; let l: Vec<u32> = []; for t in 0..(kept[i].mesh.indices.len() / 3) { if see[i][t] > 0u32 { w += see[i][t].to_f32(); for j in 0..3 { l.push(kept[i].mesh.indices[t * 3 + j]) } } }; tris.push(l.len() / 3); kept[i].mesh.indices = move l; shows.push(w); if w < 900.0 * 44.0 || m.parts[kept[i].part].node == "body" { total += w } }
+    for i in 0..kept.len() { let w = 0.0f32; let l: Vec<u32> = []; for t in 0..(kept[i].mesh.indices.len() / 3) { if see[i][t] > 0u32 { w += see[i][t].to_f32(); for j in 0..3 { l.push(kept[i].mesh.indices[t * 3 + j]) } } }; tris.push(l.len() / 3); kept[i].mesh.indices = move l; shows.push(w); total += w }
     let bar = 0.0f32; for step in 0..40 { let b = total * 0.00002 * std.f32.pow(1.28, step.to_f32()); let gone = 0.0f32; let left = 0u64; for i in 0..kept.len() { if shows[i] < b && kept[i].size < 0.10 * span && !dear(m.parts[kept[i].part].mat) { gone += shows[i] } else { left += tris[i] } }; if gone > total * lose { break }; bar = b; if left <= want { break } }
     let o = Model { name: name.clone() }
     for i in 0..m.parts.len() {
