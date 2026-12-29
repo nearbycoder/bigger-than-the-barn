@@ -119,7 +119,7 @@ Shader "Bttb/Ground"
                 }
 
                 // snow on the high rim
-                half snow = smoothstep(330, 395, h + (n2.r - .5) * 150 + rag * 24 - max(steep - .8, 0) * 90) * (1 - m.mother); snow *= 1 - lerp(.45, .92, i.far.z) * smoothstep(.62, 1.15, steep + rag * .7); half snowy = 0;
+                half near = 1 - away; /* what is smaller than a few pixels would only be salt and pepper */ half snow = smoothstep(lerp(330, 300, away), lerp(395, 430, away), h + (n2.r - .5) * 150 + rag * 24 * near - max(steep - .8, 0) * lerp(90, 45, away)) * (1 - m.mother); snow *= 1 - lerp(.45, .92, i.far.z) * lerp(1, .62, away) * smoothstep(lerp(.62, .45, away), lerp(1.15, 1.75, away), steep + rag * .7 * near); half snowy = 0;
                 [branch] if (snow > .004) { S c = Pat(p, 8, 4, half3(.60, .66, .76), .6, .35); s = Over(s, c, snow); snowy = snow; green *= 1 - snow; through = max(through * (1 - snow), .35 * snow); }
 
                 s.c *= lerp(1, lerp(.62, .9, s.h), blades * green * saturate(1.3 - steep)); // it is dark down between the blades

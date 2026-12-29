@@ -83,7 +83,7 @@ namespace Bttb
                 bool more = key != loadKey; slotsWas = n; loadKey = key; while (pip.Count < n) { int i = pip.Count; var q = new Pic((p, w, h) => DrawPip(p, w, h, i), 28, 28); q.Gap(3, 0, 3); pip.Add(q); pips.Add(q); } for (int i = 0; i < pip.Count; i++) { pip[i].See(i < n && (n > 1 || d && d.Load.Count > 0)); pip[i].Again(); } if (more) pipPop = 1;
             }
             if (pipPop > 0) { pipPop = Mathf.Max(0, pipPop - dt * 4); int last = d ? d.Load.Count - 1 : -1; for (int i = 0; i < pip.Count; i++) { float z = i == last ? 1 + .35f * pipPop : 1; pip[i].style.scale = new Scale(new Vector3(z, z, 1)); } }
-            int s = d ? d.StreakNow : 0; if (s != streakWas) { if (s > streakWas && s > 1) streakPop = 1; streakWas = s; if (s > 1) streakL.text = s + " in a row"; } streakBox.See(s > 1); if (streakPop > 0) { streakPop = Mathf.Max(0, streakPop - dt * 3.4f); float z = 1 + .3f * streakPop * streakPop; streakBox.style.scale = new Scale(new Vector3(z, z, 1)); }
+            int s = d ? d.StreakNow : 0; if (s != streakWas) { if (s > streakWas && s > 1) streakPop = 1; streakWas = s; if (s > 1) streakL.text = s + " in a row"; } streakBox.See(s > 1 && !(G.Den && G.Den.Inside)); if (streakPop > 0) { streakPop = Mathf.Max(0, streakPop - dt * 3.4f); float z = 1 + .3f * streakPop * streakPop; streakBox.style.scale = new Scale(new Vector3(z, z, 1)); }
         }
         float pipPop;
         void DrawPip(Painter2D p, float w, float h, int i)

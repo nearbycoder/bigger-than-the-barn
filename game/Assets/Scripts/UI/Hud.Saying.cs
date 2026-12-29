@@ -80,6 +80,7 @@ namespace Bttb
         void Toasts()
         {
             if (toasts.Count == 0) return; var want = hudK > .01f || !MenuOpen ? high : null; if (want == null || !hud.Seen()) { if (toastBox.parent != menus) { menus.Add(toastBox); toastBox.At(0, iT + 8, 0); } toastBox.BringToFront(); } else if (toastBox.parent != high) { high.Add(toastBox); toastBox.style.position = Position.Relative; toastBox.style.top = StyleKeyword.Auto; }
+            toastBox.style.marginTop = G.Den && G.Den.Inside && toastBox.parent == high ? 58 : 0; // the den has its name up there
             for (int i = toasts.Count - 1; i >= 0; i--) { var o = toasts[i]; o.t -= dt; if (o.t <= 0) { o.e.RemoveFromHierarchy(); toasts.RemoveAt(i); continue; } float k = Mathf.Min(Mathf.Clamp01(o.t * 3), o.e.style.opacity.value + dt * 6); o.e.style.opacity = k; toasts[i] = o; }
         }
         double tribute; string tributeName; int tributeN; float tributeT = -1;

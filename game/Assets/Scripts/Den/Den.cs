@@ -177,7 +177,7 @@ namespace Bttb
 
         // ---- camera
         Vector3 camP, camL, camVP, camVL; float camF, camVF; bool cut; int tab = -1, nextTab = 1; Vector2 drift;
-        static float Aspect => Application.isBatchMode ? global::Kit.Test.Capture.Width / (float)global::Kit.Test.Capture.Height : Screen.height > 0 ? Mathf.Max(.3f, Screen.width / (float)Screen.height) : 1.78f; bool Tall => Aspect < 1.12f;
+        public static float Aspect => Application.isBatchMode ? global::Kit.Test.Capture.Width / (float)global::Kit.Test.Capture.Height : Screen.height > 0 ? Mathf.Max(.3f, Screen.width / (float)Screen.height) : 1.78f; bool Tall => Aspect < 1.12f;
         void Aim(float dt)
         {
             float a = Aspect; Vector3 p, l; float f = 46, tan = Mathf.Tan(f * .5f * Mathf.Deg2Rad);

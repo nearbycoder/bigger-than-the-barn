@@ -86,7 +86,7 @@ namespace Bttb
         }
         void Layout(float w, float h, Rect safe, bool tall)
         {
-            title.style.top = safe.yMin + (tall ? 74 : 10); note.style.top = safe.yMin + (tall ? 118 : 58); note.style.left = note.style.right = w * .1f; sleepBox.style.bottom = h * .14f; barBox.At(tall ? safe.xMin : null, null, w - safe.xMax, h - safe.yMax); if (!tall) barBox.style.left = StyleKeyword.Auto; barBox.style.justifyContent = tall ? Justify.SpaceBetween : Justify.FlexEnd; float small = w < 400 || h < 430 ? .84f : 1; if (tall && w < 430 && Ui.K > 1.05f) small = .84f / (Ui.K / 1.05f); foreach (var b in bars) { b.Text.style.fontSize = (b.Main ? 21 : 17) * Ui.K * small; float mx = small < 1 ? 11 : 16; b.Text.style.marginLeft = b.Text.style.marginRight = mx; } foreach (var b in tabs) { b.Text.style.fontSize = 16 * Ui.K * small; b.Text.style.marginLeft = b.Text.style.marginRight = small < 1 ? 9 : 15; } tabBox.At(safe.xMin, null, w - safe.xMax, h - safe.yMax + 54 * Mathf.Max(1, Ui.K * small)); tabBox.See(tall);
+            title.style.top = safe.yMin + (tall ? 158 : 10); note.style.top = safe.yMin + (tall ? 200 : 58); note.style.left = note.style.right = w * .1f; sleepBox.style.bottom = h * .14f; barBox.At(tall ? safe.xMin : null, null, w - safe.xMax, h - safe.yMax); if (!tall) barBox.style.left = StyleKeyword.Auto; barBox.style.justifyContent = tall ? Justify.SpaceBetween : Justify.FlexEnd; float small = w < 400 || h < 430 ? .84f : 1; if (tall && w < 430 && Ui.K > 1.05f) small = .84f / (Ui.K / 1.05f); foreach (var b in bars) { b.Text.style.fontSize = (b.Main ? 21 : 17) * Ui.K * small; float mx = small < 1 ? 11 : 16; b.Text.style.marginLeft = b.Text.style.marginRight = mx; } foreach (var b in tabs) { b.Text.style.fontSize = 16 * Ui.K * small; b.Text.style.marginLeft = b.Text.style.marginRight = small < 1 ? 9 : 15; } tabBox.At(safe.xMin, null, w - safe.xMax, h - safe.yMax + 54 * Mathf.Max(1, Ui.K * small)); tabBox.See(tall);
         }
         void Bars(float show, bool tall)
         {
@@ -107,7 +107,7 @@ namespace Bttb
         void Old(float show)
         {
             var l = C.Skins; while (old.Count < l.Count) { var q = Ui.Say("", 15, Cream, true, TextAnchor.MiddleCenter, keep: true).Over().OneLine(); q.At(-90, 0, null, null, 180); old.Add(q); ui.Insert(1, q); }
-            for (int i = 0; i < old.Count; i++) { var q = old[i]; bool on = i < l.Count && !yours && show > 0 && showcase == null && (sel == null || sel.Group != 1) && (!Tall || tab == 1); if (on && G.Hud.Project(To(l[i].at), out var at)) { if (q.text != l[i].name) q.text = l[i].name; q.style.opacity = .72f; q.style.translate = new Translate(at.x, at.y); q.See(true); } else q.See(false); }
+            for (int i = 0; i < old.Count; i++) { var q = old[i]; bool on = l.Count == 1 && i < 1 && !yours && show > 0 && showcase == null && (sel == null || sel.Group != 1) && (!Tall || tab == 1); if (on && G.Hud.Project(To(l[i].at), out var at)) { if (q.text != l[i].name) q.text = l[i].name; q.style.opacity = .72f; q.style.translate = new Translate(at.x, at.y); q.See(true); } else q.See(false); }
         }
         Tag NewTag()
         {

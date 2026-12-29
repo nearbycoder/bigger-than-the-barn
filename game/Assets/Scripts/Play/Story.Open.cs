@@ -10,7 +10,7 @@ namespace Bttb
     // The title, waking up, and the first minute.
     public sealed partial class Story
     {
-        Vector3 titleP, titleOut; float titleT, titleLeg; bool titleSill, ready, pressed; int firstSpoon = -1;
+        Vector3 titleP, titleOut; float titleT, titleLeg; bool titleSill, titleTall, ready, pressed; int firstSpoon = -1;
         static Vector3 Sill { get { var p = Valley.At("sill"); return p.Id != null ? p.Pos : new Vector3(-1.25f, 7, -3.1f); } }
         static Vector3 SillOut => Vector3.back;
         /// <summary>The hatchling's place on the sill: next to the spoon, where the teacup was. The cup and the thimble wait somewhere else until nobody is looking.</summary>
@@ -39,9 +39,9 @@ namespace Bttb
         }
         void TitleTick()
         {
-            titleT += dt; const float leg = 14; int n = Mathf.FloorToInt(titleT / leg); if (n != (int)titleLeg && cur == null)
+            titleT += dt; const float leg = 14; int n = Mathf.FloorToInt(titleT / leg); if (Den.Aspect < 1 != titleTall) { titleTall = !titleTall; titleLeg = -1; } if (n != (int)titleLeg && cur == null)
             {   // back and forth in front of him. The dragon sits right of the middle; the title has the left
-                bool cut = titleLeg < 0; titleLeg = n; float s = G.S; var side = Vector3.Cross(Vector3.up, titleOut); var look = titleP + Vector3.up * .13f * s + side * .30f * s; float k = titleSill ? 1 : 1.35f;
+                bool cut = titleLeg < 0; titleLeg = n; float s = G.S; var side = Vector3.Cross(Vector3.up, titleOut); float wide = Mathf.InverseLerp(.75f, 1.35f, Den.Aspect), tall = 1 - wide; /* on an upright screen he sits under the button instead */ var look = titleP + Vector3.up * (.13f + .34f * tall) * s + side * .30f * s * wide; float k = (titleSill ? 1 : 1.35f) * (1 + .55f * tall);
                 Vector3 a = titleP + titleOut * 1.36f * s * k + side * 1.0f * s + Vector3.up * .55f * s, b = titleP + titleOut * 1.56f * s * k - side * .25f * s + Vector3.up * .34f * s; if (!titleSill) { a = Over(a, .3f * s); b = Over(b, .22f * s); } if (cut) CamTo(a, look, 42, 0); CamTo(n % 2 == 0 ? b : a, look, 42, leg);
             }
             if (cur == null) { float w = titleT % 9; if (w < 5.4f && G.Cam && G.Cam.C) LookTo(G.Cam.C.transform.position); else if (titleSill && firstSpoon >= 0 && G.Props && G.Props.Here(firstSpoon)) LookTo(G.Props.PosOf(firstSpoon) + Vector3.up * .04f); else LookAway(); }

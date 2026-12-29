@@ -110,7 +110,8 @@ BSurf BObject(BPoint i, float3 dx, float3 dy, float3 wx, float3 wy)
     [branch] if (L < 24) { half4 a, b; half3 bn; BTri(i.os, on, L, i.tr.z, i.seed, dx, dy, a, b, bn); half3 g = BLinear(a.rgb) * 4.67; alb *= lerp(half3(1, 1, 1), min(g, 3.2), str * LAB_NOISE); n = BLean(n, bn * (BBUMP[(int)(L + .5)] * str * LAB_NORMAL), dx, dy, wx, wy); rough = (.66 - b.w) * .62 * str; ao *= lerp(1, b.z, str * .85); if (L == 0) rough += (mid.g - .5) * .5 - saturate(big.r - .45) * .5; }
     else { half3 bn = half3(mid.g - .5, mid.r - .5, big.g - .5); n = BLean(n, bn * (.10 * (1 - smooth * .7) * LAB_NORMAL), dx, dy, wx, wy); rough = (mid.g - .5) * .30 - saturate(mid.r - .5) * .22; }
     smooth = saturate(smooth + rough * LAB_ROUGH);
-    if (leaf) { alb *= lerp(half3(.86, .92, .74), half3(1.20, 1.10, .92), i.seed); alb *= lerp(.62, 1.12, ao); } else alb *= lerp(.91, 1.08, i.seed) * lerp(half3(1.03, 1, .96), half3(.97, 1, 1.03), frac(i.seed * 7.3));
+    half farLeaf = leaf ? smoothstep(50, 480, distance(_WorldSpaceCameraPos, i.ws)) : 0; thr *= 1 - .7 * farLeaf; // from far off a tree is a dark green thing, not a lamp
+    if (leaf) { alb *= lerp(half3(1, 1, 1), half3(.62, .80, .70), farLeaf); alb *= lerp(half3(.86, .92, .74), half3(1.20, 1.10, .92), i.seed); alb *= lerp(.62, 1.12, ao); } else alb *= lerp(.91, 1.08, i.seed) * lerp(half3(1.03, 1, .96), half3(.97, 1, 1.03), frac(i.seed * 7.3));
     // Years of dirt settle where the air never moves; rain draws stripes down walls; moss and dust lie on what faces up.
     [branch] if (i.weather > .01 && i.col.a < .1)
     {
@@ -122,7 +123,7 @@ BSurf BObject(BPoint i, float3 dx, float3 dy, float3 wx, float3 wy)
     }
     { float up = i.ws.y - _BWater.x; half wet = (1 - smoothstep(.05, .75, up + (mid.r - .5) * .5)) * step(-60, up); wet = max(wet, _BWater.w * (.35 + .65 * saturate(on.y))) * (leaf ? .4 : 1); alb *= lerp(1, .52, wet * (1 - i.mat.w)); smooth = lerp(smooth, max(smooth, .80), wet * .75); half slime = (1 - smoothstep(.0, .30, abs(up - .05) + (mid.g - .5) * .25)) * i.weather; alb = lerp(alb, half3(.030, .045, .014), slime * .55 * (leaf ? 0 : 1)); }
     // light that goes through keeps, and deepens, the colour of what it went through
-    half3 deep = alb * alb / max(BLum(alb), .03); s.throughCol = min(lerp(alb, deep, .65) * 1.55, 2); if (leaf) s.throughCol = alb * half3(2.5, 2.3, .55) + half3(.05, .055, 0); bThin = leaf ? .7 : L == 16 ? .12 : 0; if (L == 8) s.throughCol = half3(.35, .55, .85);
+    half3 deep = alb * alb / max(BLum(alb), .03); s.throughCol = min(lerp(alb, deep, .65) * 1.55, 2); if (leaf) s.throughCol = alb * lerp(half3(2.15, 2.3, .55), half3(1.3, 1.7, .5), farLeaf) + half3(.03, .045, 0); bThin = leaf ? .7 : L == 16 ? .12 : 0; if (L == 8) s.throughCol = half3(.35, .55, .85);
     // Lit windows and lamps wake at dusk, one by one, and none of them burns quite steadily.
     half glow = i.col.a; [branch] if (glow > .05)
     {

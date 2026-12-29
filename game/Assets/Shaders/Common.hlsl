@@ -65,7 +65,7 @@ float BAirDepth(float3 ws)
 half BHaze(float3 ws, out half3 air)
 {
     float3 v = ws - _WorldSpaceCameraPos; float3 d = v / max(length(v), 1e-4); float od = BAirDepth(ws);
-    air = BSky(normalize(float3(d.x, max(d.y * .6, .012), d.z))); return lerp(1, exp(-od), LAB_FOG);
+    air = BSky(normalize(float3(d.x, max(d.y * .6, .012), d.z))); air = lerp(dot(air, half3(.3, .59, .11)).xxx, air, .80); return lerp(1, exp(-od * .85), LAB_FOG);
 }
 /// Haze laid over a colour. Blue goes first and comes back as air light, as it does over a real valley.
 half3 BFogged(half3 c, float3 ws) { half3 air; half k = BHaze(ws, air); half3 k3 = half3(sqrt(sqrt(k)) * sqrt(k), k, k * lerp(1, k, .22)); return c * k3 + air * (1 - k3); }

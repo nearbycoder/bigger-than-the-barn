@@ -63,8 +63,8 @@ namespace Bttb
                 B = P(C(0xFFC278, 4.1f), C(0x346EBA, .80f), C(0xF4CEA2, .86f), C(0xFFAC50, .85f), C(0x86684A, .54f), C(0xFFE6BC, 1.18f), C(0x9494B0, .76f), default, V(1.05f, .85f, 1, .44f), V(0, .34f, 0, .6f), V(.10f, 9, 11, 9)) },
             // 4. A long red evening under a slate lid. Something is coming, and it is you.
             new() { Name = "castle", From = 18.5f, To = 19.45f, Minutes = 26, Turn = -14,
-                A = P(C(0xFFA666, 4.2f), C(0x3A5080, .56f), C(0xC4A09C, .66f), C(0xFF8C40, .95f), C(0x5E5050, .50f), C(0xFFBE8C, 1.02f), C(0x444C6C, .54f), C(0xFF7A40, .14f), V(1.15f, .7f, 1.25f, .66f), V(0, .46f, .45f, .95f), V(.14f, 13, 7, 7)),
-                B = P(C(0xFF8248, 3.9f), C(0x2C3C6C, .54f), C(0xB07C86, .60f), C(0xFF6428, 1.15f), C(0x483E50, .50f), C(0xFF9466, 1.00f), C(0x343A5E, .50f), C(0xFF5C30, .32f), V(1.15f, .9f, 1.3f, .70f), V(.03f, .40f, .6f, 1.1f), V(.26f, 13, 6, 5)) },
+                A = P(C(0xFFB47C, 4.3f), C(0x3A5C9E, .72f), C(0xCDB4BA, .76f), C(0xFF9C5A, .60f), C(0x5C5A6A, .60f), C(0xFFCBA6, 1.06f), C(0x505A80, .64f), C(0xFF7A40, .10f), V(.85f, .6f, .70f, .56f), V(0, .44f, .30f, .95f), V(.20f, 12, 9, 2)),
+                B = P(C(0xFF9460, 4.1f), C(0x2E4A8A, .68f), C(0xC096A6, .70f), C(0xFF7A40, .75f), C(0x4C4C68, .60f), C(0xFFA984, 1.04f), C(0x404A7C, .60f), C(0xFF6438, .24f), V(.90f, .8f, .80f, .60f), V(.03f, .40f, .4f, 1.1f), V(.28f, 12, 8, 1)) },
             // 5. Blue hour on the mountain's back, then the first light. Breath hangs in the air.
             new() { Name = "mountain", From = 4.55f, To = 6.35f, Minutes = 16, Turn = 20,
                 A = P(C(0x9CB4F4, .95f), C(0x2A4CA0, .82f), C(0x8494D4, .74f), C(0x98A0E0, .20f), C(0x303C6C, .66f), C(0xB09CC8, .66f), C(0x3C487E, .66f), C(0xFF9070, .85f), V(1.15f, 1.9f, .7f, .34f), V(.62f, .15f, 0, .4f), V(.36f, 8, 8, -10)),
